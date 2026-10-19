@@ -1,0 +1,14 @@
+# CODEOWNERS - BiblioTK Frontend
+# Define los responsables de revisión automática para Pull Requests
+
+# Regla global por defecto
+* @enrique
+
+# Configuración crítica de arquitectura, compilación y CI/CD
+/angular.json @enrique
+/package.json @enrique
+/tsconfig*.json @enrique
+/ng-openapi-gen.json @enrique
+/AGENTS.md @enrique
+/.github/ @enrique
+/src/app/core/ @enrique
