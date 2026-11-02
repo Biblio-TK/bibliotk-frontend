@@ -7,26 +7,26 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { HealthStatusDto } from '../../models/health-status-dto';
+import { UserProfileDto } from '../../models/user-profile-dto';
 
-export interface CheckHealth$Params {}
+export interface GetProfile$Params {}
 
-export function checkHealth(
+export function getProfile(
   http: HttpClient,
   rootUrl: string,
-  params?: CheckHealth$Params,
+  params?: GetProfile$Params,
   context?: HttpContext,
-): Observable<StrictHttpResponse<HealthStatusDto>> {
-  const rb = new RequestBuilder(rootUrl, checkHealth.PATH, 'get');
+): Observable<StrictHttpResponse<UserProfileDto>> {
+  const rb = new RequestBuilder(rootUrl, getProfile.PATH, 'get');
   if (params) {
   }
 
   return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<HealthStatusDto>;
+      return r as StrictHttpResponse<UserProfileDto>;
     }),
   );
 }
 
-checkHealth.PATH = '/health';
+getProfile.PATH = '/auth/me';
