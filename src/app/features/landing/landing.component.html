@@ -1,0 +1,700 @@
+<!-- --------------------------------------------------------------------- -->
+<!-- 1. TEXTURA DE GRANO DE PAPEL IMPRESO (Filtro SVG feTurbulence)        -->
+<!-- --------------------------------------------------------------------- -->
+<div
+  class="fixed inset-0 pointer-events-none opacity-[0.025] z-50 overflow-hidden"
+  aria-hidden="true"
+>
+  <svg class="w-full h-full">
+    <filter id="mesh-paper-grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="4" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#mesh-paper-grain)" />
+  </svg>
+</div>
+
+<div
+  class="min-h-screen bg-[#f8f9fa] text-slate-800 font-sans relative overflow-x-hidden selection:bg-[#1e3a8a] selection:text-white flex flex-col justify-between"
+>
+  <!-- --------------------------------------------------------------------- -->
+  <!-- 2. AMBIENT MESH GRADIENT: Orbes de color para Refracción Liquid Glass -->
+  <!-- --------------------------------------------------------------------- -->
+  <div
+    class="absolute top-0 left-0 right-0 h-[1100px] pointer-events-none overflow-hidden z-0 mesh-gradient-mask"
+    aria-hidden="true"
+  >
+    <!-- Orbe 1: Lavanda Vibrante Suave (#ede9fe) -->
+    <div
+      class="absolute -top-[12%] left-1/2 -translate-x-1/2 w-[1000px] h-[600px] rounded-full blur-[110px] opacity-85 animate-orb-1"
+      style="
+        background: radial-gradient(
+          circle,
+          #ddd6fe 0%,
+          #ede9fe 40%,
+          rgba(237, 233, 254, 0.4) 70%,
+          transparent 100%
+        );
+      "
+    ></div>
+    <!-- Orbe 2: Toque Cálido Dorado / Miel (#fef3c7) a la derecha -->
+    <div
+      class="absolute top-[6%] -right-[8%] w-[700px] h-[520px] rounded-full blur-[120px] opacity-80 animate-orb-2"
+      style="
+        background: radial-gradient(
+          circle,
+          #fde68a 0%,
+          #fef3c7 45%,
+          rgba(254, 243, 199, 0.35) 70%,
+          transparent 100%
+        );
+      "
+    ></div>
+    <!-- Orbe 3: Brillo Zafiro / Índigo tenue a la izquierda -->
+    <div
+      class="absolute top-[14%] -left-[8%] w-[680px] h-[520px] rounded-full blur-[130px] opacity-70 animate-orb-3"
+      style="
+        background: radial-gradient(
+          circle,
+          #c7d2fe 0%,
+          #e0e7ff 45%,
+          rgba(224, 231, 255, 0.3) 70%,
+          transparent 100%
+        );
+      "
+    ></div>
+  </div>
+
+  <!-- --------------------------------------------------------------------- -->
+  <!-- 3. NAVBAR FLOTANTE CON LIQUID GLASS (se compacta al hacer scroll)     -->
+  <!-- --------------------------------------------------------------------- -->
+  <header class="sticky top-4 z-50 max-w-6xl mx-auto px-4 sm:px-6 w-full">
+    <!-- Luminous Fluid Backlight for Navbar Glass Refraction -->
+    <div
+      class="absolute -top-3 left-1/2 -translate-x-1/2 w-4/5 h-16 bg-gradient-to-r from-indigo-300/45 via-purple-300/40 to-amber-200/45 blur-2xl rounded-full pointer-events-none -z-10 animate-orb-1"
+      aria-hidden="true"
+    ></div>
+
+    <nav
+      class="nav-dock w-full rounded-full px-5 flex items-center justify-between liquid-glass-dock shadow-xl relative isolate"
+      [class.is-condensed]="isScrolled()"
+    >
+      <!-- Logo Oficial -->
+      <a routerLink="/" class="flex items-center gap-2.5 group select-none relative z-10">
+        <img
+          src="/logo.png"
+          alt="Biblio-TK Logo Oficial"
+          class="w-8.5 h-8.5 rounded-lg object-contain shadow-xs transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-rotate-6 group-hover:scale-110"
+        />
+        <div class="flex items-baseline">
+          <span
+            class="text-xl font-normal text-slate-900 tracking-tight"
+            style="font-family: 'Instrument Serif', Georgia, serif"
+          >
+            Biblio
+          </span>
+          <span
+            class="font-mono text-xs font-bold text-[#4f46e5] uppercase ml-1 px-1.5 py-0.5 rounded bg-white/80 border border-indigo-200/80 shadow-inner"
+          >
+            -TK
+          </span>
+        </div>
+      </a>
+
+      <!-- Enlaces de Navegación Centrales con cápsula de vidrio al hover -->
+      <div
+        class="hidden md:flex items-center gap-1 text-sm font-medium text-slate-700 relative z-10"
+      >
+        <a routerLink="/" class="nav-link is-active">Inicio</a>
+        <a routerLink="/login" class="nav-link">Catálogo</a>
+        <a href="#servicios" class="nav-link">Servicios</a>
+        <a href="#narrative" class="nav-link">Investigación</a>
+      </div>
+
+      <!-- Botón de Iniciar Sesión con PrimeNG Ripple -->
+      <div class="flex items-center gap-3 relative z-10">
+        <a
+          routerLink="/login"
+          pRipple
+          class="group/login px-5 py-2.5 rounded-full liquid-glass-btn-primary text-white text-xs sm:text-sm font-semibold tracking-tight flex items-center gap-2 cursor-pointer overflow-hidden"
+        >
+          <span>Iniciar Sesión</span>
+          <svg
+            class="w-3.5 h-3.5 transition-transform duration-300 group-hover/login:translate-x-0.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            aria-hidden="true"
+          >
+            <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- --------------------------------------------------------------------- -->
+    <!-- 4. HERO SECTION (2 COLUMNAS) con luz que sigue al cursor              -->
+    <!-- --------------------------------------------------------------------- -->
+    <section
+      #heroSection
+      class="hero-stage relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 lg:pt-20 pb-14"
+    >
+      <!-- Lente de luz líquida que sigue al puntero -->
+      <div class="hero-cursor-light" aria-hidden="true"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+        <!-- COLUMNA IZQUIERDA: Copy Editorial y Llamadas a la Acción -->
+        <div class="lg:col-span-7 flex flex-col items-start text-left pr-0 lg:pr-4">
+          <!-- Título H1: cada palabra entra "enfocándose" como tinta sobre papel -->
+          <h1
+            class="text-5xl sm:text-6xl lg:text-7xl xl:text-[5.2rem] font-normal tracking-tight text-slate-900 leading-[1.04] text-balance"
+            style="font-family: 'Instrument Serif', Georgia, serif"
+          >
+            @for (word of headline; track $index) {
+              <span
+                class="headline-word"
+                [class.is-accent]="word.tone === 'accent'"
+                [class.is-muted]="word.tone === 'muted'"
+                [style.--i]="$index"
+                >{{ word.text }}</span
+              >{{ ' ' }}
+            }
+          </h1>
+
+          <!-- Párrafo Descriptivo Corto -->
+          <p
+            class="hero-fade font-sans text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl mt-6 font-normal"
+            style="--d: 900ms"
+          >
+            Acceso unificado a más de 120,000 volúmenes físicos, repositorios de tesis doctorales,
+            bases científicas internacionales y cubículos de estudio colaborativo con reserva
+            digital.
+          </p>
+
+          <!-- Botones de Acción con Liquid Glass, Flotación Orgánica y Micro-animaciones -->
+          <div
+            class="hero-fade mt-8 sm:mt-10 flex flex-wrap items-center gap-4 relative"
+            style="--d: 1050ms"
+          >
+            <!-- Ambient Glow behind CTA Buttons for Refractive Backlight -->
+            <div
+              class="absolute -inset-2 bg-gradient-to-r from-blue-300/35 via-indigo-300/30 to-purple-300/20 blur-xl rounded-full pointer-events-none -z-10 animate-pulse-aura"
+              aria-hidden="true"
+            ></div>
+
+            <!-- Botón Primario: Explorar Catálogo -->
+            <a
+              routerLink="/login"
+              pRipple
+              class="animate-float-primary btn-sheen px-8 py-4 rounded-full liquid-glass-btn-primary text-white font-sans text-sm font-semibold tracking-tight inline-flex items-center gap-2.5 cursor-pointer select-none overflow-hidden"
+            >
+              <span>Explorar Catálogo</span>
+              <svg
+                class="w-4 h-4 animate-nudge-arrow"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                aria-hidden="true"
+              >
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </a>
+
+            <!-- Botón Secundario: Ver cómo funciona -->
+            <a
+              href="#servicios"
+              pRipple
+              class="animate-float-secondary liquid-shimmer-sweep px-7 py-4 rounded-full liquid-glass-pill text-slate-800 hover:text-slate-950 font-sans text-sm font-semibold tracking-tight inline-flex items-center gap-2.5 cursor-pointer select-none"
+            >
+              <span class="play-orb" aria-hidden="true">
+                <svg
+                  class="w-3 h-3 text-[#4f46e5] translate-x-[1px]"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <polygon points="6 4 20 12 6 20 6 4" />
+                </svg>
+              </span>
+              <span class="relative z-10">Ver cómo funciona</span>
+            </a>
+          </div>
+
+          <!-- Prueba Social de Calificación -->
+          <div
+            data-count-up="hero"
+            class="hero-fade mt-8 pt-5 border-t border-slate-200/80 w-full flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500 font-sans"
+            style="--d: 1200ms"
+          >
+            <div class="flex gap-0.5 text-amber-400" role="img" aria-label="5 de 5 estrellas">
+              @for (s of [0, 1, 2, 3, 4]; track s) {
+                <svg
+                  class="w-3.5 h-3.5 star-pop"
+                  [style.--i]="s"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M12 2.5l2.94 6.08 6.56.95-4.75 4.63 1.12 6.53L12 17.6l-5.87 3.09 1.12-6.53L2.5 9.53l6.56-.95L12 2.5z"
+                  />
+                </svg>
+              }
+            </div>
+            <span class="font-bold text-slate-800">4.9 / 5.0</span>
+            <span class="text-slate-300" aria-hidden="true">·</span>
+            <span>
+              <span class="font-semibold text-slate-700 tabular-nums">+{{ readersLabel() }}</span>
+              alumnos y académicos activos este ciclo
+            </span>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: Vitrina de vidrio líquido con el video del robot (sin elementos sobrepuestos) -->
+        <div
+          class="lg:col-span-5 relative w-full flex items-center justify-center transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] delay-300"
+          [class.opacity-100]="isMounted()"
+          [class.scale-100]="isMounted()"
+          [class.opacity-0]="!isMounted()"
+          [class.scale-95]="!isMounted()"
+        >
+          <!-- Halo de color que refracta a través del vidrio -->
+          <div class="vitrine-halo" aria-hidden="true"></div>
+
+          <div class="animate-float-robot w-full max-w-[500px] sm:max-w-[540px]">
+            <div #tiltFrame class="tilt-frame">
+              <div class="glass-vitrine">
+                <div class="relative aspect-[4/3] rounded-[1.6rem] overflow-hidden bg-white">
+                  <video
+                    #heroVideo
+                    src="/gemini_generated_video_5bac7559.mp4"
+                    poster="/hero-poster.jpg"
+                    autoplay
+                    loop
+                    muted
+                    playsinline
+                    [muted]="true"
+                    preload="auto"
+                    class="w-full h-full object-cover"
+                  ></video>
+                </div>
+              </div>
+            </div>
+            <!-- Sombra de contacto que respira con la levitación -->
+            <div class="vitrine-shadow" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- --------------------------------------------------------------------- -->
+    <!-- 5. MARQUESINA DE VIDRIO: bases y convenios disponibles                -->
+    <!-- --------------------------------------------------------------------- -->
+    <section
+      aria-label="Bases de datos y convenios"
+      class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-6"
+      data-reveal
+    >
+      <div
+        class="liquid-glass-pill rounded-full flex items-center gap-4 pl-6 pr-0 py-3 overflow-hidden"
+      >
+        <span
+          class="relative z-10 shrink-0 font-sans text-xs font-semibold text-slate-500 whitespace-nowrap"
+        >
+          Acceso a
+        </span>
+        <div class="marquee-mask flex-1 overflow-hidden relative z-10">
+          <div class="marquee-track">
+            @for (copy of [0, 1]; track copy) {
+              <ul
+                class="flex items-center shrink-0"
+                [attr.aria-hidden]="copy === 1 ? 'true' : null"
+              >
+                @for (source of sources; track source) {
+                  <li class="flex items-center gap-6 pr-6 whitespace-nowrap">
+                    <span
+                      class="text-xl text-slate-700"
+                      style="font-family: 'Instrument Serif', Georgia, serif"
+                      >{{ source }}</span
+                    >
+                    <svg class="w-1.5 h-1.5 text-indigo-300" viewBox="0 0 8 8" aria-hidden="true">
+                      <circle cx="4" cy="4" r="4" fill="currentColor" />
+                    </svg>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- --------------------------------------------------------------------- -->
+    <!-- 6. NARRATIVA: la frase se ilumina palabra por palabra con el scroll   -->
+    <!-- --------------------------------------------------------------------- -->
+    <section
+      #narrativeSection
+      id="narrative"
+      class="max-w-4xl mx-auto px-6 py-24 sm:py-32 text-center"
+    >
+      <h2
+        class="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-normal tracking-tight leading-[1.18] text-balance"
+        style="font-family: 'Instrument Serif', Georgia, serif"
+      >
+        @for (word of narrativeWords; track $index) {
+          <span
+            class="narrative-word"
+            [class.is-lit]="$index < litWords()"
+            [class.is-accent]="word.accent"
+            >{{ word.text }}</span
+          >{{ ' ' }}
+        }
+      </h2>
+
+      <p
+        class="mt-8 font-mono text-xs sm:text-sm uppercase tracking-[0.25em] text-slate-400 font-semibold transition-opacity duration-700"
+        [class.opacity-100]="litWords() >= narrativeWords.length"
+        [class.opacity-0]="litWords() < narrativeWords.length"
+      >
+        Infraestructura académica diseñada para la excelencia
+      </p>
+    </section>
+
+    <!-- --------------------------------------------------------------------- -->
+    <!-- 7. SERVICIOS: Bento Grid con Liquid Glass y luz que sigue al cursor   -->
+    <!-- --------------------------------------------------------------------- -->
+    <section
+      id="servicios"
+      class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-24 sm:pb-28 relative scroll-mt-28"
+    >
+      <!-- Orbes de luz de fondo para dar refracción a las tarjetas -->
+      <div
+        class="absolute -top-12 left-1/4 w-[520px] h-[360px] bg-[#ddd6fe] rounded-full blur-[110px] opacity-75 pointer-events-none -z-10 animate-orb-1"
+        aria-hidden="true"
+      ></div>
+      <div
+        class="absolute top-1/3 -right-12 w-[480px] h-[350px] bg-[#fde68a] rounded-full blur-[110px] opacity-70 pointer-events-none -z-10 animate-orb-2"
+        aria-hidden="true"
+      ></div>
+      <div
+        class="absolute -bottom-12 left-12 w-[460px] h-[340px] bg-[#c7d2fe] rounded-full blur-[110px] opacity-65 pointer-events-none -z-10 animate-orb-3"
+        aria-hidden="true"
+      ></div>
+
+      <div class="text-left max-w-2xl mb-12" data-reveal>
+        <h3
+          class="text-3xl sm:text-4xl lg:text-5xl font-normal text-slate-900 tracking-tight"
+          style="font-family: 'Instrument Serif', Georgia, serif"
+        >
+          Diseñado para investigadores y estudiantes
+        </h3>
+        <p class="font-sans text-sm sm:text-base text-slate-600 mt-3">
+          Tecnología de punta y acervo físico catalogado bajo estándares internacionales.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 relative" data-reveal data-count-up="cards">
+        <!-- Tarjeta 1: Acervo Físico y Préstamos -->
+        <div class="reveal-child relative group" style="--i: 0">
+          <div
+            class="absolute -top-6 -left-6 w-60 h-60 bg-gradient-to-br from-indigo-300/60 via-blue-200/50 to-transparent rounded-full blur-3xl pointer-events-none -z-10 group-hover:scale-125 transition-transform duration-700 animate-pulse-aura"
+            aria-hidden="true"
+          ></div>
+          <article
+            pRipple
+            (pointermove)="onCardPointerMove($event)"
+            class="liquid-glass-card rounded-3xl p-8 flex flex-col justify-between h-full cursor-pointer relative isolate"
+            style="--glow: rgba(99, 102, 241, 0.22)"
+          >
+            <div class="relative z-10">
+              <div class="flex items-center justify-between border-b border-white/70 pb-3 mb-6">
+                <span
+                  class="font-mono text-[11px] tracking-[0.25em] uppercase text-slate-500 font-bold group-hover:text-[#1e3a8a] transition-colors"
+                >
+                  01 // PRÉSTAMOS
+                </span>
+                <span
+                  class="font-mono text-xs font-bold text-[#1e3a8a] px-3 py-1 rounded-full bg-blue-500/15 border border-blue-400/30 shadow-xs"
+                >
+                  CIRCULACIÓN
+                </span>
+              </div>
+
+              <div
+                class="text-4xl sm:text-5xl font-normal text-[#1e3a8a] tabular-nums transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105 origin-left inline-block"
+                style="font-family: 'Instrument Serif', Georgia, serif"
+              >
+                {{ counters().loans }}K+
+              </div>
+
+              <h4
+                class="text-2xl font-normal text-slate-900 tracking-tight mt-3 group-hover:text-[#1e3a8a] transition-colors"
+                style="font-family: 'Instrument Serif', Georgia, serif"
+              >
+                Acervo Físico y Préstamos
+              </h4>
+
+              <p class="font-sans text-sm text-slate-600 leading-relaxed mt-3">
+                Retiro de ejemplares físicos mediante credencial QR, renovación en línea en un clic
+                y trazabilidad en tiempo real de disponibilidad.
+              </p>
+            </div>
+
+            <div
+              class="relative z-10 mt-8 pt-4 border-t border-white/70 flex items-center justify-between font-mono text-[11px] text-slate-500"
+            >
+              <span class="flex items-center gap-2">
+                <span class="status-dot bg-emerald-500" aria-hidden="true"></span>
+                ESTADO: ACTIVO
+              </span>
+              <svg
+                class="w-4 h-4 text-[#1e3a8a] transition-transform duration-300 group-hover:translate-x-1.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+          </article>
+        </div>
+
+        <!-- Tarjeta 2: Salas de Estudio y Co-creación -->
+        <div class="reveal-child relative group" style="--i: 1">
+          <div
+            class="absolute -top-6 left-1/4 w-60 h-60 bg-gradient-to-br from-purple-300/55 via-amber-200/50 to-transparent rounded-full blur-3xl pointer-events-none -z-10 group-hover:scale-125 transition-transform duration-700 animate-pulse-aura"
+            aria-hidden="true"
+          ></div>
+          <article
+            pRipple
+            (pointermove)="onCardPointerMove($event)"
+            class="liquid-glass-card rounded-3xl p-8 flex flex-col justify-between h-full cursor-pointer relative isolate"
+            style="--glow: rgba(139, 92, 246, 0.22)"
+          >
+            <div class="relative z-10">
+              <div class="flex items-center justify-between border-b border-white/70 pb-3 mb-6">
+                <span
+                  class="font-mono text-[11px] tracking-[0.25em] uppercase text-slate-500 font-bold group-hover:text-[#4f46e5] transition-colors"
+                >
+                  02 // CUBÍCULOS
+                </span>
+                <span
+                  class="font-mono text-xs font-bold text-[#4f46e5] px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 shadow-xs"
+                >
+                  CAMPUS
+                </span>
+              </div>
+
+              <div
+                class="text-4xl sm:text-5xl font-normal text-[#4f46e5] tabular-nums transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105 origin-left inline-block"
+                style="font-family: 'Instrument Serif', Georgia, serif"
+              >
+                {{ counters().rooms }} Salas
+              </div>
+
+              <h4
+                class="text-2xl font-normal text-slate-900 tracking-tight mt-3 group-hover:text-[#4f46e5] transition-colors"
+                style="font-family: 'Instrument Serif', Georgia, serif"
+              >
+                Salas de Estudio y Co-creación
+              </h4>
+
+              <p class="font-sans text-sm text-slate-600 leading-relaxed mt-3">
+                Cubículos insonorizados para trabajo en equipo, equipados con pantallas
+                interactivas, conectividad gigabit y reserva anticipada.
+              </p>
+            </div>
+
+            <div
+              class="relative z-10 mt-8 pt-4 border-t border-white/70 flex items-center justify-between font-mono text-[11px] text-slate-500"
+            >
+              <span class="flex items-center gap-2">
+                <span class="status-dot bg-indigo-500" aria-hidden="true"></span>
+                ESTADO: RESERVABLE
+              </span>
+              <svg
+                class="w-4 h-4 text-[#4f46e5] transition-transform duration-300 group-hover:translate-x-1.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+          </article>
+        </div>
+
+        <!-- Tarjeta 3: Biblioteca Digital 24/7 y Bases de Datos -->
+        <div class="reveal-child relative group" style="--i: 2">
+          <div
+            class="absolute -top-6 -right-6 w-60 h-60 bg-gradient-to-br from-emerald-300/55 via-teal-200/50 to-transparent rounded-full blur-3xl pointer-events-none -z-10 group-hover:scale-125 transition-transform duration-700 animate-pulse-aura"
+            aria-hidden="true"
+          ></div>
+          <article
+            pRipple
+            (pointermove)="onCardPointerMove($event)"
+            class="liquid-glass-card rounded-3xl p-8 flex flex-col justify-between h-full cursor-pointer relative isolate"
+            style="--glow: rgba(16, 185, 129, 0.2)"
+          >
+            <div class="relative z-10">
+              <div class="flex items-center justify-between border-b border-white/70 pb-3 mb-6">
+                <span
+                  class="font-mono text-[11px] tracking-[0.25em] uppercase text-slate-500 font-bold group-hover:text-[#1e3a8a] transition-colors"
+                >
+                  03 // DIGITAL 24/7
+                </span>
+                <span
+                  class="font-mono text-xs font-bold text-emerald-800 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 shadow-xs"
+                >
+                  REMOTO
+                </span>
+              </div>
+
+              <div
+                class="text-4xl sm:text-5xl font-normal text-emerald-600 tabular-nums transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105 origin-left inline-block"
+                style="font-family: 'Instrument Serif', Georgia, serif"
+              >
+                {{ counters().bases }} Bases
+              </div>
+
+              <h4
+                class="text-2xl font-normal text-slate-900 tracking-tight mt-3 group-hover:text-[#1e3a8a] transition-colors"
+                style="font-family: 'Instrument Serif', Georgia, serif"
+              >
+                Bases de Datos &amp; Convenios
+              </h4>
+
+              <p class="font-sans text-sm text-slate-600 leading-relaxed mt-3">
+                Acceso remoto autenticado a revistas indexadas en Scopus, IEEE Xplore, SpringerLink,
+                ScienceDirect y el repositorio de tesis UTT.
+              </p>
+            </div>
+
+            <div
+              class="relative z-10 mt-8 pt-4 border-t border-white/70 flex items-center justify-between font-mono text-[11px] text-slate-500"
+            >
+              <span class="flex items-center gap-2">
+                <span class="status-dot bg-emerald-500" aria-hidden="true"></span>
+                CONVENIOS: CONRICYT
+              </span>
+              <svg
+                class="w-4 h-4 text-[#1e3a8a] transition-transform duration-300 group-hover:translate-x-1.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- --------------------------------------------------------------------- -->
+    <!-- 8. CIERRE: panel de vidrio tinta (navy) con llamada a la acción       -->
+    <!-- --------------------------------------------------------------------- -->
+    <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-24 sm:pb-28" data-reveal>
+      <div
+        class="ink-glass rounded-[2.5rem] px-8 py-14 sm:px-14 sm:py-20 relative isolate overflow-hidden"
+      >
+        <!-- Luz líquida en movimiento detrás del vidrio oscuro -->
+        <div class="ink-orb ink-orb-a" aria-hidden="true"></div>
+        <div class="ink-orb ink-orb-b" aria-hidden="true"></div>
+        <div class="ink-orb ink-orb-c" aria-hidden="true"></div>
+
+        <div class="relative z-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-10">
+          <div class="max-w-2xl">
+            <h3
+              class="text-4xl sm:text-5xl lg:text-6xl font-normal text-white tracking-tight leading-[1.05] text-balance"
+              style="font-family: 'Instrument Serif', Georgia, serif"
+            >
+              Tu próxima lectura está a
+              <em class="italic text-indigo-200">un clic</em> de distancia.
+            </h3>
+            <p
+              class="font-sans text-sm sm:text-base text-indigo-100/80 mt-5 max-w-lg leading-relaxed"
+            >
+              Inicia sesión con tu credencial institucional para reservar, renovar y consultar el
+              acervo desde cualquier dispositivo.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <a
+              routerLink="/login"
+              pRipple
+              class="group/cta px-7 py-4 rounded-full bg-white text-[#1e3a8a] font-sans text-sm font-semibold tracking-tight inline-flex items-center gap-2.5 shadow-lg shadow-blue-950/30 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 cursor-pointer select-none"
+            >
+              <span>Iniciar Sesión</span>
+              <svg
+                class="w-4 h-4 transition-transform duration-300 group-hover/cta:translate-x-1"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
+            <a
+              routerLink="/login"
+              pRipple
+              class="ink-glass-pill px-7 py-4 rounded-full text-white font-sans text-sm font-semibold tracking-tight inline-flex items-center cursor-pointer select-none"
+            >
+              Explorar Catálogo
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- --------------------------------------------------------------------- -->
+  <!-- FOOTER INSTITUCIONAL                                                  -->
+  <!-- --------------------------------------------------------------------- -->
+  <footer
+    class="border-t border-slate-200/80 bg-white/70 backdrop-blur-xl py-12 text-slate-600 font-sans"
+  >
+    <div
+      class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-6 text-xs"
+    >
+      <div class="flex items-center gap-2.5">
+        <img src="/logo.png" alt="Biblio-TK" class="w-6 h-6 rounded-md object-contain" />
+        <span
+          class="text-xl font-normal text-[#1e3a8a] italic"
+          style="font-family: 'Instrument Serif', Georgia, serif"
+        >
+          Biblio
+        </span>
+        <span
+          class="font-mono text-xs font-bold text-[#4f46e5] uppercase px-1.5 py-0.5 rounded bg-[#ede9fe] border border-indigo-200/60"
+        >
+          -TK
+        </span>
+        <span class="font-mono text-slate-400 ml-2">
+          © {{ currentYear }} Universidad Tecnológica
+        </span>
+      </div>
+
+      <div
+        class="flex items-center gap-6 font-mono text-[11px] text-slate-500 uppercase tracking-wider"
+      >
+        <a routerLink="/" class="footer-link">Inicio</a>
+        <a routerLink="/login" class="footer-link">Catálogo</a>
+        <a routerLink="/login" class="footer-link">Acceso Estudiantil</a>
+      </div>
+    </div>
+  </footer>
+</div>

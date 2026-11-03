@@ -1,3 +1,47 @@
 import { Routes } from '@angular/router';
+import { authGuard, roleGuard } from './core/auth/auth.guard';
 
-export const routes: Routes = [];
+export const routes: Routes = [
+  {
+    path: '',
+    loadComponent: () =>
+      import('./features/landing/landing.component').then((m) => m.LandingComponent),
+  },
+  {
+    path: 'login',
+    loadComponent: () =>
+      import('./features/auth/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'admin',
+    canActivate: [authGuard, roleGuard('ADMIN')],
+    loadComponent: () =>
+      import('./features/admin/admin-dashboard.component').then((m) => m.AdminDashboardComponent),
+  },
+  {
+    path: 'bibliotecario',
+    canActivate: [authGuard, roleGuard('BIBLIOTECARIO')],
+    loadComponent: () =>
+      import('./features/bibliotecario/bibliotecario-dashboard.component').then(
+        (m) => m.BibliotecarioDashboardComponent,
+      ),
+  },
+  {
+    path: 'lector',
+    canActivate: [authGuard, roleGuard('LECTOR')],
+    loadComponent: () =>
+      import('./features/lector/lector-dashboard.component').then(
+        (m) => m.LectorDashboardComponent,
+      ),
+  },
+  {
+    path: 'dashboard',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+  },
+  {
+    path: '**',
+    redirectTo: '',
+  },
+];
