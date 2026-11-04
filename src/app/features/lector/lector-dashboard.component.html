@@ -1,0 +1,412 @@
+<div
+  class="min-h-screen bg-[#f8f9fa] text-slate-800 font-sans relative selection:bg-[#1e3a8a] selection:text-white flex flex-col justify-between"
+>
+  <!-- Mesh de fondo -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
+    <div
+      class="absolute -top-24 left-1/4 w-[600px] h-[400px] rounded-full bg-indigo-100/60 blur-[130px]"
+    ></div>
+    <div
+      class="absolute bottom-10 right-10 w-[500px] h-[400px] rounded-full bg-amber-100/50 blur-[140px]"
+    ></div>
+  </div>
+
+  <!-- Navbar Superior -->
+  <header
+    class="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-slate-200/80 px-4 sm:px-8 py-3.5 shadow-2xs"
+  >
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <a routerLink="/" class="flex items-center gap-2.5 group">
+          <img
+            src="/logo.png"
+            alt="Biblio-TK"
+            class="w-8 h-8 rounded-lg object-contain shadow-xs transition-transform group-hover:scale-105"
+          />
+          <div class="flex items-baseline">
+            <span
+              class="text-xl font-normal text-slate-900 tracking-tight"
+              style="font-family: 'Instrument Serif', Georgia, serif"
+              >Biblio</span
+            >
+            <span
+              class="font-mono text-xs font-bold text-[#4f46e5] uppercase ml-1 px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-200"
+              >-TK</span
+            >
+          </div>
+        </a>
+        <span class="hidden sm:inline-block text-slate-300 font-light">|</span>
+        <span
+          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200"
+        >
+          <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+          PORTAL DEL LECTOR
+        </span>
+      </div>
+
+      <div class="flex items-center gap-3 sm:gap-4">
+        @if (user(); as u) {
+          <div class="text-right hidden md:block">
+            <p class="text-xs font-bold text-slate-900 leading-tight">
+              {{ u.nombre }} {{ u.apellidos }}
+            </p>
+            <p class="text-[11px] text-slate-500 font-mono">
+              Matrícula: {{ u.matriculaOIdentificador }}
+            </p>
+          </div>
+          <span
+            class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-[#4f46e5] text-white shadow-2xs"
+          >
+            ALUMNO ACTIVO
+          </span>
+        }
+        <button
+          pRipple
+          type="button"
+          (click)="onLogout()"
+          class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-600 hover:text-red-700 hover:bg-red-50 border border-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
+        >
+          <svg
+            class="w-3.5 h-3.5 text-slate-500"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+          <span class="hidden sm:inline">Cerrar Sesión</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Central -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-8 py-8 w-full relative z-10 flex-1">
+    <!-- Fila Superior: Saludo y Credencial Digital QR -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-8 items-stretch">
+      <!-- Tarjeta de Bienvenida y Resumen (7 Cols) -->
+      <div
+        class="lg:col-span-7 liquid-glass rounded-3xl p-6 sm:p-8 border border-white/90 shadow-sm relative overflow-hidden flex flex-col justify-between"
+      >
+        <div>
+          <div class="flex items-center gap-2 mb-2">
+            <span class="font-mono text-xs text-[#4f46e5] font-bold uppercase tracking-wider"
+              >// PANEL DEL ESTUDIANTE</span
+            >
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span class="text-xs text-emerald-700 font-semibold">Credencial vigente</span>
+          </div>
+          <h1
+            class="text-3xl sm:text-4xl lg:text-5xl font-normal text-slate-900 tracking-tight"
+            style="font-family: 'Instrument Serif', Georgia, serif"
+          >
+            ¡Hola, <em class="italic text-[#4f46e5] font-normal not-italic">{{ user()?.nombre }}</em
+            >!
+          </h1>
+          <p class="font-sans text-xs sm:text-sm text-slate-600 mt-2 max-w-lg leading-relaxed">
+            Tienes
+            <strong class="text-slate-900"
+              >{{ activeLoans().length }} libros en préstamo activo</strong
+            >
+            de tu cupo de {{ user()?.limiteLibros }} ejemplares. Recuerda renovar con anticipación
+            para evitar multas.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 mt-6 pt-6 border-t border-slate-200/60">
+          <div class="p-3 bg-white/70 rounded-2xl border border-slate-200/60">
+            <span class="block font-mono text-[10px] text-slate-400 uppercase">Cupo Libros</span>
+            <span class="text-2xl font-bold text-slate-900 font-mono"
+              >{{ activeLoans().length }} / {{ user()?.limiteLibros }}</span
+            >
+          </div>
+          <div class="p-3 bg-white/70 rounded-2xl border border-slate-200/60">
+            <span class="block font-mono text-[10px] text-slate-400 uppercase">Días Préstamo</span>
+            <span class="text-2xl font-bold text-slate-900 font-mono"
+              >{{ user()?.diasPrestamo }} d</span
+            >
+          </div>
+          <div class="p-3 bg-white/70 rounded-2xl border border-slate-200/60">
+            <span class="block font-mono text-[10px] text-slate-400 uppercase">Multas</span>
+            <span class="text-2xl font-bold text-emerald-600 font-mono">$0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Credencial Digital Estudiantil QR en Liquid Glass (5 Cols) -->
+      <div
+        class="lg:col-span-5 bg-gradient-to-br from-[#1e3a8a] to-[#0f1f4d] rounded-3xl p-6 text-white shadow-xl relative overflow-hidden flex flex-col justify-between"
+      >
+        <div
+          class="absolute -right-8 -top-8 w-40 h-40 rounded-full bg-white/10 blur-2xl pointer-events-none"
+        ></div>
+
+        <div>
+          <div class="flex items-center justify-between pb-3 border-b border-white/15 mb-4">
+            <div class="flex items-center gap-2">
+              <img
+                src="/logo.png"
+                alt="Biblio-TK"
+                class="w-6 h-6 rounded object-contain bg-white/10 p-0.5"
+              />
+              <span class="font-mono text-xs font-bold tracking-wider uppercase text-white/90"
+                >CREDENCIAL DIGITAL</span
+              >
+            </div>
+            <span
+              class="font-mono text-[10px] text-emerald-300 font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30"
+            >
+              ● ACTIVA
+            </span>
+          </div>
+
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <p class="text-lg font-bold text-white tracking-tight leading-snug">
+                {{ user()?.nombre }} {{ user()?.apellidos }}
+              </p>
+              <p class="font-mono text-xs text-indigo-200 mt-1">
+                Matrícula: {{ user()?.matriculaOIdentificador }}
+              </p>
+              <p class="text-xs text-slate-300 mt-0.5">{{ user()?.carreraOArea }}</p>
+            </div>
+
+            <!-- Código QR Estilizado para Préstamos -->
+            <div
+              class="w-20 h-20 bg-white rounded-2xl p-1.5 shadow-md flex items-center justify-center shrink-0"
+            >
+              <svg viewBox="0 0 100 100" class="w-full h-full text-slate-900" fill="currentColor">
+                <!-- QR Vectorial de Muestra -->
+                <rect
+                  x="5"
+                  y="5"
+                  width="30"
+                  height="30"
+                  rx="4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="6"
+                />
+                <rect x="13" y="13" width="14" height="14" rx="2" fill="currentColor" />
+                <rect
+                  x="65"
+                  y="5"
+                  width="30"
+                  height="30"
+                  rx="4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="6"
+                />
+                <rect x="73" y="13" width="14" height="14" rx="2" fill="currentColor" />
+                <rect
+                  x="5"
+                  y="65"
+                  width="30"
+                  height="30"
+                  rx="4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="6"
+                />
+                <rect x="13" y="73" width="14" height="14" rx="2" fill="currentColor" />
+                <rect x="45" y="15" width="10" height="10" rx="2" fill="currentColor" />
+                <rect x="45" y="45" width="10" height="10" rx="2" fill="currentColor" />
+                <rect x="65" y="45" width="10" height="10" rx="2" fill="currentColor" />
+                <rect x="65" y="75" width="10" height="10" rx="2" fill="currentColor" />
+                <rect x="45" y="75" width="10" height="10" rx="2" fill="currentColor" />
+                <rect x="85" y="65" width="10" height="20" rx="2" fill="currentColor" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="mt-4 pt-3 border-t border-white/15 flex items-center justify-between font-mono text-[10px] text-indigo-200"
+        >
+          <span>TOKEN: QR-BIBLIOTK-{{ user()?.matriculaOIdentificador }}</span>
+          <span>UTT · 2026</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mensaje de Renovación -->
+    @if (renewalMessage()) {
+      <div
+        class="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2 shadow-2xs"
+      >
+        <svg
+          class="w-4 h-4 text-emerald-600 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+        >
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        <span>{{ renewalMessage() }}</span>
+      </div>
+    }
+
+    <!-- Sección de Préstamos Activos -->
+    <div class="bg-white/90 rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs mb-8">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900 tracking-tight">Mis Préstamos en Curso</h2>
+          <p class="text-xs text-slate-500">
+            Ejemplares físicos que tienes actualmente en tu posesión
+          </p>
+        </div>
+        <span
+          class="font-mono text-xs px-3 py-1 rounded-full bg-blue-50 text-[#1e3a8a] border border-blue-200 font-semibold"
+        >
+          {{ activeLoans().length }} Activos
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        @for (loan of activeLoans(); track loan.id) {
+          <div
+            class="p-5 rounded-2xl bg-[#f8f9fa] border border-slate-200/70 flex flex-col justify-between hover:border-indigo-200 transition-all"
+          >
+            <div>
+              <div class="flex items-start justify-between gap-3 mb-2">
+                <span
+                  class="font-mono text-[10px] font-bold text-[#4f46e5] px-2 py-0.5 rounded bg-indigo-50 border border-indigo-100 uppercase"
+                >
+                  ISBN: {{ loan.isbn }}
+                </span>
+                <span
+                  class="text-xs font-mono font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200"
+                >
+                  {{ loan.diasRestantes }} días restantes
+                </span>
+              </div>
+              <h3 class="font-bold text-slate-900 text-base leading-tight">{{ loan.titulo }}</h3>
+              <p class="text-xs text-slate-500 mt-1">Autor: {{ loan.autor }}</p>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-200/60 flex items-center justify-between">
+              <div class="text-xs text-slate-500 font-mono">
+                <span
+                  >Vence: <strong class="text-slate-700">{{ loan.fechaDevolucion }}</strong></span
+                >
+              </div>
+              <button
+                pRipple
+                type="button"
+                [disabled]="loan.renovacionesDisponibles === 0"
+                (click)="renewLoan(loan.id)"
+                class="px-3.5 py-1.5 rounded-full bg-white hover:bg-indigo-50 text-[#4f46e5] border border-indigo-200 font-sans text-xs font-semibold tracking-tight transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs cursor-pointer flex items-center gap-1.5"
+              >
+                <svg
+                  class="w-3.5 h-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+                </svg>
+                <span>Renovar (+14d)</span>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Servicios del Campus para el Alumno -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div
+        class="liquid-glass-card rounded-2xl p-6 border border-white/80 shadow-xs cursor-pointer group"
+      >
+        <div
+          class="w-10 h-10 rounded-xl bg-blue-50 text-[#1e3a8a] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform"
+        >
+          <svg
+            class="w-5 h-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+        </div>
+        <h3 class="font-bold text-slate-900 text-base group-hover:text-[#1e3a8a] transition-colors">
+          Explorar Catálogo
+        </h3>
+        <p class="text-xs text-slate-500 mt-1">
+          Busca libros físicos, audiolibros y artículos científicos indexados.
+        </p>
+      </div>
+
+      <div
+        class="liquid-glass-card rounded-2xl p-6 border border-white/80 shadow-xs cursor-pointer group"
+      >
+        <div
+          class="w-10 h-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform"
+        >
+          <svg
+            class="w-5 h-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+            <line x1="16" y1="2" x2="16" y2="6" />
+            <line x1="8" y1="2" x2="8" y2="6" />
+            <line x1="3" y1="10" x2="21" y2="10" />
+          </svg>
+        </div>
+        <h3
+          class="font-bold text-slate-900 text-base group-hover:text-purple-700 transition-colors"
+        >
+          Reservar Cubículo
+        </h3>
+        <p class="text-xs text-slate-500 mt-1">
+          Aparta salas de estudio insonorizadas para trabajo en equipo.
+        </p>
+      </div>
+
+      <div
+        class="liquid-glass-card rounded-2xl p-6 border border-white/80 shadow-xs cursor-pointer group"
+      >
+        <div
+          class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform"
+        >
+          <svg
+            class="w-5 h-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
+            <path d="M6 6h10M6 10h10" />
+          </svg>
+        </div>
+        <h3
+          class="font-bold text-slate-900 text-base group-hover:text-emerald-700 transition-colors"
+        >
+          Repositorio de Tesis
+        </h3>
+        <p class="text-xs text-slate-500 mt-1">
+          Consulta tesis de licenciatura, maestría y doctorado de la UTT.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <footer
+    class="border-t border-slate-200/80 bg-white/70 py-6 text-center text-xs text-slate-400 font-mono"
+  >
+    BIBLIO-TK · PORTAL UNIVERSITARIO DEL LECTOR · {{ currentYear }}
+  </footer>
+</div>
