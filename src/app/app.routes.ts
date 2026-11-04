@@ -27,6 +27,22 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'bibliotecario/catalogacion/nueva',
+    canActivate: [authGuard, roleGuard('BIBLIOTECARIO')],
+    loadComponent: () =>
+      import('./features/catalogacion/pages/book-ingestion-page/book-ingestion-page.component').then(
+        (m) => m.BookIngestionPageComponent,
+      ),
+  },
+  {
+    path: 'admin/catalogacion/nueva',
+    canActivate: [authGuard, roleGuard('ADMIN')],
+    loadComponent: () =>
+      import('./features/catalogacion/pages/book-ingestion-page/book-ingestion-page.component').then(
+        (m) => m.BookIngestionPageComponent,
+      ),
+  },
+  {
     path: 'lector',
     canActivate: [authGuard, roleGuard('LECTOR')],
     loadComponent: () =>
