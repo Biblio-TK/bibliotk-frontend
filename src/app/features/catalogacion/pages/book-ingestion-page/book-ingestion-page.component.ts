@@ -5,6 +5,8 @@ import {
   OnInit,
   afterNextRender,
   inject,
+  input,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -49,6 +51,10 @@ export class BookIngestionPageComponent implements OnInit {
   private readonly authService = inject(AuthService);
 
   private readonly isbnField = viewChild<ElementRef<HTMLInputElement>>('isbnField');
+
+  // Integración embebida dentro del dashboard con sidebar
+  public readonly embedded = input<boolean>(false);
+  public readonly returnToInventory = output<void>();
 
   constructor() {
     // Autofoco accesible (sin atributo autofocus) para pistolas lectoras HID.
@@ -427,8 +433,12 @@ export class BookIngestionPageComponent implements OnInit {
   }
 
   protected navigateBack(): void {
-    const user = this.currentUser();
-    this.router.navigate([this.authService.getRedirectUrlForRole(user?.rol)]);
+    if (this.embedded()) {
+      this.returnToInventory.emit();
+    } else {
+      const user = this.currentUser();
+      this.router.navigate([this.authService.getRedirectUrlForRole(user?.rol)]);
+    }
   }
 
   protected showToast(type: 'success' | 'info' | 'error', text: string): void {

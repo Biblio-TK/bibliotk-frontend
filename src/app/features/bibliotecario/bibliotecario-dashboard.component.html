@@ -1,365 +1,1042 @@
+<p-toast position="top-right" />
+
 <div
-  class="min-h-screen bg-[#f8f9fa] text-slate-800 font-sans relative selection:bg-[#1e3a8a] selection:text-white flex flex-col justify-between"
+  class="min-h-screen bg-[#0f172a] text-slate-100 flex font-sans selection:bg-indigo-500 selection:text-white"
 >
-  <!-- Mesh de fondo -->
-  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
-    <div
-      class="absolute -top-24 right-1/4 w-[600px] h-[400px] rounded-full bg-blue-100/50 blur-[130px]"
-    ></div>
-    <div
-      class="absolute bottom-10 left-10 w-[500px] h-[400px] rounded-full bg-indigo-100/60 blur-[140px]"
-    ></div>
-  </div>
-
-  <!-- Navbar Superior -->
-  <header
-    class="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-slate-200/80 px-4 sm:px-8 py-3.5 shadow-2xs"
+  <!-- ==================== SIDEBAR DE NAVEGACIÓN ==================== -->
+  <aside
+    class="w-64 bg-[#111827] border-r border-slate-800 shrink-0 hidden md:flex flex-col justify-between"
   >
-    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <a routerLink="/" class="flex items-center gap-2.5 group">
-          <img
-            src="/logo.png"
-            alt="Biblio-TK"
-            class="w-8 h-8 rounded-lg object-contain shadow-xs transition-transform group-hover:scale-105"
-          />
-          <div class="flex items-baseline">
-            <span
-              class="text-xl font-normal text-slate-900 tracking-tight"
-              style="font-family: 'Instrument Serif', Georgia, serif"
-              >Biblio</span
-            >
-            <span
-              class="font-mono text-xs font-bold text-[#4f46e5] uppercase ml-1 px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-200"
-              >-TK</span
-            >
-          </div>
-        </a>
-        <span class="hidden sm:inline-block text-slate-300 font-light">|</span>
-        <span
-          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-blue-50 text-blue-700 border border-blue-200"
-        >
-          <span class="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
-          MOSTRADOR DE CIRCULACIÓN
-        </span>
-      </div>
-
-      <div class="flex items-center gap-3 sm:gap-4">
-        @if (user(); as u) {
-          <div class="text-right hidden md:block">
-            <p class="text-xs font-bold text-slate-900 leading-tight">
-              {{ u.nombre }} {{ u.apellidos }}
-            </p>
-            <p class="text-[11px] text-slate-500 font-mono">
-              {{ u.matriculaOIdentificador }} · {{ u.carreraOArea }}
-            </p>
-          </div>
-          <span
-            class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-[#1e3a8a] text-white shadow-2xs"
-          >
-            BIBLIOTECARIO
+    <div>
+      <!-- Brand Logo -->
+      <div class="h-18 px-6 flex items-center gap-3 border-b border-slate-800/80">
+        <div class="w-9 h-9 rounded-xl bg-linear-to-tr from-blue-600 to-indigo-600 p-0.5 shadow-md">
+          <img src="/logo.png" alt="Biblio-TK" class="w-full h-full object-contain" />
+        </div>
+        <div>
+          <span class="font-serif text-xl font-bold tracking-tight text-white block leading-none">
+            Biblio<span class="text-indigo-400">-TK</span>
           </span>
-        }
-        <button
-          pRipple
-          type="button"
-          (click)="onLogout()"
-          class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-600 hover:text-red-700 hover:bg-red-50 border border-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
-        >
-          <svg
-            class="w-3.5 h-3.5 text-slate-500"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-            <polyline points="16 17 21 12 16 7" />
-            <line x1="21" y1="12" x2="9" y2="12" />
-          </svg>
-          <span class="hidden sm:inline">Cerrar Sesión</span>
-        </button>
+          <span class="text-[9px] uppercase font-mono tracking-widest text-slate-400 font-semibold">
+            Portal Bibliotecario
+          </span>
+        </div>
       </div>
-    </div>
-  </header>
 
-  <!-- Contenido Central -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-8 py-8 w-full relative z-10 flex-1">
-    <!-- Banner de Bienvenida -->
-    <div
-      class="liquid-glass rounded-3xl p-6 sm:p-8 mb-8 border border-white/90 shadow-sm relative overflow-hidden"
-    >
-      <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <!-- Navigation Menu -->
+      <nav class="p-4 space-y-6">
+        <!-- Section: Circulación -->
         <div>
-          <div class="flex items-center gap-2 mb-1">
-            <span class="font-mono text-xs text-[#1e3a8a] font-bold uppercase tracking-wider"
-              >// ESTACIÓN DE PRÉSTAMOS & DEVOLUCIONES</span
-            >
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span class="text-xs text-emerald-700 font-semibold">Base de datos conectada</span>
-          </div>
-          <h1
-            class="text-3xl sm:text-4xl font-normal text-slate-900 tracking-tight"
-            style="font-family: 'Instrument Serif', Georgia, serif"
+          <span
+            class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3 block mb-2"
           >
-            Estación de Trabajo:
-            <em class="italic text-[#1e3a8a] font-normal not-italic">{{ user()?.nombre }}</em>
-          </h1>
-          <p class="font-sans text-xs sm:text-sm text-slate-600 mt-1 max-w-xl">
-            Atención al público en mostrador, escaneo de credenciales QR y trazabilidad de
-            ejemplares físicos.
-          </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-3">
-          <a
-            routerLink="/bibliotecario/catalogacion/nueva"
-            class="px-4 py-2.5 rounded-2xl bg-[#1e3a8a] hover:bg-[#162e73] text-white font-semibold text-xs shadow-md shadow-blue-950/20 transition-colors flex items-center gap-2"
+            Circulación y Mostrador
+          </span>
+          <button
+            type="button"
+            (click)="activeSection.set('MOSTRADOR')"
+            [class.bg-indigo-600]="activeSection() === 'MOSTRADOR'"
+            [class.text-white]="activeSection() === 'MOSTRADOR'"
+            [class.text-slate-400]="activeSection() !== 'MOSTRADOR'"
+            class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 transition-colors cursor-pointer text-left"
           >
-            <svg
-              class="w-4 h-4 text-indigo-300"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            <span>Alta de Material Bibliográfico</span>
-          </a>
-          <div
-            class="px-4 py-2 rounded-2xl bg-white/90 border border-slate-200/80 shadow-2xs text-right"
-          >
-            <span class="block font-mono text-[10px] text-slate-400 uppercase"
-              >Sincronización Offline</span
-            >
-            <span class="font-mono text-xs font-bold text-emerald-600">● 100% OPERATIVA</span>
-          </div>
+            <i class="pi pi-arrow-right-arrow-left text-xs"></i>
+            <span>Mostrador y Préstamos</span>
+          </button>
         </div>
-      </div>
-    </div>
 
-    <!-- Métricas del Turno -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
-      <div class="liquid-glass-card rounded-2xl p-5 border border-white/80 shadow-xs">
-        <span class="font-mono text-[10px] tracking-wider uppercase text-slate-500 font-bold"
-          >PRÉSTAMOS HOY</span
-        >
-        <div
-          class="text-3xl sm:text-4xl font-normal text-[#1e3a8a] mt-1"
-          style="font-family: 'Instrument Serif', Georgia, serif"
-        >
-          42
-        </div>
-        <p class="text-[11px] text-slate-500 font-medium mt-1">En sala y a domicilio</p>
-      </div>
-
-      <div class="liquid-glass-card rounded-2xl p-5 border border-white/80 shadow-xs">
-        <span class="font-mono text-[10px] tracking-wider uppercase text-slate-500 font-bold"
-          >DEVOLUCIONES PENDIENTES</span
-        >
-        <div
-          class="text-3xl sm:text-4xl font-normal text-amber-600 mt-1"
-          style="font-family: 'Instrument Serif', Georgia, serif"
-        >
-          18
-        </div>
-        <p class="text-[11px] text-amber-700 font-medium mt-1">Con vencimiento hoy</p>
-      </div>
-
-      <div class="liquid-glass-card rounded-2xl p-5 border border-white/80 shadow-xs">
-        <span class="font-mono text-[10px] tracking-wider uppercase text-slate-500 font-bold"
-          >CUBÍCULOS EN USO</span
-        >
-        <div
-          class="text-3xl sm:text-4xl font-normal text-indigo-600 mt-1"
-          style="font-family: 'Instrument Serif', Georgia, serif"
-        >
-          6 / 32
-        </div>
-        <p class="text-[11px] text-slate-500 font-medium mt-1">26 disponibles</p>
-      </div>
-
-      <div class="liquid-glass-card rounded-2xl p-5 border border-white/80 shadow-xs">
-        <span class="font-mono text-[10px] tracking-wider uppercase text-slate-500 font-bold"
-          >MULTAS GENERADAS</span
-        >
-        <div
-          class="text-3xl sm:text-4xl font-normal text-slate-700 mt-1"
-          style="font-family: 'Instrument Serif', Georgia, serif"
-        >
-          $0.00
-        </div>
-        <p class="text-[11px] text-emerald-600 font-medium mt-1">Sin mora pendiente</p>
-      </div>
-    </div>
-
-    <!-- Registro Rápido en Mostrador y Movimientos Recientes -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-8">
-      <!-- Mostrador: Registro de Préstamo Rápido (5 Cols) -->
-      <div
-        class="lg:col-span-5 bg-white/90 rounded-3xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between"
-      >
+        <!-- Section: Catálogo e Inventario -->
         <div>
-          <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
-            <div>
-              <h2 class="text-lg font-bold text-slate-900 tracking-tight">Registro de Préstamo</h2>
-              <p class="text-xs text-slate-500">Escaneo QR o ingreso de matrícula institucional</p>
-            </div>
-            <span
-              class="w-8 h-8 rounded-full bg-blue-50 text-[#1e3a8a] flex items-center justify-center"
+          <span
+            class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3 block mb-2"
+          >
+            Catálogo e Inventario
+          </span>
+          <div class="space-y-1">
+            <button
+              type="button"
+              (click)="activeSection.set('INVENTARIO')"
+              [class.bg-indigo-600]="activeSection() === 'INVENTARIO'"
+              [class.text-white]="activeSection() === 'INVENTARIO'"
+              [class.text-slate-400]="activeSection() !== 'INVENTARIO'"
+              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-slate-800/80 transition-colors cursor-pointer text-left shadow-xs"
             >
-              <svg
-                class="w-4 h-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <rect width="18" height="18" x="3" y="3" rx="2" />
-                <path d="M7 7h.01M17 7h.01M7 17h.01M17 17h.01" />
-              </svg>
-            </span>
-          </div>
-
-          @if (successMessage()) {
-            <div
-              class="mb-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-start gap-2 shadow-2xs"
-            >
-              <svg
-                class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-              <span>{{ successMessage() }}</span>
-            </div>
-          }
-
-          <form [formGroup]="circulationForm" (ngSubmit)="registerLoan()" class="space-y-4">
-            <div>
-              <label
-                for="matricula"
-                class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1"
-              >
-                Matrícula de Lector
-              </label>
-              <input
-                id="matricula"
-                type="text"
-                formControlName="matricula"
-                placeholder="Ej. 20260001"
-                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] text-sm font-mono text-slate-800 focus:bg-white focus:border-[#1e3a8a] focus:outline-none transition-colors"
-              />
-            </div>
-
-            <div>
-              <label
-                for="codigoEjemplar"
-                class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1"
-              >
-                Código de Barras / Ejemplar
-              </label>
-              <input
-                id="codigoEjemplar"
-                type="text"
-                formControlName="codigoEjemplar"
-                placeholder="Ej. LIB-2026-098"
-                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] text-sm font-mono text-slate-800 focus:bg-white focus:border-[#1e3a8a] focus:outline-none transition-colors"
-              />
-            </div>
+              <i class="pi pi-th-large text-xs"></i>
+              <span>Inventario General</span>
+            </button>
 
             <button
-              pRipple
-              type="submit"
-              class="w-full py-3 px-5 rounded-full bg-[#1e3a8a] hover:bg-[#162e73] text-white font-sans text-xs font-semibold tracking-tight transition-all shadow-md shadow-blue-950/20 flex items-center justify-center gap-2 cursor-pointer mt-2"
+              type="button"
+              (click)="activeSection.set('ALTA_MATERIAL')"
+              [class.bg-indigo-600]="activeSection() === 'ALTA_MATERIAL'"
+              [class.text-white]="activeSection() === 'ALTA_MATERIAL'"
+              [class.text-slate-400]="activeSection() !== 'ALTA_MATERIAL'"
+              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 hover:text-white transition-colors cursor-pointer text-left"
+              [class.shadow-xs]="activeSection() === 'ALTA_MATERIAL'"
+              [class.font-semibold]="activeSection() === 'ALTA_MATERIAL'"
             >
-              <svg
-                class="w-4 h-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-              >
-                <path d="M5 12h14M12 5l7 7-7 7" />
-              </svg>
-              <span>Confirmar y Autorizar Salida</span>
+              <i class="pi pi-plus-circle text-xs text-emerald-400"></i>
+              <span>Alta de Material</span>
             </button>
-          </form>
-        </div>
 
-        <div
-          class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400 font-mono"
-        >
-          <span>Plazo estándar: 14 días</span>
-          <span>Máx por usuario: 3 libros</span>
-        </div>
-      </div>
-
-      <!-- Movimientos Recientes de Circulación (7 Cols) -->
-      <div class="lg:col-span-7 bg-white/90 rounded-3xl p-6 border border-slate-200/80 shadow-xs">
-        <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
-          <div>
-            <h2 class="text-lg font-bold text-slate-900 tracking-tight">
-              Movimientos de Circulación
-            </h2>
-            <p class="text-xs text-slate-500">Actividad de hoy en mostrador</p>
-          </div>
-          <span class="font-mono text-xs text-slate-400">EN TIEMPO REAL</span>
-        </div>
-
-        <div class="space-y-3">
-          @for (mov of movements(); track mov.id) {
-            <div
-              class="p-3.5 rounded-2xl bg-[#f8f9fa] border border-slate-200/60 flex items-center justify-between gap-3"
+            <button
+              type="button"
+              (click)="activeSection.set('SEDES')"
+              [class.bg-indigo-600]="activeSection() === 'SEDES'"
+              [class.text-white]="activeSection() === 'SEDES'"
+              [class.text-slate-400]="activeSection() !== 'SEDES'"
+              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:bg-slate-800/80 hover:text-white transition-colors cursor-pointer text-left"
             >
-              <div class="flex items-center gap-3">
-                <span
-                  class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
-                  [class.bg-blue-100]="mov.tipo === 'ENTREGA'"
-                  [class.text-blue-800]="mov.tipo === 'ENTREGA'"
-                  [class.bg-emerald-100]="mov.tipo === 'DEVOLUCION'"
-                  [class.text-emerald-800]="mov.tipo === 'DEVOLUCION'"
-                >
-                  {{ mov.tipo === 'ENTREGA' ? '↗' : '↙' }}
-                </span>
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="font-bold text-slate-900 text-xs sm:text-sm">{{ mov.libro }}</span>
-                  </div>
-                  <p class="text-xs text-slate-500 mt-0.5">
-                    {{ mov.usuario }} ·
-                    <span class="font-mono text-[11px]">{{ mov.matricula }}</span>
-                  </p>
-                </div>
-              </div>
-
-              <div class="text-right shrink-0">
-                <span class="font-mono text-xs text-slate-400 block">{{ mov.hora }}</span>
-                <span
-                  class="text-[10px] font-mono px-2 py-0.5 rounded-full inline-block mt-0.5"
-                  [class.bg-emerald-50]="mov.estado === 'A_TIEMPO'"
-                  [class.text-emerald-700]="mov.estado === 'A_TIEMPO'"
-                  [class.bg-rose-50]="mov.estado === 'CON_RETRASO'"
-                  [class.text-rose-700]="mov.estado === 'CON_RETRASO'"
-                >
-                  {{ mov.estado === 'A_TIEMPO' ? 'A tiempo' : 'Retraso' }}
-                </span>
-              </div>
-            </div>
-          }
+              <i class="pi pi-map-marker text-xs"></i>
+              <span>Ejemplares y Sedes</span>
+            </button>
+          </div>
         </div>
+
+        <!-- Section: Usuarios y Finanzas -->
+        <div>
+          <span
+            class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3 block mb-2"
+          >
+            Usuarios y Finanzas
+          </span>
+          <div class="space-y-1">
+            <a
+              routerLink="/catalogo"
+              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:bg-slate-800/80 hover:text-white transition-colors cursor-pointer text-left"
+            >
+              <i class="pi pi-book text-xs text-blue-400"></i>
+              <span>Ver Catálogo Público</span>
+            </a>
+            <div
+              class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-500"
+            >
+              <i class="pi pi-id-card text-xs"></i>
+              <span>Usuarios y Carnets</span>
+            </div>
+            <div
+              class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-500"
+            >
+              <i class="pi pi-dollar text-xs"></i>
+              <span>Multas y Adeudos</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section: Sistema -->
+        <div>
+          <span
+            class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3 block mb-2"
+          >
+            Sistema
+          </span>
+          <div class="space-y-1">
+            <div
+              class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-500"
+            >
+              <i class="pi pi-database text-xs"></i>
+              <span>Buffer Local</span>
+            </div>
+            <div
+              class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-500"
+            >
+              <i class="pi pi-cog text-xs"></i>
+              <span>Configuración</span>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </div>
+
+    <!-- Sidebar Footer -->
+    <div class="p-4 border-t border-slate-800/80">
+      <div
+        class="bg-slate-800/60 rounded-xl p-3 border border-slate-700/60 flex items-center justify-between"
+      >
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="text-[11px] text-slate-300 font-mono">En Línea (3001)</span>
+        </div>
+        <span class="text-[10px] font-mono text-slate-500">v2.4</span>
       </div>
     </div>
-  </main>
+  </aside>
 
-  <footer
-    class="border-t border-slate-200/80 bg-white/70 py-6 text-center text-xs text-slate-400 font-mono"
-  >
-    BIBLIO-TK · SISTEMA DE CIRCULACIÓN BIBLIOTECARIA · {{ currentYear }}
-  </footer>
+  <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
+  <div class="flex-1 flex flex-col min-w-0 bg-[#f8fafc] text-slate-800">
+    <!-- Top Bar Header -->
+    <header
+      class="h-18 bg-white border-b border-slate-200 px-6 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-30 shadow-xs"
+    >
+      <!-- Breadcrumbs & Quick Search -->
+      <div class="flex items-center gap-4 flex-1">
+        <span
+          class="text-xs uppercase font-mono font-bold tracking-wider text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100 hidden sm:inline-block"
+        >
+          Administración Central
+        </span>
+
+        <div class="relative flex-1 max-w-md hidden md:block">
+          <i
+            class="pi pi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
+          ></i>
+          <input
+            type="text"
+            [(ngModel)]="searchInput"
+            (keyup.enter)="onSearchInventory()"
+            placeholder="Buscar catálogo, ejemplar, préstamo o usuario... [Ctrl+K]"
+            class="w-full pl-9 pr-12 py-2 bg-slate-100 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-full text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden transition-all font-mono"
+          />
+          <kbd
+            class="absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded text-[9px] font-mono bg-white border border-slate-200 text-slate-400"
+          >
+            ⌘K
+          </kbd>
+        </div>
+      </div>
+
+      <!-- Right Actions: Notifications & Profile -->
+      <div class="flex items-center gap-3">
+        <!-- Bell Notification -->
+        <button
+          type="button"
+          class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors relative cursor-pointer"
+          title="Notificaciones de circulación"
+        >
+          <i class="pi pi-bell text-xs"></i>
+          <span
+            class="w-2 h-2 rounded-full bg-amber-500 absolute top-2 right-2 ring-2 ring-white"
+          ></span>
+        </button>
+
+        <!-- User Profile Pill -->
+        <div class="flex items-center gap-3 pl-3 border-l border-slate-200">
+          <div
+            class="w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-xs"
+          >
+            {{ user()?.nombre?.charAt(0) ?? 'R' }}
+          </div>
+          <div class="hidden sm:flex flex-col text-left">
+            <span class="text-xs font-bold text-slate-900 leading-tight">
+              {{ user()?.nombre ?? 'Lic. Roberto Méndez' }}
+            </span>
+            <span class="text-[10px] text-slate-500 font-mono">
+              Bibliotecario Jefe · Matutino
+            </span>
+          </div>
+          <button
+            type="button"
+            (click)="onLogout()"
+            title="Cerrar Sesión"
+            class="w-8 h-8 rounded-full hover:bg-red-50 hover:text-red-600 text-slate-400 flex items-center justify-center transition-colors cursor-pointer ml-1"
+          >
+            <i class="pi pi-sign-out text-xs"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main View Switcher -->
+    <main class="flex-1 p-6 sm:p-8 space-y-8 overflow-y-auto">
+      <!-- VISTA 1: INVENTARIO GENERAL -->
+      @if (activeSection() === 'INVENTARIO') {
+        <!-- Page Header -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div
+              class="flex items-center gap-2 text-[10px] font-mono text-indigo-700 uppercase tracking-widest font-bold"
+            >
+              <span>Módulo de Catálogo</span>
+              <span>/</span>
+              <span>INV-REV.2026.04</span>
+            </div>
+            <h1
+              class="text-2xl sm:text-3xl font-serif font-bold text-slate-900 tracking-tight mt-0.5"
+            >
+              Inventario General de Libros
+            </h1>
+            <p class="text-xs text-slate-500 mt-1">
+              Gestión y control de acervo bibliográfico físico y digital, signaturas topográficas y
+              disponibilidad en sala.
+            </p>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <button
+              type="button"
+              (click)="exportInventoryReport()"
+              class="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 transition-colors shadow-2xs inline-flex items-center gap-2 cursor-pointer"
+            >
+              <i class="pi pi-download text-xs text-slate-500"></i>
+              <span>Exportar Reporte</span>
+            </button>
+
+            <button
+              type="button"
+              (click)="showImportDialog.set(true)"
+              class="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 transition-colors shadow-2xs inline-flex items-center gap-2 cursor-pointer"
+            >
+              <i class="pi pi-file-import text-xs text-slate-500"></i>
+              <span>Importar MARC21 / CSV</span>
+            </button>
+
+            <button
+              type="button"
+              (click)="activeSection.set('ALTA_MATERIAL')"
+              class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold tracking-wide transition-all shadow-xs inline-flex items-center gap-2 cursor-pointer active:scale-95"
+            >
+              <i class="pi pi-plus text-xs"></i>
+              <span>Registrar Nuevo Título</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ==================== 4 METRIC STAT CARDS ==================== -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Card 1: Total Títulos -->
+          <div
+            class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between"
+          >
+            <div class="flex items-start justify-between">
+              <div>
+                <span
+                  class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 block"
+                >
+                  Total Títulos
+                </span>
+                <div class="flex items-baseline gap-2 mt-1">
+                  <span class="text-2xl font-bold font-mono text-slate-900">
+                    {{ catalogService.stats().totalTitulos }}
+                  </span>
+                  <span class="text-[11px] font-mono font-semibold text-emerald-600">
+                    +18 este mes
+                  </span>
+                </div>
+              </div>
+              <div
+                class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"
+              >
+                <i class="pi pi-book text-sm"></i>
+              </div>
+            </div>
+            <div
+              class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500"
+            >
+              <span>Catálogo Maestro Activo</span>
+              <span class="font-mono font-semibold text-slate-700">99.2% indexado</span>
+            </div>
+          </div>
+
+          <!-- Card 2: Ejemplares Físicos -->
+          <div
+            class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between"
+          >
+            <div class="flex items-start justify-between">
+              <div>
+                <span
+                  class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 block"
+                >
+                  Ejemplares Físicos
+                </span>
+                <div class="flex items-baseline gap-2 mt-1">
+                  <span class="text-2xl font-bold font-mono text-slate-900">
+                    {{ catalogService.stats().ejemplaresFisicos }}
+                  </span>
+                  <span class="text-xs text-slate-400 font-mono">volúmenes</span>
+                </div>
+              </div>
+              <div
+                class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"
+              >
+                <i class="pi pi-server text-sm"></i>
+              </div>
+            </div>
+            <div
+              class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500"
+            >
+              <span>Distribuidos en 4 sedes</span>
+              <span class="font-mono font-semibold text-slate-700">Promedio 3.4 / título</span>
+            </div>
+          </div>
+
+          <!-- Card 3: En Préstamo Activo -->
+          <div
+            class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between"
+          >
+            <div class="flex items-start justify-between">
+              <div>
+                <span
+                  class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 block"
+                >
+                  En Préstamo Activo
+                </span>
+                <div class="flex items-baseline gap-2 mt-1">
+                  <span class="text-2xl font-bold font-mono text-slate-900">
+                    {{ catalogService.stats().prestamosActivos }}
+                  </span>
+                  <span class="text-[11px] font-mono font-semibold text-purple-600">
+                    8.4% del acervo
+                  </span>
+                </div>
+              </div>
+              <div
+                class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center"
+              >
+                <i class="pi pi-bookmark text-sm"></i>
+              </div>
+            </div>
+            <!-- Progress Bar -->
+            <div class="mt-4 pt-3 border-t border-slate-100 space-y-1.5">
+              <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                <div class="bg-purple-600 h-full rounded-full" style="width: 32%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-500">
+                <span>38 por vencer hoy</span>
+                <span class="font-mono font-semibold text-slate-700">32% del cupo</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 4: En Restauración -->
+          <div
+            class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between"
+          >
+            <div class="flex items-start justify-between">
+              <div>
+                <span
+                  class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 block"
+                >
+                  En Restauración
+                </span>
+                <div class="flex items-baseline gap-2 mt-1">
+                  <span class="text-2xl font-bold font-mono text-slate-900">
+                    {{ catalogService.stats().enRestauracion }}
+                  </span>
+                  <span class="text-xs text-slate-400 font-mono">ejemplares</span>
+                </div>
+              </div>
+              <div
+                class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"
+              >
+                <i class="pi pi-wrench text-sm"></i>
+              </div>
+            </div>
+            <div
+              class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500"
+            >
+              <span>Taller de Encuadernación</span>
+              <span class="font-mono font-semibold text-red-600">3 en estado crítico</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== SEARCH & FILTERS BAR ==================== -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs space-y-3">
+          <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+            <!-- Search input -->
+            <div class="relative flex-1">
+              <i
+                class="pi pi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
+              ></i>
+              <input
+                type="text"
+                [(ngModel)]="searchInput"
+                (keyup.enter)="onSearchInventory()"
+                placeholder="Buscar por título, autor, barcode o ISBN..."
+                class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden transition-all font-medium"
+              />
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                (click)="onSearchInventory()"
+                class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <i class="pi pi-search text-xs"></i>
+                <span>Buscar</span>
+              </button>
+
+              <button
+                type="button"
+                (click)="catalogService.clearFilters(); searchInput.set('')"
+                class="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer"
+                title="Limpiar filtros"
+              >
+                <i class="pi pi-filter-slash text-xs"></i>
+                <span>Filtrar</span>
+              </button>
+
+              <button
+                type="button"
+                (click)="catalogService.loadFromApi()"
+                class="w-9 h-9 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 flex items-center justify-center cursor-pointer transition-colors"
+                title="Recargar desde servidor"
+              >
+                <i class="pi pi-refresh text-xs" [class.pi-spin]="catalogService.loading()"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Secondary Filters Row -->
+          <div
+            class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs"
+          >
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- Dewey dropdown simulator -->
+              <select
+                class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 font-medium focus:outline-hidden"
+              >
+                <option value="ALL">000 - Ciencias de la Computación & Info</option>
+                <option value="500">500 - Matemáticas y Ciencias Naturales</option>
+                <option value="600">600 - Tecnología y Ciencias Aplicadas</option>
+              </select>
+
+              <!-- Availability dropdown -->
+              <select
+                class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 font-medium focus:outline-hidden"
+              >
+                <option value="ALL">Disponible en Sala</option>
+                <option value="LOAN">En Préstamo</option>
+                <option value="REST">Restringido / Bóveda</option>
+              </select>
+
+              <!-- Room dropdown -->
+              <select
+                class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 font-medium focus:outline-hidden"
+              >
+                <option value="ALL">Sala General - Nivel 2</option>
+                <option value="SALA_1">Sala Hemeroteca - Nivel 1</option>
+                <option value="BOVEDA">Fondo Reservado</option>
+              </select>
+
+              <!-- Active Chip -->
+              <span
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-medium text-[11px] border border-slate-200"
+              >
+                <span>Solo con copias físicas</span>
+                <span class="cursor-pointer hover:text-slate-900">✕</span>
+              </span>
+            </div>
+
+            <!-- Total count -->
+            <div class="text-xs text-slate-500 font-mono">
+              Mostrando
+              <strong class="text-slate-900">{{ catalogService.filteredBooks().length }}</strong>
+              títulos
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== TABLA MAESTRA DE INVENTARIO ==================== -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr
+                  class="bg-slate-50/80 border-b border-slate-200 text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold"
+                >
+                  <th class="p-4 w-10 text-center">
+                    <input
+                      type="checkbox"
+                      class="rounded border-slate-300 text-indigo-600 focus:ring-0"
+                    />
+                  </th>
+                  <th class="p-4">Código / Barcode</th>
+                  <th class="p-4 min-w-[280px]">Título y Autoría</th>
+                  <th class="p-4">Dewey / Ubicación</th>
+                  <th class="p-4">Copias (Disp / Total)</th>
+                  <th class="p-4">Estado de Acervo</th>
+                  <th class="p-4 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-slate-700">
+                @for (book of catalogService.paginatedBooks(); track book.id) {
+                  <tr class="table-custom-row transition-colors">
+                    <!-- Checkbox -->
+                    <td class="p-4 text-center">
+                      <input
+                        type="checkbox"
+                        class="rounded border-slate-300 text-indigo-600 focus:ring-0"
+                      />
+                    </td>
+
+                    <!-- Barcode / ISBN -->
+                    <td class="p-4 whitespace-nowrap">
+                      <div class="font-mono font-bold text-slate-900 text-[11px]">
+                        BC-2026-{{ book.id.slice(-5) }}
+                      </div>
+                      <div class="text-[10px] font-mono text-slate-400 mt-0.5">
+                        ISBN: {{ book.isbn ?? 'SIN-CODIGO' }}
+                      </div>
+                    </td>
+
+                    <!-- Título y Autoría con Portada -->
+                    <td class="p-4">
+                      <div class="flex items-center gap-3">
+                        <div
+                          class="w-10 h-14 rounded-md overflow-hidden bg-slate-100 border border-slate-200 shrink-0 shadow-2xs"
+                        >
+                          <img
+                            [src]="book.portadaUrl"
+                            [alt]="book.titulo"
+                            class="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div class="min-w-0">
+                          <h4
+                            class="font-bold text-slate-900 line-clamp-1 hover:text-indigo-600 transition-colors"
+                          >
+                            {{ book.titulo }}
+                          </h4>
+                          <p class="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
+                            {{ book.autor }}
+                          </p>
+                          <div class="flex items-center gap-2 mt-1 text-[10px] text-slate-400">
+                            <span>{{ book.editorial }}</span>
+                            <span>·</span>
+                            <span>{{ book.anioPublicacion }}</span>
+                            <span>·</span>
+                            <span
+                              class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-mono"
+                            >
+                              {{
+                                book.formato === 'FISICO' ? 'Tapa dura · Impreso' : 'E-Book Digital'
+                              }}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+
+                    <!-- Dewey / Ubicación -->
+                    <td class="p-4 whitespace-nowrap">
+                      <div class="font-mono font-bold text-indigo-700 text-[11px]">
+                        {{ book.dewey ?? '005.13 COR' }}
+                      </div>
+                      <div class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
+                        <i class="pi pi-map-marker text-[10px] text-slate-400"></i>
+                        <span>{{ book.ubicacionEstante ?? 'Estante A-04' }}</span>
+                      </div>
+                    </td>
+
+                    <!-- Copias con Barra de Progreso -->
+                    <td class="p-4 whitespace-nowrap">
+                      <div class="flex items-center gap-2">
+                        <span class="font-mono font-bold text-slate-900 text-xs">
+                          {{ book.availableCopies }} / {{ book.totalCopies }} disp.
+                        </span>
+                      </div>
+                      <div class="w-24 bg-slate-100 h-1.5 rounded-full overflow-hidden mt-1.5">
+                        <div
+                          class="h-full rounded-full transition-all"
+                          [class.bg-emerald-500]="book.availableCopies > 0"
+                          [class.bg-purple-500]="book.availableCopies === 0"
+                          [style.width.%]="
+                            book.totalCopies > 0
+                              ? (book.availableCopies / book.totalCopies) * 100
+                              : 0
+                          "
+                        ></div>
+                      </div>
+                    </td>
+
+                    <!-- Estado de Acervo -->
+                    <td class="p-4 whitespace-nowrap">
+                      @if (book.estadoEtiqueta === 'DISPONIBLE') {
+                        <span
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                        >
+                          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                          DISPONIBLE
+                        </span>
+                      } @else if (book.estadoEtiqueta === 'STOCK_BAJO') {
+                        <span
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200"
+                        >
+                          <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                          STOCK BAJO
+                        </span>
+                      } @else if (book.estadoEtiqueta === 'EN_PRESTAMO') {
+                        <span
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-purple-50 text-purple-700 border border-purple-200"
+                        >
+                          <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+                          EN PRÉSTAMO
+                        </span>
+                      } @else {
+                        <span
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-rose-50 text-rose-700 border border-rose-200"
+                        >
+                          <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                          RESTRINGIDO
+                        </span>
+                      }
+                    </td>
+
+                    <!-- Acciones -->
+                    <td class="p-4 text-right whitespace-nowrap">
+                      <div class="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          (click)="openStatusModal(book)"
+                          class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-700 font-semibold text-[11px] transition-colors cursor-pointer"
+                          title="Actualizar estado de ejemplar"
+                        >
+                          Modificar
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="7" class="p-12 text-center text-slate-500">
+                      <div class="space-y-3">
+                        <i class="pi pi-server text-3xl text-slate-400"></i>
+                        <p class="text-xs font-semibold text-slate-700">
+                          No hay libros registrados en el inventario.
+                        </p>
+                        <p class="text-[11px] text-slate-400 max-w-sm mx-auto">
+                          Utiliza el botón de alta para registrar el primer libro y generar sus
+                          copias físicas en el acervo.
+                        </p>
+                        <button
+                          type="button"
+                          (click)="openNewBookModal()"
+                          class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <i class="pi pi-plus text-xs"></i>
+                          <span>Registrar Primer Título</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Bottom Table Actions & Pagination -->
+          <div
+            class="p-4 border-t border-slate-200 bg-slate-50/60 flex flex-wrap items-center justify-between gap-4"
+          >
+            <div class="flex items-center gap-3 text-xs text-slate-600">
+              <span class="font-mono text-[11px] font-semibold text-slate-400 uppercase"
+                >Acciones en lote:</span
+              >
+              <button
+                type="button"
+                (click)="exportInventoryReport()"
+                class="px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer text-xs font-medium"
+              >
+                Imprimir Etiquetas Barcode
+              </button>
+              <button
+                type="button"
+                class="px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer text-xs font-medium"
+              >
+                Cambiar Ubicación de Lote
+              </button>
+            </div>
+
+            <!-- Pagination -->
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                (click)="catalogService.setPage(catalogService.currentPage() - 1)"
+                [disabled]="catalogService.currentPage() <= 1"
+                class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                Anterior
+              </button>
+
+              <button
+                type="button"
+                class="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center shadow-xs"
+              >
+                1
+              </button>
+              <button
+                type="button"
+                class="w-7 h-7 rounded-lg hover:bg-white text-slate-700 text-xs font-bold flex items-center justify-center cursor-pointer"
+              >
+                2
+              </button>
+              <button
+                type="button"
+                class="w-7 h-7 rounded-lg hover:bg-white text-slate-700 text-xs font-bold flex items-center justify-center cursor-pointer"
+              >
+                3
+              </button>
+
+              <button
+                type="button"
+                (click)="catalogService.setPage(catalogService.currentPage() + 1)"
+                [disabled]="catalogService.currentPage() >= catalogService.totalPages()"
+                class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                Siguiente
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== BOTTOM STATUS BAR ==================== -->
+        <div
+          class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4 text-xs"
+        >
+          <div class="flex items-center gap-4 text-slate-500 font-mono text-[11px]">
+            <span class="font-bold text-slate-700">ATAJOS RÁPIDOS:</span>
+            <span><strong class="text-indigo-600">[F2]</strong> Préstamos / Devoluciones</span>
+            <span><strong class="text-indigo-600">[F3]</strong> Inventario Activo</span>
+            <span><strong class="text-indigo-600">[F4]</strong> Padrón de Usuarios</span>
+            <span><strong class="text-indigo-600">[F6]</strong> Buffer Offline</span>
+          </div>
+
+          <div class="flex items-center gap-3 text-[11px] font-mono">
+            <span class="flex items-center gap-1.5 text-emerald-600 font-semibold">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              Índice MARC21 en sincronía con Sede Central
+            </span>
+            <span class="text-slate-400">LATENCIA: 14ms</span>
+          </div>
+        </div>
+      }
+
+      <!-- ==================== VISTA 2: ALTA DE MATERIAL (CON SIDEBAR) ==================== -->
+      @if (activeSection() === 'ALTA_MATERIAL') {
+        <app-book-ingestion-page
+          [embedded]="true"
+          (returnToInventory)="activeSection.set('INVENTARIO')"
+        />
+      }
+
+      <!-- ==================== VISTA 3: MOSTRADOR (CIRCULACIÓN) ==================== -->
+      @if (activeSection() === 'MOSTRADOR') {
+        <div class="space-y-6">
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs">
+            <h2 class="text-2xl font-serif font-bold text-slate-900">
+              Mostrador de Préstamos y Devoluciones
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">
+              Escanear matrícula de lector y código de barra del ejemplar para registro express.
+            </p>
+
+            <form
+              [formGroup]="circulationForm"
+              (ngSubmit)="registerLoan()"
+              class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end"
+            >
+              <div>
+                <span class="block text-xs font-mono font-bold uppercase text-slate-400 mb-1.5"
+                  >Matrícula de Lector</span
+                >
+                <input
+                  type="text"
+                  formControlName="matricula"
+                  placeholder="Ej: 2026-ALU-0842"
+                  class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold focus:border-indigo-500 focus:outline-hidden"
+                />
+              </div>
+
+              <div>
+                <span class="block text-xs font-mono font-bold uppercase text-slate-400 mb-1.5"
+                  >Código Barcode del Ejemplar</span
+                >
+                <input
+                  type="text"
+                  formControlName="codigoEjemplar"
+                  placeholder="Ej: BC-2026-00101"
+                  class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono font-bold focus:border-indigo-500 focus:outline-hidden"
+                />
+              </div>
+
+              <button
+                type="submit"
+                class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-colors shadow-xs cursor-pointer"
+              >
+                Registrar Movimiento
+              </button>
+            </form>
+          </div>
+
+          <!-- Historial -->
+          <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs">
+            <h3 class="text-sm font-bold text-slate-900 uppercase font-mono tracking-wider mb-4">
+              Movimientos Recientes en Mostrador
+            </h3>
+            <div class="space-y-3">
+              @for (mov of movements(); track mov.id) {
+                <div
+                  class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs"
+                >
+                  <div>
+                    <span class="font-bold text-slate-900">{{ mov.libro }}</span>
+                    <p class="text-[11px] text-slate-500">
+                      {{ mov.usuario }} ({{ mov.matricula }})
+                    </p>
+                  </div>
+                  <div class="text-right font-mono">
+                    <span
+                      class="px-2 py-0.5 rounded text-[10px] font-bold"
+                      [class.bg-emerald-100]="mov.tipo === 'ENTREGA'"
+                      [class.text-emerald-800]="mov.tipo === 'ENTREGA'"
+                      [class.bg-blue-100]="mov.tipo === 'DEVOLUCION'"
+                      [class.text-blue-800]="mov.tipo === 'DEVOLUCION'"
+                    >
+                      {{ mov.tipo }}
+                    </span>
+                    <span class="text-[10px] text-slate-400 block mt-1">{{ mov.hora }}</span>
+                  </div>
+                </div>
+              } @empty {
+                <div
+                  class="p-8 text-center text-slate-400 text-xs bg-slate-50 rounded-xl border border-slate-200"
+                >
+                  No hay movimientos registrados en mostrador durante la sesión activa.
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- ==================== VISTA 4: SEDES Y EJEMPLARES ==================== -->
+      @if (activeSection() === 'SEDES') {
+        <div
+          class="bg-white rounded-3xl p-8 border border-slate-200 shadow-xs text-center space-y-4"
+        >
+          <div
+            class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto"
+          >
+            <i class="pi pi-map-marker text-2xl"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">Gestión de Ejemplares y Sedes</h3>
+            <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+              Distribución de ejemplares en Biblioteca Central, Campus Norte, Campus Virtual y Sala
+              de Consulta.
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="activeSection.set('INVENTARIO')"
+            class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold transition-colors cursor-pointer"
+          >
+            Volver a Inventario General
+          </button>
+        </div>
+      }
+    </main>
+  </div>
 </div>
+
+<!-- ==================== MODAL: ACTUALIZAR ESTADO DE EJEMPLAR ==================== -->
+<p-dialog
+  [(visible)]="showStatusDialog"
+  [modal]="true"
+  [style]="{ width: '92vw', maxWidth: '520px' }"
+  [draggable]="false"
+  [resizable]="false"
+  header="Modificar Disponibilidad y Estado de Ejemplar"
+>
+  @if (targetBookForStatus(); as book) {
+    <form [formGroup]="updateStatusForm" (ngSubmit)="submitStatusUpdate()" class="space-y-4 pt-2">
+      <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+        <h4 class="text-xs font-bold text-slate-900">{{ book.titulo }}</h4>
+        <p class="text-[11px] text-slate-500">{{ book.autor }} · Dewey: {{ book.dewey }}</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <span class="block text-xs font-bold text-slate-700 mb-1">Disponibilidad</span>
+          <select
+            formControlName="estadoDisponibilidad"
+            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden"
+          >
+            <option value="AVAILABLE">Disponible en Sala</option>
+            <option value="LOANED">En Préstamo</option>
+            <option value="MAINTENANCE">En Mantenimiento</option>
+            <option value="LOST">Extraviado</option>
+            <option value="RETIRED">Dado de Baja</option>
+          </select>
+        </div>
+
+        <div>
+          <span class="block text-xs font-bold text-slate-700 mb-1">Condición Física</span>
+          <select
+            formControlName="estadoFisico"
+            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden"
+          >
+            <option value="NEW">Nuevo</option>
+            <option value="GOOD">Bueno</option>
+            <option value="FAIR">Aceptable</option>
+            <option value="DAMAGED">Deteriorado</option>
+          </select>
+        </div>
+
+        <div>
+          <span class="block text-xs font-bold text-slate-700 mb-1">Pasillo</span>
+          <input
+            type="text"
+            formControlName="ubicacionPasillo"
+            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden"
+          />
+        </div>
+
+        <div>
+          <span class="block text-xs font-bold text-slate-700 mb-1">Estante</span>
+          <input
+            type="text"
+            formControlName="ubicacionEstante"
+            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden"
+          />
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-slate-200 flex justify-end gap-2">
+        <button
+          type="button"
+          (click)="showStatusDialog.set(false)"
+          class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs"
+        >
+          Guardar Cambios
+        </button>
+      </div>
+    </form>
+  }
+</p-dialog>
+
+<!-- ==================== MODAL: IMPORTAR MARC21 / CSV ==================== -->
+<p-dialog
+  [(visible)]="showImportDialog"
+  [modal]="true"
+  [style]="{ width: '92vw', maxWidth: '500px' }"
+  header="Importar Catálogo (MARC21 / CSV)"
+>
+  <div class="p-6 text-center space-y-4">
+    <div
+      class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto"
+    >
+      <i class="pi pi-upload text-2xl"></i>
+    </div>
+    <div>
+      <h4 class="text-sm font-bold text-slate-900">Arrastra tu archivo MARC21 o CSV</h4>
+      <p class="text-xs text-slate-500 mt-1">
+        Formato admitido: .mrc, .xml (MARCXML) o .csv con columnas de catálogo.
+      </p>
+    </div>
+    <div
+      class="p-4 rounded-xl border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-slate-50 transition-colors cursor-pointer"
+    >
+      <span class="text-xs text-slate-600 font-medium">Seleccionar archivo desde el equipo</span>
+    </div>
+  </div>
+</p-dialog>

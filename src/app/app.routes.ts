@@ -8,6 +8,11 @@ export const routes: Routes = [
       import('./features/landing/landing.component').then((m) => m.LandingComponent),
   },
   {
+    path: 'catalogo',
+    loadComponent: () =>
+      import('./features/catalogo/catalogo.component').then((m) => m.CatalogoComponent),
+  },
+  {
     path: 'login',
     loadComponent: () =>
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
@@ -30,9 +35,10 @@ export const routes: Routes = [
     path: 'bibliotecario/catalogacion/nueva',
     canActivate: [authGuard, roleGuard('BIBLIOTECARIO')],
     loadComponent: () =>
-      import('./features/catalogacion/pages/book-ingestion-page/book-ingestion-page.component').then(
-        (m) => m.BookIngestionPageComponent,
+      import('./features/bibliotecario/bibliotecario-dashboard.component').then(
+        (m) => m.BibliotecarioDashboardComponent,
       ),
+    data: { initialSection: 'ALTA_MATERIAL' },
   },
   {
     path: 'admin/catalogacion/nueva',
@@ -46,9 +52,7 @@ export const routes: Routes = [
     path: 'lector',
     canActivate: [authGuard, roleGuard('LECTOR')],
     loadComponent: () =>
-      import('./features/lector/lector-dashboard.component').then(
-        (m) => m.LectorDashboardComponent,
-      ),
+      import('./features/catalogo/catalogo.component').then((m) => m.CatalogoComponent),
   },
   {
     path: 'dashboard',
