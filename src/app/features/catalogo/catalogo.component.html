@@ -1,0 +1,1202 @@
+<p-toast position="top-right" />
+
+<div
+  class="min-h-screen bg-[#f8fafc] text-slate-800 font-sans selection:bg-indigo-500 selection:text-white pb-20"
+>
+  <!-- ==================== HEADER INSTITUCIONAL ==================== -->
+  <header
+    class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-xs"
+  >
+    <div
+      class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-4"
+    >
+      <!-- Brand Logo -->
+      <a routerLink="/" class="flex items-center gap-3 group focus:outline-hidden">
+        <div
+          class="w-10 h-10 rounded-xl bg-linear-to-tr from-blue-700 to-indigo-600 p-0.5 shadow-sm group-hover:shadow-md transition-all"
+        >
+          <img
+            src="/logo.png"
+            alt="Biblio-TK"
+            class="w-full h-full object-contain drop-shadow-xs"
+          />
+        </div>
+        <div class="flex flex-col">
+          <span class="font-serif text-2xl font-bold tracking-tight text-slate-900 leading-none">
+            Biblio<span class="text-indigo-600">-TK</span>
+          </span>
+          <span
+            class="text-[10px] uppercase font-mono tracking-widest text-slate-400 font-semibold mt-0.5"
+          >
+            Catálogo Universitario
+          </span>
+        </div>
+      </a>
+
+      <!-- Quick Search Bar in Header -->
+      <div class="hidden md:flex flex-1 max-w-md mx-4">
+        <div class="relative w-full">
+          <i
+            class="pi pi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"
+          ></i>
+          <input
+            type="text"
+            [(ngModel)]="searchInput"
+            (keyup.enter)="onSearch()"
+            placeholder="Buscar en biblioteca, catálogos, autores..."
+            class="w-full pl-9 pr-4 py-2 bg-slate-100 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-full text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden transition-all shadow-inner"
+          />
+        </div>
+      </div>
+
+      <!-- Navigation Tabs (Center/Right) -->
+      <nav
+        class="hidden lg:flex items-center gap-1.5 p-1 bg-slate-100/90 rounded-full border border-slate-200/60"
+      >
+        <button
+          type="button"
+          (click)="activeTab.set('CATALOGO')"
+          [class.bg-white]="activeTab() === 'CATALOGO'"
+          [class.text-indigo-700]="activeTab() === 'CATALOGO'"
+          [class.shadow-xs]="activeTab() === 'CATALOGO'"
+          [class.font-semibold]="activeTab() === 'CATALOGO'"
+          class="px-4 py-1.5 rounded-full text-xs text-slate-600 hover:text-slate-900 transition-all flex items-center gap-2 cursor-pointer"
+        >
+          <i class="pi pi-book text-xs text-indigo-600"></i>
+          <span>Catálogo de Libros</span>
+        </button>
+
+        <button
+          type="button"
+          (click)="openCredentialModal()"
+          class="px-4 py-1.5 rounded-full text-xs text-slate-600 hover:text-slate-900 transition-all flex items-center gap-2 cursor-pointer hover:bg-white/60"
+        >
+          <i class="pi pi-id-card text-xs text-blue-600"></i>
+          <span>Mi Credencial Digital</span>
+        </button>
+
+        <button
+          type="button"
+          (click)="openLoansModal()"
+          class="px-4 py-1.5 rounded-full text-xs text-slate-600 hover:text-slate-900 transition-all flex items-center gap-2 cursor-pointer hover:bg-white/60"
+        >
+          <i class="pi pi-bookmark text-xs text-purple-600"></i>
+          <span>Mis Préstamos</span>
+          <span
+            class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700"
+          >
+            {{ studentLoans().length }}
+          </span>
+        </button>
+      </nav>
+
+      <!-- Profile / Login Pill -->
+      <div class="flex items-center gap-3">
+        @if (isAuthenticated() && user()) {
+          <div class="flex items-center gap-2.5 pl-3 border-l border-slate-200">
+            <div
+              class="w-9 h-9 rounded-full bg-linear-to-tr from-indigo-500 to-purple-600 text-white flex items-center justify-center font-bold text-xs shadow-xs ring-2 ring-white"
+            >
+              {{ user()?.nombre?.charAt(0) ?? 'U' }}
+            </div>
+            <div class="hidden sm:flex flex-col text-left">
+              <span class="text-xs font-bold text-slate-900 leading-tight">
+                {{ user()?.nombre }}
+              </span>
+              <span class="text-[10px] text-slate-500 font-mono">
+                {{
+                  user()?.rol === 'ADMIN'
+                    ? 'Administrador'
+                    : user()?.rol === 'BIBLIOTECARIO'
+                      ? 'Bibliotecario'
+                      : 'Estudiante'
+                }}
+              </span>
+            </div>
+            <button
+              type="button"
+              (click)="onLogout()"
+              title="Cerrar Sesión"
+              class="w-8 h-8 rounded-full hover:bg-red-50 hover:text-red-600 text-slate-400 flex items-center justify-center transition-colors cursor-pointer ml-1"
+            >
+              <i class="pi pi-sign-out text-xs"></i>
+            </button>
+          </div>
+        } @else {
+          <a
+            routerLink="/login"
+            class="px-4 py-2 rounded-full bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold tracking-tight transition-all shadow-xs inline-flex items-center gap-2"
+          >
+            <span>Iniciar Sesión</span>
+            <i class="pi pi-arrow-right text-[10px]"></i>
+          </a>
+        }
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== HERO DE BÚSQUEDA ==================== -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6">
+    <div
+      class="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200/80 shadow-xs relative overflow-hidden"
+    >
+      <!-- Fondo decorativo sutil -->
+      <div
+        class="absolute -right-20 -top-20 w-80 h-80 bg-blue-100/50 rounded-full blur-3xl pointer-events-none"
+      ></div>
+      <div
+        class="absolute -left-20 -bottom-20 w-80 h-80 bg-indigo-100/40 rounded-full blur-3xl pointer-events-none"
+      ></div>
+
+      <div class="relative z-10 max-w-3xl">
+        <h1
+          class="text-3xl sm:text-4xl font-serif font-bold text-slate-900 tracking-tight leading-tight"
+        >
+          Catálogo de Libros y Recursos
+        </h1>
+        <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+          Explora el acervo bibliográfico físico y digital de la universidad. Consulta
+          disponibilidad en sala y solicita préstamos a domicilio.
+        </p>
+
+        <!-- Search Bar with Formats -->
+        <div
+          class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-1.5 bg-slate-50 border border-slate-300 rounded-2xl shadow-xs"
+        >
+          <div class="relative flex-1 flex items-center">
+            <i class="pi pi-search ml-3.5 text-slate-400 text-sm"></i>
+            <input
+              type="text"
+              [(ngModel)]="searchInput"
+              (keyup.enter)="onSearch()"
+              placeholder="Buscar por título, autor, editorial o ISBN..."
+              class="w-full px-3 py-2.5 bg-transparent text-sm text-slate-900 placeholder-slate-400 focus:outline-hidden font-medium"
+            />
+          </div>
+
+          <!-- Format selector pills -->
+          <div
+            class="flex items-center gap-1 px-2 py-1 bg-white rounded-xl border border-slate-200 self-center"
+          >
+            <button
+              type="button"
+              (click)="onSetFormat('TODOS')"
+              [class.bg-slate-900]="catalogService.selectedFormat() === 'TODOS'"
+              [class.text-white]="catalogService.selectedFormat() === 'TODOS'"
+              [class.text-slate-600]="catalogService.selectedFormat() !== 'TODOS'"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+            >
+              Todos
+            </button>
+            <button
+              type="button"
+              (click)="onSetFormat('FISICO')"
+              [class.bg-slate-900]="catalogService.selectedFormat() === 'FISICO'"
+              [class.text-white]="catalogService.selectedFormat() === 'FISICO'"
+              [class.text-slate-600]="catalogService.selectedFormat() !== 'FISICO'"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+            >
+              Físico en Sala
+            </button>
+            <button
+              type="button"
+              (click)="onSetFormat('DIGITAL')"
+              [class.bg-slate-900]="catalogService.selectedFormat() === 'DIGITAL'"
+              [class.text-white]="catalogService.selectedFormat() === 'DIGITAL'"
+              [class.text-slate-600]="catalogService.selectedFormat() !== 'DIGITAL'"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+            >
+              Digital / E-book
+            </button>
+          </div>
+
+          <button
+            type="button"
+            (click)="onSearch()"
+            class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs tracking-wide transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+          >
+            <i class="pi pi-search text-xs"></i>
+            <span>Buscar</span>
+          </button>
+        </div>
+
+        <!-- Temas Populares Chips -->
+        <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
+          <span
+            class="text-[11px] uppercase font-mono tracking-wider text-slate-400 font-semibold mr-1"
+          >
+            Temas Populares:
+          </span>
+          @for (topic of popularTopics; track topic) {
+            <button
+              type="button"
+              (click)="onSelectTopic(topic)"
+              [class.bg-indigo-600]="catalogService.selectedTopic() === topic"
+              [class.text-white]="catalogService.selectedTopic() === topic"
+              [class.border-indigo-600]="catalogService.selectedTopic() === topic"
+              [class.bg-slate-100]="catalogService.selectedTopic() !== topic"
+              [class.text-slate-700]="catalogService.selectedTopic() !== topic"
+              [class.hover:bg-slate-200]="catalogService.selectedTopic() !== topic"
+              class="px-3 py-1 rounded-full border border-slate-200/80 text-[11px] font-medium transition-all cursor-pointer"
+            >
+              {{ topic }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CONTENIDO PRINCIPAL: 2 COLUMNAS ==================== -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
+      <!-- ==================== COLUMNA IZQUIERDA: FILTROS ==================== -->
+      <aside class="lg:col-span-1 space-y-6">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs">
+          <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div class="flex items-center gap-2 text-slate-900 font-bold text-sm">
+              <i class="pi pi-filter text-indigo-600 text-xs"></i>
+              <span>Filtros Refinados</span>
+            </div>
+            <button
+              type="button"
+              (click)="onResetFilters()"
+              class="text-xs text-indigo-600 hover:text-indigo-800 font-medium cursor-pointer"
+            >
+              Limpiar Todo
+            </button>
+          </div>
+
+          <!-- Categorías -->
+          <div class="mt-5">
+            <h3 class="text-xs uppercase font-mono font-bold tracking-wider text-slate-400 mb-3">
+              Categorías
+            </h3>
+            <div class="space-y-2">
+              @for (cat of categories(); track cat.name) {
+                <button
+                  type="button"
+                  (click)="onSelectCategory(cat.name)"
+                  class="flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-slate-50 cursor-pointer text-xs text-slate-700 transition-colors"
+                  [class.bg-indigo-50]="catalogService.selectedCategory() === cat.name"
+                  [class.text-indigo-700]="catalogService.selectedCategory() === cat.name"
+                  [class.font-semibold]="catalogService.selectedCategory() === cat.name"
+                >
+                  <span class="flex items-center gap-2">
+                    <span
+                      class="w-3.5 h-3.5 rounded border border-slate-300 flex items-center justify-center text-[10px]"
+                      [class.bg-indigo-600]="catalogService.selectedCategory() === cat.name"
+                      [class.border-indigo-600]="catalogService.selectedCategory() === cat.name"
+                      [class.text-white]="catalogService.selectedCategory() === cat.name"
+                    >
+                      @if (catalogService.selectedCategory() === cat.name) {
+                        ✓
+                      }
+                    </span>
+                    <span>{{ cat.name }}</span>
+                  </span>
+                  <span class="text-[11px] text-slate-400 font-mono">{{ cat.count }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <!-- Disponibilidad -->
+          <div class="mt-6 pt-5 border-t border-slate-100">
+            <h3 class="text-xs uppercase font-mono font-bold tracking-wider text-slate-400 mb-3">
+              Disponibilidad
+            </h3>
+            <div class="space-y-2">
+              <button
+                type="button"
+                (click)="onSetAvailability('DISPONIBLE')"
+                class="flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-slate-50 cursor-pointer text-xs text-slate-700 transition-colors"
+                [class.bg-emerald-50]="catalogService.selectedAvailability() === 'DISPONIBLE'"
+                [class.text-emerald-700]="catalogService.selectedAvailability() === 'DISPONIBLE'"
+                [class.font-semibold]="catalogService.selectedAvailability() === 'DISPONIBLE'"
+              >
+                <span class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <span>Disponible ahora en sala</span>
+                </span>
+                <span
+                  class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold"
+                >
+                  {{
+                    catalogService.stats().totalTitulos - catalogService.stats().prestamosActivos
+                  }}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                (click)="onSetAvailability('PRESTAMO')"
+                class="flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-slate-50 cursor-pointer text-xs text-slate-700 transition-colors"
+                [class.bg-purple-50]="catalogService.selectedAvailability() === 'PRESTAMO'"
+                [class.text-purple-700]="catalogService.selectedAvailability() === 'PRESTAMO'"
+                [class.font-semibold]="catalogService.selectedAvailability() === 'PRESTAMO'"
+              >
+                <span class="flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+                  <span>En préstamo / Reserva</span>
+                </span>
+                <span class="text-[10px] text-slate-400 font-mono">
+                  {{ catalogService.stats().prestamosActivos }}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Formato -->
+          <div class="mt-6 pt-5 border-t border-slate-100">
+            <h3 class="text-xs uppercase font-mono font-bold tracking-wider text-slate-400 mb-3">
+              Formato
+            </h3>
+            <div class="space-y-2">
+              <button
+                type="button"
+                (click)="onSetFormat('FISICO')"
+                class="flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-slate-50 cursor-pointer text-xs text-slate-700 transition-colors"
+                [class.bg-blue-50]="catalogService.selectedFormat() === 'FISICO'"
+                [class.text-blue-700]="catalogService.selectedFormat() === 'FISICO'"
+                [class.font-semibold]="catalogService.selectedFormat() === 'FISICO'"
+              >
+                <span class="flex items-center gap-2">
+                  <i class="pi pi-book text-xs text-blue-500"></i>
+                  <span>Físico (Impreso en estante)</span>
+                </span>
+                <span class="text-[11px] text-slate-400 font-mono">312</span>
+              </button>
+
+              <button
+                type="button"
+                (click)="onSetFormat('DIGITAL')"
+                class="flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-slate-50 cursor-pointer text-xs text-slate-700 transition-colors"
+                [class.bg-indigo-50]="catalogService.selectedFormat() === 'DIGITAL'"
+                [class.text-indigo-700]="catalogService.selectedFormat() === 'DIGITAL'"
+                [class.font-semibold]="catalogService.selectedFormat() === 'DIGITAL'"
+              >
+                <span class="flex items-center gap-2">
+                  <i class="pi pi-desktop text-xs text-indigo-500"></i>
+                  <span>Digital (E-book)</span>
+                </span>
+                <span class="text-[11px] text-slate-400 font-mono">88</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="mt-6 pt-5 border-t border-slate-100 space-y-2">
+            <button
+              type="button"
+              (click)="onSearch()"
+              class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs tracking-wide transition-all shadow-xs cursor-pointer"
+            >
+              Aplicar Filtros
+            </button>
+            <button
+              type="button"
+              (click)="onResetFilters()"
+              class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs transition-colors cursor-pointer"
+            >
+              Restablecer
+            </button>
+          </div>
+        </div>
+
+        <!-- Banner Regla de Préstamos -->
+        <div
+          class="bg-linear-to-br from-indigo-50 to-blue-50 rounded-2xl p-4 border border-indigo-100 shadow-xs relative overflow-hidden"
+        >
+          <div
+            class="flex items-center gap-2 text-indigo-900 font-mono font-bold text-xs uppercase tracking-wider mb-2"
+          >
+            <i class="pi pi-shield text-indigo-600"></i>
+            <span>Regla de Préstamos</span>
+          </div>
+          <p class="text-xs text-indigo-950/80 leading-relaxed">
+            Tienes derecho a hasta <strong>3 libros simultáneos</strong> por un periodo de
+            <strong>7 días naturales</strong> con 1 renovación en línea.
+          </p>
+          <a
+            href="javascript:void(0)"
+            (click)="openLoansModal()"
+            class="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 hover:text-indigo-900"
+          >
+            <span>Consultar Guía del Estudiante</span>
+            <i class="pi pi-arrow-right text-[10px]"></i>
+          </a>
+        </div>
+      </aside>
+
+      <!-- ==================== COLUMNA DERECHA: GRID DE LIBROS ==================== -->
+      <section class="lg:col-span-3 space-y-6">
+        <!-- Toolbar Superior del Catálogo -->
+        <div
+          class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4"
+        >
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-slate-500 font-medium">
+              Mostrando
+              <strong class="text-slate-900 font-semibold">{{
+                catalogService.paginatedBooks().length
+              }}</strong>
+              de
+              <strong class="text-slate-900 font-semibold">{{
+                catalogService.filteredBooks().length
+              }}</strong>
+              libros disponibles
+            </span>
+
+            @if (
+              catalogService.selectedCategory() ||
+              catalogService.selectedTopic() ||
+              catalogService.searchTerm()
+            ) {
+              <div
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-medium"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span
+                  >Filtro Activo:
+                  {{
+                    catalogService.selectedCategory() ||
+                      catalogService.selectedTopic() ||
+                      catalogService.searchTerm()
+                  }}</span
+                >
+                <button
+                  type="button"
+                  (click)="onResetFilters()"
+                  class="ml-1 hover:text-emerald-900 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+            }
+          </div>
+
+          <!-- Controls: Sort & View Mode -->
+          <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 text-xs text-slate-500">
+              <span class="font-mono text-[11px] uppercase tracking-wider">Ordenar:</span>
+              <select
+                class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-medium focus:outline-hidden"
+              >
+                <option value="relevance">Más relevantes</option>
+                <option value="year">Más recientes</option>
+                <option value="title">Título (A-Z)</option>
+              </select>
+            </div>
+
+            <!-- Grid / List Toggle -->
+            <div
+              class="flex items-center gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200"
+            >
+              <button
+                type="button"
+                (click)="viewMode.set('GRID')"
+                [class.bg-white]="viewMode() === 'GRID'"
+                [class.text-indigo-600]="viewMode() === 'GRID'"
+                [class.shadow-xs]="viewMode() === 'GRID'"
+                class="w-7 h-7 rounded flex items-center justify-center text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
+                title="Vista Cuadrícula"
+              >
+                <i class="pi pi-th-large text-xs"></i>
+              </button>
+              <button
+                type="button"
+                (click)="viewMode.set('LIST')"
+                [class.bg-white]="viewMode() === 'LIST'"
+                [class.text-indigo-600]="viewMode() === 'LIST'"
+                [class.shadow-xs]="viewMode() === 'LIST'"
+                class="w-7 h-7 rounded flex items-center justify-center text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
+                title="Vista Lista"
+              >
+                <i class="pi pi-bars text-xs"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Book Cards Grid / Empty State -->
+        @if (catalogService.loading()) {
+          <div class="bg-white rounded-2xl p-16 border border-slate-200/90 text-center space-y-3">
+            <i class="pi pi-spin pi-spinner text-3xl text-indigo-600"></i>
+            <p class="text-xs text-slate-500 font-mono">Consultando acervo institucional...</p>
+          </div>
+        } @else if (catalogService.filteredBooks().length === 0) {
+          <div class="bg-white rounded-2xl p-16 border border-slate-200/90 text-center space-y-4">
+            <div
+              class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto text-2xl shadow-xs"
+            >
+              <i class="pi pi-book"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">
+                No se encontraron libros en el catálogo
+              </h3>
+              <p class="text-xs text-slate-500 max-w-md mx-auto mt-1">
+                Actualmente no hay libros registrados en el inventario o no coinciden con los
+                criterios de búsqueda.
+              </p>
+            </div>
+            <button
+              type="button"
+              (click)="onResetFilters()"
+              class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
+            >
+              Restablecer Filtros
+            </button>
+          </div>
+        } @else {
+          @if (viewMode() === 'GRID') {
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              @for (book of catalogService.paginatedBooks(); track book.id) {
+                <article
+                  (click)="openBookDetails(book)"
+                  (keyup.enter)="openBookDetails(book)"
+                  tabindex="0"
+                  role="button"
+                  class="group bg-white rounded-2xl border border-slate-200/90 hover:border-indigo-300 hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer relative"
+                >
+                  <!-- Card Header with Badges -->
+                  <div class="p-4 pb-0 flex items-center justify-between gap-2 z-10">
+                    <span
+                      [class.bg-blue-100]="book.formato === 'FISICO'"
+                      [class.text-blue-700]="book.formato === 'FISICO'"
+                      [class.bg-purple-100]="book.formato === 'DIGITAL'"
+                      [class.text-purple-700]="book.formato === 'DIGITAL'"
+                      class="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold tracking-wider uppercase inline-flex items-center gap-1.5"
+                    >
+                      <i
+                        class="pi"
+                        [class.pi-book]="book.formato === 'FISICO'"
+                        [class.pi-desktop]="book.formato === 'DIGITAL'"
+                      ></i>
+                      {{ book.formato ?? 'FISICO' }}
+                    </span>
+
+                    <!-- Favorite Button -->
+                    <button
+                      type="button"
+                      (click)="toggleFavorite(book.id, $event)"
+                      [class.text-red-500]="favorites().has(book.id)"
+                      [class.text-slate-400]="!favorites().has(book.id)"
+                      class="w-7 h-7 rounded-full bg-slate-50 hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer"
+                      title="Guardar en favoritos"
+                    >
+                      <i
+                        class="pi"
+                        [class.pi-heart-fill]="favorites().has(book.id)"
+                        [class.pi-heart]="!favorites().has(book.id)"
+                      ></i>
+                    </button>
+                  </div>
+
+                  <!-- Book Cover Container -->
+                  <div class="px-6 pt-2 pb-4 flex justify-center items-center relative">
+                    <div
+                      class="relative w-36 h-48 rounded-lg shadow-md group-hover:shadow-xl transition-transform duration-300 group-hover:-translate-y-1 overflow-hidden bg-slate-100 border border-slate-200"
+                    >
+                      <img
+                        [src]="book.portadaUrl"
+                        [alt]="book.titulo"
+                        loading="lazy"
+                        class="w-full h-full object-cover"
+                        (error)="
+                          book.portadaUrl =
+                            'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=600&auto=format&fit=crop'
+                        "
+                      />
+                      <!-- Subtle book spine effect -->
+                      <div
+                        class="absolute inset-y-0 left-0 w-2.5 bg-linear-to-r from-black/40 via-black/10 to-transparent pointer-events-none"
+                      ></div>
+                    </div>
+                  </div>
+
+                  <!-- Book Body Info -->
+                  <div class="p-5 pt-0 flex-1 flex flex-col justify-between space-y-3">
+                    <!-- Availability Badge -->
+                    <div>
+                      @if (book.formato === 'DIGITAL') {
+                        <span
+                          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800"
+                        >
+                          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                          Acceso Ilimitado (Digital)
+                        </span>
+                      } @else if (book.availableCopies > 1) {
+                        <span
+                          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800"
+                        >
+                          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                          Disponible ({{ book.availableCopies }} copias)
+                        </span>
+                      } @else if (book.availableCopies === 1) {
+                        <span
+                          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800"
+                        >
+                          <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                          Última copia en sala
+                        </span>
+                      } @else {
+                        <span
+                          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-100 text-purple-800"
+                        >
+                          <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+                          En préstamo activo
+                        </span>
+                      }
+
+                      <!-- Meta: Editorial & Rating -->
+                      <div
+                        class="mt-2.5 flex items-center justify-between text-[11px] text-slate-500"
+                      >
+                        <span
+                          >{{ book.editorial ?? 'MIT Press' }} ·
+                          {{ book.anioPublicacion ?? 2022 }}</span
+                        >
+                        <span class="flex items-center gap-1 font-semibold text-slate-700">
+                          <i class="pi pi-star-fill text-amber-400 text-[10px]"></i>
+                          {{ book.rating ?? 4.9 }} ({{ book.reviewCount ?? 142 }})
+                        </span>
+                      </div>
+
+                      <!-- Title -->
+                      <h2
+                        class="mt-1.5 text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-2 leading-snug"
+                      >
+                        {{ book.titulo }}
+                      </h2>
+
+                      <!-- Author -->
+                      <p class="text-xs text-slate-500 line-clamp-1 mt-0.5">
+                        {{ book.autor }}
+                      </p>
+                    </div>
+
+                    <!-- Location Pills (Dewey & Shelf) -->
+                    <div
+                      class="pt-2 border-t border-slate-100 flex items-center gap-1.5 text-[10px] font-mono text-slate-600"
+                    >
+                      <span
+                        class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200"
+                        title="Clasificación Dewey"
+                      >
+                        {{ book.dewey ?? '005.13 COR' }}
+                      </span>
+                      <span
+                        class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200"
+                        title="Ubicación Física"
+                      >
+                        {{ book.ubicacionEstante ?? 'Estante A-04' }}
+                      </span>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="pt-1 flex items-center gap-2">
+                      @if (book.formato === 'DIGITAL') {
+                        <button
+                          type="button"
+                          (click)="requestLoan(book, $event)"
+                          class="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs tracking-tight transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+                        >
+                          <i class="pi pi-eye text-xs"></i>
+                          <span>Leer en Línea</span>
+                        </button>
+                      } @else if (book.availableCopies > 0) {
+                        <button
+                          type="button"
+                          (click)="requestLoan(book, $event)"
+                          class="flex-1 py-2 px-3 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white font-semibold text-xs tracking-tight transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+                        >
+                          <span>Solicitar Préstamo</span>
+                          <i class="pi pi-arrow-right text-[10px]"></i>
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          (click)="requestLoan(book, $event)"
+                          class="flex-1 py-2 px-3 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-semibold text-xs tracking-tight transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+                        >
+                          <i class="pi pi-clock text-xs"></i>
+                          <span>Apartar Ejemplar</span>
+                        </button>
+                      }
+
+                      <!-- Info icon button -->
+                      <button
+                        type="button"
+                        (click)="openBookDetails(book)"
+                        class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+                        title="Ver ficha completa"
+                      >
+                        <i class="pi pi-info-circle text-xs"></i>
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              }
+            </div>
+          } @else {
+            <!-- List View -->
+            <div class="space-y-4">
+              @for (book of catalogService.paginatedBooks(); track book.id) {
+                <article
+                  (click)="openBookDetails(book)"
+                  (keyup.enter)="openBookDetails(book)"
+                  tabindex="0"
+                  role="button"
+                  class="bg-white rounded-2xl p-4 border border-slate-200/90 hover:border-indigo-300 hover:shadow-md transition-all flex flex-col sm:flex-row items-center gap-4 cursor-pointer"
+                >
+                  <div
+                    class="w-20 h-28 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 shrink-0"
+                  >
+                    <img
+                      [src]="book.portadaUrl"
+                      [alt]="book.titulo"
+                      class="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span
+                        class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold"
+                      >
+                        {{ book.formato ?? 'FISICO' }}
+                      </span>
+                      <span class="text-xs text-slate-500">
+                        {{ book.editorial }} · {{ book.anioPublicacion }}
+                      </span>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900 mt-1 truncate">
+                      {{ book.titulo }}
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                      {{ book.autor }}
+                    </p>
+                    <p class="text-xs text-slate-600 mt-2 line-clamp-1">
+                      {{ book.sinopsis }}
+                    </p>
+                  </div>
+                  <div class="flex sm:flex-col items-center sm:items-end gap-2 shrink-0">
+                    <span
+                      class="text-xs font-semibold px-2.5 py-1 rounded-full"
+                      [class.bg-emerald-100]="book.availableCopies > 0"
+                      [class.text-emerald-800]="book.availableCopies > 0"
+                      [class.bg-purple-100]="book.availableCopies === 0"
+                      [class.text-purple-800]="book.availableCopies === 0"
+                    >
+                      {{
+                        book.availableCopies > 0 ? book.availableCopies + ' disp.' : 'En préstamo'
+                      }}
+                    </span>
+                    <button
+                      type="button"
+                      (click)="requestLoan(book, $event)"
+                      class="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-indigo-600 transition-colors"
+                    >
+                      Solicitar
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        }
+
+        <!-- Pagination Controls -->
+        <div
+          class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4"
+        >
+          <div class="text-xs text-slate-500">
+            Página
+            <strong class="text-slate-900 font-semibold">{{ catalogService.currentPage() }}</strong>
+            de
+            <strong class="text-slate-900 font-semibold">{{ catalogService.totalPages() }}</strong>
+            ({{ catalogService.filteredBooks().length }} resultados)
+          </div>
+
+          <div class="flex items-center gap-1">
+            <button
+              type="button"
+              (click)="catalogService.setPage(catalogService.currentPage() - 1)"
+              [disabled]="catalogService.currentPage() <= 1"
+              class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            >
+              <i class="pi pi-chevron-left text-[10px] mr-1"></i>
+              Anterior
+            </button>
+
+            @for (p of [1, 2, 3]; track p) {
+              @if (p <= catalogService.totalPages()) {
+                <button
+                  type="button"
+                  (click)="catalogService.setPage(p)"
+                  [class.bg-slate-900]="catalogService.currentPage() === p"
+                  [class.text-white]="catalogService.currentPage() === p"
+                  [class.border-slate-900]="catalogService.currentPage() === p"
+                  [class.border-slate-200]="catalogService.currentPage() !== p"
+                  [class.text-slate-700]="catalogService.currentPage() !== p"
+                  class="w-8 h-8 rounded-lg border text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  {{ p }}
+                </button>
+              }
+            }
+
+            <button
+              type="button"
+              (click)="catalogService.setPage(catalogService.currentPage() + 1)"
+              [disabled]="catalogService.currentPage() >= catalogService.totalPages()"
+              class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            >
+              Siguiente
+              <i class="pi pi-chevron-right text-[10px] ml-1"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== FOOTER INFORMATIVO: 4 CARDS ==================== -->
+    <section class="mt-16 pt-8 border-t border-slate-200">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Card 1 -->
+        <div
+          class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-start gap-4"
+        >
+          <div
+            class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0"
+          >
+            <i class="pi pi-id-card text-lg"></i>
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-slate-900">Límite Préstamo</h4>
+            <p class="mt-1 text-xs text-slate-500 leading-relaxed">
+              Hasta 3 libros simultáneos para préstamo domiciliario o en sala de lectura.
+            </p>
+          </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div
+          class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-start gap-4"
+        >
+          <div
+            class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0"
+          >
+            <i class="pi pi-calendar text-lg"></i>
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-slate-900">Plazo Ordinario</h4>
+            <p class="mt-1 text-xs text-slate-500 leading-relaxed">
+              7 días naturales por ejemplar con opción a 1 renovación en línea sin multas.
+            </p>
+          </div>
+        </div>
+
+        <!-- Card 3 -->
+        <div
+          class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-start gap-4"
+        >
+          <div
+            class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"
+          >
+            <i class="pi pi-desktop text-lg"></i>
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-slate-900">Recursos Digitales</h4>
+            <p class="mt-1 text-xs text-slate-500 leading-relaxed">
+              Acceso ilimitado a e-books y bases de datos académicas desde cualquier lugar.
+            </p>
+          </div>
+        </div>
+
+        <!-- Card 4 -->
+        <div
+          class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-start gap-4"
+        >
+          <div
+            class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0"
+          >
+            <i class="pi pi-clock text-lg"></i>
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-slate-900">Horario de Terminales</h4>
+            <p class="mt-1 text-xs text-slate-500 leading-relaxed">
+              Lunes a Viernes 07:00 a 21:00 hrs. Sábados de 08:00 a 14:00 hrs en campus.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ==================== MODAL: DETALLES DEL LIBRO ==================== -->
+<p-dialog
+  [(visible)]="showBookDialog"
+  [modal]="true"
+  [style]="{ width: '92vw', maxWidth: '680px' }"
+  [draggable]="false"
+  [resizable]="false"
+  header="Ficha Bibliográfica del Acervo"
+>
+  @if (selectedBook(); as book) {
+    <div class="space-y-6 pt-2">
+      <div class="flex flex-col sm:flex-row gap-6 items-start">
+        <div
+          class="w-36 h-52 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shadow-md shrink-0"
+        >
+          <img [src]="book.portadaUrl" [alt]="book.titulo" class="w-full h-full object-cover" />
+        </div>
+
+        <div class="flex-1 space-y-3">
+          <div class="flex items-center gap-2">
+            <span
+              class="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-100 text-blue-800 uppercase"
+            >
+              {{ book.formato ?? 'FISICO' }}
+            </span>
+            <span class="text-xs text-slate-500 font-medium">
+              {{ book.editorial }} · {{ book.anioPublicacion }}
+            </span>
+          </div>
+
+          <h3 class="text-xl font-bold text-slate-900 leading-snug">
+            {{ book.titulo }}
+          </h3>
+
+          <p class="text-sm text-slate-600">
+            Por <strong class="text-slate-800">{{ book.autor }}</strong>
+          </p>
+
+          <div class="grid grid-cols-2 gap-2 text-xs font-mono pt-2 border-t border-slate-100">
+            <div>
+              <span class="text-slate-400 block text-[10px]">CÓDIGO ISBN:</span>
+              <span class="font-bold text-slate-800">{{ book.isbn ?? 'No especificado' }}</span>
+            </div>
+            <div>
+              <span class="text-slate-400 block text-[10px]">SIGNATURA DEWEY:</span>
+              <span class="font-bold text-indigo-700">{{ book.dewey ?? '005.13 COR' }}</span>
+            </div>
+            <div>
+              <span class="text-slate-400 block text-[10px]">PASILLO / NIVEL:</span>
+              <span class="font-semibold text-slate-700">{{
+                book.ubicacionPasillo ?? 'Pasillo A'
+              }}</span>
+            </div>
+            <div>
+              <span class="text-slate-400 block text-[10px]">ESTANTE FÍSICO:</span>
+              <span class="font-semibold text-slate-700">{{
+                book.ubicacionEstante ?? 'Estante A-04'
+              }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sinopsis -->
+      <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+        <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider font-mono mb-1.5">
+          Resumen y Sinopsis
+        </h4>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          {{
+            book.sinopsis ??
+              'Texto esencial para el plan académico institucional. Consultable en sala o préstamo externo con credencial vigente.'
+          }}
+        </p>
+      </div>
+
+      <!-- Estado de Copias Físicas -->
+      <div
+        class="flex items-center justify-between p-4 rounded-xl bg-emerald-50 border border-emerald-100 text-xs"
+      >
+        <div>
+          <span class="font-bold text-emerald-900 block">
+            Copias Físicas Disponibles: {{ book.availableCopies }} de {{ book.totalCopies }}
+          </span>
+          <span class="text-emerald-700 text-[11px]">
+            {{
+              book.availableCopies > 0
+                ? 'Disponible para retiro inmediato en mostrador'
+                : 'En préstamo por otros estudiantes'
+            }}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          (click)="requestLoan(book)"
+          class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white font-semibold text-xs tracking-tight transition-colors shadow-xs cursor-pointer"
+        >
+          {{ book.availableCopies > 0 ? 'Solicitar Ejemplar' : 'Apartar en Cola' }}
+        </button>
+      </div>
+    </div>
+  }
+</p-dialog>
+
+<!-- ==================== MODAL: MI CREDENCIAL DIGITAL ==================== -->
+<p-dialog
+  [(visible)]="showCredentialDialog"
+  [modal]="true"
+  [style]="{ width: '92vw', maxWidth: '480px' }"
+  [draggable]="false"
+  [resizable]="false"
+  header="Credencial Digital Universitaria"
+>
+  <div class="pt-2 flex flex-col items-center">
+    <!-- PVC Card Mockup -->
+    <div
+      class="w-full rounded-2xl bg-linear-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 shadow-2xl border border-indigo-400/30 relative overflow-hidden"
+    >
+      <!-- Glow effect -->
+      <div
+        class="absolute -right-16 -top-16 w-44 h-44 bg-indigo-500/20 rounded-full blur-2xl pointer-events-none"
+      ></div>
+
+      <!-- Card Top -->
+      <div class="flex items-center justify-between pb-4 border-b border-white/10">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-white/10 p-1 backdrop-blur-md">
+            <img src="/logo.png" alt="Biblio-TK" class="w-full h-full object-contain" />
+          </div>
+          <div>
+            <span class="font-serif text-lg font-bold tracking-tight block leading-tight">
+              Biblio-TK
+            </span>
+            <span class="text-[9px] uppercase tracking-widest text-indigo-300 font-mono">
+              Credencial de Lector
+            </span>
+          </div>
+        </div>
+
+        <span
+          class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"
+        >
+          ● ACTIVA
+        </span>
+      </div>
+
+      <!-- Card Body -->
+      <div class="mt-5 flex gap-4 items-center">
+        <!-- Photo -->
+        <div
+          class="w-20 h-24 rounded-xl bg-white/10 border border-white/20 overflow-hidden shrink-0 flex items-center justify-center text-indigo-200"
+        >
+          <i class="pi pi-user text-3xl"></i>
+        </div>
+
+        <!-- Student Data -->
+        <div class="space-y-1">
+          <span class="text-[10px] uppercase font-mono text-indigo-300 tracking-wider block">
+            ESTUDIANTE REGULAR
+          </span>
+          <h4 class="text-base font-bold text-white leading-tight">
+            {{ user()?.nombre ?? 'Alejandro Morales' }}
+          </h4>
+          <p class="text-xs text-indigo-200/80 font-mono">
+            MAT: {{ user()?.matriculaOIdentificador ?? '2026-ALU-0842' }}
+          </p>
+          <p class="text-[11px] text-slate-300">
+            {{ user()?.carreraOArea ?? 'Ingeniería en Tecnologías' }}
+          </p>
+        </div>
+      </div>
+
+      <!-- QR / Barcode Simulator -->
+      <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
+        <div class="space-y-1">
+          <span class="text-[9px] font-mono text-slate-400 uppercase tracking-wider block">
+            VIGENCIA
+          </span>
+          <span class="text-xs font-mono font-bold text-indigo-200"> CICLO 2026-2 </span>
+        </div>
+
+        <!-- QR Code Placeholder -->
+        <div class="w-14 h-14 bg-white p-1 rounded-lg flex items-center justify-center shadow-md">
+          <i class="pi pi-qrcode text-slate-900 text-3xl"></i>
+        </div>
+      </div>
+    </div>
+
+    <p class="mt-4 text-xs text-slate-500 text-center leading-relaxed">
+      Presenta este código en el mostrador físico de biblioteca para préstamos y autorizaciones
+      express.
+    </p>
+  </div>
+</p-dialog>
+
+<!-- ==================== MODAL: MIS PRÉSTAMOS ==================== -->
+<p-dialog
+  [(visible)]="showLoansDialog"
+  [modal]="true"
+  [style]="{ width: '92vw', maxWidth: '600px' }"
+  [draggable]="false"
+  [resizable]="false"
+  header="Mis Préstamos Activos"
+>
+  <div class="pt-2 space-y-4">
+    <div
+      class="flex items-center justify-between p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900"
+    >
+      <span class="flex items-center gap-2">
+        <i class="pi pi-info-circle text-blue-600"></i>
+        <span
+          >Préstamos vigentes en tu cuenta: <strong>{{ studentLoans().length }} de 3</strong></span
+        >
+      </span>
+      <span class="font-mono text-[11px]">1 renovación permitida</span>
+    </div>
+
+    <div class="space-y-3">
+      @for (loan of studentLoans(); track loan.id) {
+        <div
+          class="p-4 rounded-xl bg-white border border-slate-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+        >
+          <div class="space-y-1">
+            <h4 class="text-xs font-bold text-slate-900 leading-snug">
+              {{ loan.titulo }}
+            </h4>
+            <p class="text-[11px] text-slate-500">{{ loan.autor }} · ISBN: {{ loan.isbn }}</p>
+            <div class="flex items-center gap-3 text-[11px] font-mono pt-1">
+              <span class="text-slate-500">Préstamo: {{ loan.fechaPrestamo }}</span>
+              <span class="font-bold text-emerald-600">Vence: {{ loan.fechaDevolucion }}</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <span
+              class="px-2 py-1 rounded bg-amber-50 text-amber-800 text-[10px] font-mono font-bold"
+            >
+              {{ loan.diasRestantes }} días
+            </span>
+            <button
+              type="button"
+              (click)="renewStudentLoan(loan.id)"
+              [disabled]="loan.renovacionesDisponibles <= 0"
+              class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Renovar
+            </button>
+          </div>
+        </div>
+      } @empty {
+        <div class="p-8 text-center bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+          <i class="pi pi-inbox text-3xl text-slate-400"></i>
+          <p class="text-xs text-slate-600 font-medium">
+            No cuentas con préstamos activos en este momento.
+          </p>
+          <p class="text-[11px] text-slate-400">
+            Explora el catálogo para solicitar tus ejemplares.
+          </p>
+        </div>
+      }
+    </div>
+  </div>
+</p-dialog>

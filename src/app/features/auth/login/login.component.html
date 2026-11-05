@@ -281,35 +281,39 @@
     </form>
 
     <!-- Atajos Rápidos de Prueba en Desarrollo (Liquid Glass Pills) -->
-    <div
-      class="mt-5 pt-4 border-t border-slate-200/60 flex items-center justify-center gap-2 text-[11px] text-slate-500 relative z-10"
-    >
-      <span class="font-mono text-[10px] text-slate-400 uppercase tracking-wider">Probar con:</span>
-      <button
-        type="button"
-        pRipple
-        (click)="fillQuickCredentials('admin')"
-        class="px-3 py-1 rounded-full bg-white/80 hover:bg-white border border-slate-200/80 font-mono text-[11px] text-slate-700 hover:text-[#1e3a8a] font-medium transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
+    @if (!isProduction) {
+      <div
+        class="mt-5 pt-4 border-t border-slate-200/60 flex items-center justify-center gap-2 text-[11px] text-slate-500 relative z-10"
       >
-        Admin
-      </button>
-      <button
-        type="button"
-        pRipple
-        (click)="fillQuickCredentials('bibliotecario')"
-        class="px-3 py-1 rounded-full bg-white/80 hover:bg-white border border-slate-200/80 font-mono text-[11px] text-slate-700 hover:text-[#1e3a8a] font-medium transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
-      >
-        Bibliotecario
-      </button>
-      <button
-        type="button"
-        pRipple
-        (click)="fillQuickCredentials('lector')"
-        class="px-3 py-1 rounded-full bg-white/80 hover:bg-white border border-slate-200/80 font-mono text-[11px] text-slate-700 hover:text-[#1e3a8a] font-medium transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
-      >
-        Lector
-      </button>
-    </div>
+        <span class="font-mono text-[10px] text-slate-400 uppercase tracking-wider"
+          >Probar con:</span
+        >
+        <button
+          type="button"
+          pRipple
+          (click)="fillQuickCredentials('admin')"
+          class="px-3 py-1 rounded-full bg-white/80 hover:bg-white border border-slate-200/80 font-mono text-[11px] text-slate-700 hover:text-[#1e3a8a] font-medium transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
+        >
+          Admin
+        </button>
+        <button
+          type="button"
+          pRipple
+          (click)="fillQuickCredentials('bibliotecario')"
+          class="px-3 py-1 rounded-full bg-white/80 hover:bg-white border border-slate-200/80 font-mono text-[11px] text-slate-700 hover:text-[#1e3a8a] font-medium transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
+        >
+          Bibliotecario
+        </button>
+        <button
+          type="button"
+          pRipple
+          (click)="fillQuickCredentials('lector')"
+          class="px-3 py-1 rounded-full bg-white/80 hover:bg-white border border-slate-200/80 font-mono text-[11px] text-slate-700 hover:text-[#1e3a8a] font-medium transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
+        >
+          Lector
+        </button>
+      </div>
+    }
 
     <!-- Enlace Inferior para Nuevos Usuarios -->
     <div class="mt-5 pt-4 text-center border-t border-slate-200/60 relative z-10">
