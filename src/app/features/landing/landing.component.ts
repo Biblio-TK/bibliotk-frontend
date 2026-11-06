@@ -5,6 +5,7 @@ import {
   DestroyRef,
   ElementRef,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -12,15 +13,13 @@ import {
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { Ripple } from 'primeng/ripple';
+import { ThemeService } from '../../core/theme/theme.service';
+import { FlyingBooksClosingComponent } from '../../shared/components/flying-books-closing/flying-books-closing.component';
+import { SpotlightDirective } from '../../shared/directives/spotlight.directive';
 
 interface HeadlineWord {
   readonly text: string;
   readonly tone: 'ink' | 'accent' | 'muted';
-}
-
-interface NarrativeWord {
-  readonly text: string;
-  readonly accent: boolean;
 }
 
 interface StatCounter {
@@ -35,28 +34,52 @@ const easeOutExpo = (t: number): number => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [RouterLink, ButtonModule, Ripple],
+  imports: [RouterLink, ButtonModule, Ripple, SpotlightDirective, FlyingBooksClosingComponent],
   templateUrl: './landing.component.html',
   styleUrl: './landing.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.reveal-ready]': 'revealReady()' },
+  host: {
+    '[class.reveal-ready]': 'revealReady()',
+  },
 })
 export class LandingComponent implements AfterViewInit {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly themeService = inject(ThemeService);
 
   private readonly videoRef = viewChild<ElementRef<HTMLVideoElement>>('heroVideo');
   private readonly narrativeRef = viewChild<ElementRef<HTMLElement>>('narrativeSection');
   private readonly heroRef = viewChild<ElementRef<HTMLElement>>('heroSection');
   private readonly tiltRef = viewChild<ElementRef<HTMLElement>>('tiltFrame');
 
-  protected readonly currentYear = new Date().getFullYear();
+  private dropletTimer = 0;
+
   protected readonly isScrolled = signal(false);
   protected readonly isMounted = signal(false);
   protected readonly revealReady = signal(false);
   protected readonly reducedMotion = signal(false);
 
-  /** Titular dividido palabra por palabra para la entrada "enfoque de tinta". */
+  /** Video del Hero: Día (`/hero-robot-dia.mp4`) y Noche (`/video-hero-noche-true.mp4`). */
+  protected readonly heroVideoSrc = computed(() =>
+    this.themeService.isDark() ? '/video-hero-noche-true.mp4' : '/hero-robot-dia.mp4',
+  );
+
+  private readonly syncHeroVideoEffect = effect(() => {
+    const src = this.heroVideoSrc();
+    const video = this.videoRef()?.nativeElement;
+    if (!video || !src) {
+      return;
+    }
+    queueMicrotask(() => {
+      video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+      video.load();
+      video.play().catch(() => undefined);
+    });
+  });
+
+  /** Titular dividido palabra por palabra para la entrada acuosa especular. */
   protected readonly headline: readonly HeadlineWord[] = [
     { text: 'Reúne', tone: 'ink' },
     { text: 'tu', tone: 'ink' },
@@ -70,29 +93,35 @@ export class LandingComponent implements AfterViewInit {
     { text: 'lugar.', tone: 'muted' },
   ];
 
-  /** Frase narrativa que se ilumina conforme avanza el scroll. */
-  protected readonly narrativeWords: readonly NarrativeWord[] = [
-    ...'“Hacemos que sea simple gestionar préstamos, reservar salas y mantener tu investigación alineada'
-      .split(' ')
-      .map((text) => ({ text, accent: false })),
-    { text: '—', accent: true },
-    { text: 'sin', accent: true },
-    { text: 'fricción.”', accent: true },
-  ];
-
-  /** Fuentes y convenios mencionados en el catálogo (marquesina). */
-  protected readonly sources: readonly string[] = [
-    'Scopus',
-    'IEEE Xplore',
-    'SpringerLink',
-    'ScienceDirect',
-    'CONRICYT',
-    'Repositorio de Tesis UTT',
+  /** Frase narrativa con iluminación progresiva ligada al scroll. */
+  protected readonly narrativeWords: readonly HeadlineWord[] = [
+    { text: '“Hacemos', tone: 'ink' },
+    { text: 'que', tone: 'ink' },
+    { text: 'sea', tone: 'ink' },
+    { text: 'simple', tone: 'accent' },
+    { text: 'gestionar', tone: 'ink' },
+    { text: 'préstamos,', tone: 'ink' },
+    { text: 'reservar', tone: 'ink' },
+    { text: 'salas', tone: 'accent' },
+    { text: 'y', tone: 'ink' },
+    { text: 'mantener', tone: 'ink' },
+    { text: 'tu', tone: 'ink' },
+    { text: 'investigación', tone: 'accent' },
+    { text: 'alineada', tone: 'ink' },
+    { text: '—', tone: 'muted' },
+    { text: 'sin', tone: 'accent' },
+    { text: 'fricción.”', tone: 'accent' },
   ];
 
   private readonly narrativeProgress = signal(0);
   protected readonly litWords = computed(() =>
     Math.round(this.narrativeProgress() * this.narrativeWords.length),
+  );
+  protected readonly narrativeBeamX = computed(
+    () => `${Math.round(14 + this.narrativeProgress() * 72)}%`,
+  );
+  protected readonly narrativeBeamY = computed(
+    () => `${Math.round(36 + Math.sin(this.narrativeProgress() * Math.PI) * 28)}%`,
   );
 
   private readonly stats: readonly StatCounter[] = [
@@ -115,22 +144,31 @@ export class LandingComponent implements AfterViewInit {
     }
 
     this.reducedMotion.set(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-
-    // Revelación escénica del Hero al montar
     setTimeout(() => this.isMounted.set(true), 60);
 
     this.startHeroVideo();
     this.setupScrollReveal();
     this.setupScrollEffects();
-    this.setupPointerLight();
+    this.setupHeroTilt();
   }
 
-  /** Luz especular que sigue al cursor dentro de cada tarjeta de vidrio. */
-  protected onCardPointerMove(event: PointerEvent): void {
-    const card = event.currentTarget as HTMLElement;
-    const rect = card.getBoundingClientRect();
-    card.style.setProperty('--mx', `${event.clientX - rect.left}px`);
-    card.style.setProperty('--my', `${event.clientY - rect.top}px`);
+  /** Reacción elástica de gota en gravedad cero al tocar o pulsar la Navbar con el cursor. */
+  protected onNavDropletTouch(event: PointerEvent, mode: 'hover' | 'click'): void {
+    if (this.reducedMotion()) {
+      return;
+    }
+    const navEl = event.currentTarget;
+    if (!(navEl instanceof HTMLElement)) {
+      return;
+    }
+    const cls = mode === 'click' ? 'is-droplet-click' : 'is-droplet-hover';
+    navEl.classList.remove('is-droplet-hover', 'is-droplet-click');
+    void navEl.offsetWidth;
+    navEl.classList.add(cls);
+    window.clearTimeout(this.dropletTimer);
+    this.dropletTimer = window.setTimeout(() => {
+      navEl.classList.remove('is-droplet-hover', 'is-droplet-click');
+    }, 700);
   }
 
   private startHeroVideo(): void {
@@ -144,20 +182,25 @@ export class LandingComponent implements AfterViewInit {
 
     video.play().catch(() => {
       const onFirstInteraction = (): void => {
-        video.play().catch(() => undefined);
+        this.videoRef()
+          ?.nativeElement.play()
+          .catch(() => undefined);
       };
       window.addEventListener('click', onFirstInteraction, { once: true, passive: true });
       window.addEventListener('scroll', onFirstInteraction, { once: true, passive: true });
       window.addEventListener('touchstart', onFirstInteraction, { once: true, passive: true });
     });
 
-    // Pausar el loop del video cuando sale de pantalla (ahorro de batería)
     if (typeof IntersectionObserver !== 'undefined') {
       const io = new IntersectionObserver(([entry]) => {
+        const currentVideo = this.videoRef()?.nativeElement;
+        if (!currentVideo) {
+          return;
+        }
         if (entry?.isIntersecting) {
-          video.play().catch(() => undefined);
+          currentVideo.play().catch(() => undefined);
         } else {
-          video.pause();
+          currentVideo.pause();
         }
       });
       io.observe(video);
@@ -188,7 +231,7 @@ export class LandingComponent implements AfterViewInit {
           io.unobserve(el);
         }
       },
-      { threshold: 0.18, rootMargin: '0px 0px -8% 0px' },
+      { threshold: 0.16, rootMargin: '0px 0px -6% 0px' },
     );
     targets.forEach((t) => io.observe(t));
     this.revealReady.set(true);
@@ -233,8 +276,7 @@ export class LandingComponent implements AfterViewInit {
         }
         const rect = section.getBoundingClientRect();
         const vh = window.innerHeight;
-        // 0 cuando la sección entra por abajo, 1 cuando su centro pasa el 40% superior
-        const raw = (vh * 0.9 - rect.top) / (vh * 0.9 - vh * 0.4 + rect.height * 0.5);
+        const raw = (vh * 0.9 - rect.top) / (vh * 0.9 - vh * 0.38 + rect.height * 0.45);
         this.narrativeProgress.set(Math.min(Math.max(raw, 0), 1));
       }
     };
@@ -253,13 +295,13 @@ export class LandingComponent implements AfterViewInit {
     });
   }
 
-  /** Luz ambiental que sigue al cursor en el Hero + inclinación 3D del marco del robot. */
-  private setupPointerLight(): void {
+  /** Paralaje suave 3D para la animación integrada del robot en el Hero. */
+  private setupHeroTilt(): void {
     const hero = this.heroRef()?.nativeElement;
-    if (!hero || this.reducedMotion() || !window.matchMedia('(pointer: fine)').matches) {
+    const tilt = this.tiltRef()?.nativeElement;
+    if (!hero || !tilt || this.reducedMotion() || !window.matchMedia('(pointer: fine)').matches) {
       return;
     }
-    const tilt = this.tiltRef()?.nativeElement;
     let frame = 0;
     let lastEvent: PointerEvent | null = null;
 
@@ -268,20 +310,12 @@ export class LandingComponent implements AfterViewInit {
       if (!lastEvent) {
         return;
       }
-      const rect = hero.getBoundingClientRect();
-      const x = lastEvent.clientX - rect.left;
-      const y = lastEvent.clientY - rect.top;
-      hero.style.setProperty('--cx', `${x}px`);
-      hero.style.setProperty('--cy', `${y}px`);
-
-      if (tilt) {
-        const t = tilt.getBoundingClientRect();
-        const dx = (lastEvent.clientX - (t.left + t.width / 2)) / (t.width / 2);
-        const dy = (lastEvent.clientY - (t.top + t.height / 2)) / (t.height / 2);
-        const clamp = (v: number): number => Math.max(-1, Math.min(1, v));
-        tilt.style.setProperty('--ry', `${clamp(dx) * 6}deg`);
-        tilt.style.setProperty('--rx', `${clamp(dy) * -5}deg`);
-      }
+      const t = tilt.getBoundingClientRect();
+      const dx = (lastEvent.clientX - (t.left + t.width / 2)) / (t.width / 2);
+      const dy = (lastEvent.clientY - (t.top + t.height / 2)) / (t.height / 2);
+      const clamp = (v: number): number => Math.max(-1, Math.min(1, v));
+      tilt.style.setProperty('--ry', `${clamp(dx) * 3.5}deg`);
+      tilt.style.setProperty('--rx', `${clamp(dy) * -2.8}deg`);
     };
 
     const onMove = (e: PointerEvent): void => {
@@ -291,10 +325,8 @@ export class LandingComponent implements AfterViewInit {
       }
     };
     const onLeave = (): void => {
-      hero.style.removeProperty('--cx');
-      hero.style.removeProperty('--cy');
-      tilt?.style.setProperty('--rx', '0deg');
-      tilt?.style.setProperty('--ry', '0deg');
+      tilt.style.setProperty('--rx', '0deg');
+      tilt.style.setProperty('--ry', '0deg');
     };
 
     hero.addEventListener('pointermove', onMove, { passive: true });
