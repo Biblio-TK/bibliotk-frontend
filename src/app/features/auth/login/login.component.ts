@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -6,6 +13,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
 import { Ripple } from 'primeng/ripple';
 import { AuthService } from '../../../core/auth/auth.service';
+import { ThemeService } from '../../../core/theme/theme.service';
 import { environment } from '../../../../environments/environment';
 
 @Component({
@@ -19,24 +27,22 @@ import { environment } from '../../../../environments/environment';
 export class LoginComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  protected readonly themeService = inject(ThemeService);
 
   protected readonly showPassword = signal(false);
   protected readonly isLoading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly isProduction = environment.production;
 
+  protected readonly robotArtSrc = computed(() =>
+    this.themeService.isDark() ? '/images/login-robot-noche.jpg' : '/images/login-robot-dia.jpg',
+  );
+
   protected readonly quickRoles = [
     { key: 'admin' as const, label: 'Admin' },
     { key: 'bibliotecario' as const, label: 'Bibliotecario' },
     { key: 'lector' as const, label: 'Lector' },
   ];
-
-  protected onCardPointerMove(event: PointerEvent): void {
-    const card = event.currentTarget as HTMLElement;
-    const rect = card.getBoundingClientRect();
-    card.style.setProperty('--mx', `${event.clientX - rect.left}px`);
-    card.style.setProperty('--my', `${event.clientY - rect.top}px`);
-  }
 
   ngOnInit(): void {
     if (this.authService.isAuthenticated()) {

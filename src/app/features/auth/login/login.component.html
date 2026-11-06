@@ -2,7 +2,7 @@
 <!-- 1. TEXTURA DE GRANO DE PAPEL IMPRESO (Filtro SVG feTurbulence)        -->
 <!-- --------------------------------------------------------------------- -->
 <div
-  class="fixed inset-0 pointer-events-none opacity-[0.025] z-50 overflow-hidden"
+  class="fixed inset-0 pointer-events-none opacity-[0.02] z-50 overflow-hidden"
   aria-hidden="true"
 >
   <svg class="w-full h-full">
@@ -15,323 +15,317 @@
 </div>
 
 <!-- --------------------------------------------------------------------- -->
-<!-- 2. AMBIENT MESH GRADIENT: Luz y color sereno para Liquid Glass        -->
+<!-- 1.5. CAPA GLOBAL SUPERIOR: VIGNETTE LIQUID GLASS (Bordes difuminados) -->
+<!--      Renderizada globalmente desde app.html (90% centro rectangular   -->
+<!--      abierto arriba y a los lados, 5% y 5% suaves en las orillas).    -->
 <!-- --------------------------------------------------------------------- -->
-<div class="fixed inset-0 pointer-events-none overflow-hidden z-0 bg-[#f8f9fa]" aria-hidden="true">
-  <!-- Orbe 1: Lavanda Suave (#ede9fe) arriba a la izquierda -->
-  <div
-    class="absolute top-1/4 left-1/3 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[500px] rounded-full blur-[130px] opacity-70 pointer-events-none animate-orb-1"
-    style="
-      background: radial-gradient(
-        circle,
-        #ddd6fe 0%,
-        #ede9fe 40%,
-        rgba(237, 233, 254, 0.4) 70%,
-        transparent 100%
-      );
-    "
-  ></div>
-
-  <!-- Orbe 2: Ámbar Cálido Suave (#fef3c7) a la derecha -->
-  <div
-    class="absolute top-1/2 right-1/4 translate-x-1/4 -translate-y-1/2 w-[550px] h-[450px] rounded-full blur-[140px] opacity-65 pointer-events-none animate-orb-2"
-    style="
-      background: radial-gradient(
-        circle,
-        #fde68a 0%,
-        #fef3c7 45%,
-        rgba(254, 243, 199, 0.35) 70%,
-        transparent 100%
-      );
-    "
-  ></div>
-
-  <!-- Orbe 3: Brillo Índigo Suave abajo -->
-  <div
-    class="absolute bottom-1/4 left-1/2 -translate-x-1/2 w-[550px] h-[400px] rounded-full blur-[140px] opacity-55 pointer-events-none animate-orb-3"
-    style="
-      background: radial-gradient(
-        circle,
-        #c7d2fe 0%,
-        #e0e7ff 45%,
-        rgba(224, 231, 255, 0.3) 70%,
-        transparent 100%
-      );
-    "
-  ></div>
-</div>
 
 <!-- --------------------------------------------------------------------- -->
-<!-- 3. CONTENEDOR PRINCIPAL: Login Centrado, Sencillo y en Liquid Glass   -->
+<!-- 2. FONDO LIMPIO Y SIMPLE                                              -->
 <!-- --------------------------------------------------------------------- -->
 <div
-  class="min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-6 font-sans antialiased relative z-10 selection:bg-[#1e3a8a] selection:text-white"
+  class="fixed inset-0 pointer-events-none z-0 bg-brand-bg transition-colors duration-500"
+  aria-hidden="true"
+></div>
+
+<!-- --------------------------------------------------------------------- -->
+<!-- 3. CONTENEDOR PRINCIPAL (90% central): Simple, limpio y sin neón      -->
+<!-- --------------------------------------------------------------------- -->
+<div
+  class="min-h-screen w-full flex flex-col items-center justify-center py-6 sm:py-10 font-sans antialiased relative z-10 text-ink selection:bg-brand-navy selection:text-white transition-colors duration-500"
 >
-  <!-- Barra Superior Flotante: Retorno y Estado -->
-  <div class="w-full max-w-[440px] mb-5 flex items-center justify-between">
+  <!-- Barra Superior Simple -->
+  <div class="stage-90 mb-5 flex flex-wrap items-center justify-between gap-3">
     <a
       routerLink="/"
       pRipple
-      class="px-4 py-2 rounded-full inline-flex items-center gap-2 font-sans text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white/80 hover:bg-white border border-slate-200/80 transition-all duration-200 shadow-2xs hover:shadow-xs cursor-pointer select-none"
+      class="liquid-glass-pill px-4 py-2 rounded-full inline-flex items-center gap-2 font-sans text-xs font-semibold text-ink cursor-pointer select-none"
     >
       <svg
-        class="w-3.5 h-3.5 text-[#1e3a8a]"
+        class="w-3.5 h-3.5 text-brand-indigo"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        stroke-width="2.5"
+        stroke-width="2.4"
       >
         <path d="M19 12H5M12 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
       <span>Volver al Portal</span>
     </a>
 
-    <div
-      class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full font-sans text-[11px] font-semibold text-slate-600 bg-white/80 border border-slate-200/80 shadow-2xs"
-    >
-      <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-      <span>Conexión segura</span>
-    </div>
-  </div>
-
-  <!-- TARJETA MAESTRA: Liquid Glass Cristalino con Refracción -->
-  <div
-    class="w-full max-w-[440px] liquid-glass-modal rounded-3xl p-7 sm:p-9 relative isolate shadow-xl border border-white/90"
-  >
-    <!-- Cabecera de la Tarjeta: Logo Oficial 3D y Título -->
-    <div class="flex flex-col items-center text-center relative z-10">
-      <!-- Logo Oficial 3D de la App -->
-      <a routerLink="/" class="group mb-3 select-none flex flex-col items-center">
-        <div
-          class="w-16 h-16 rounded-2xl bg-white/90 border border-slate-100 shadow-xs flex items-center justify-center p-2.5 transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3"
-        >
-          <img
-            src="/logo.png"
-            alt="Biblio-TK Logo Oficial"
-            class="w-full h-full object-contain drop-shadow-xs"
-          />
-        </div>
-        <div class="flex items-baseline mt-2.5">
-          <span
-            class="text-2xl font-normal text-slate-900 tracking-tight font-serif"
-            style="font-family: 'Instrument Serif', Georgia, serif"
-          >
-            Biblio
-          </span>
-          <span
-            class="font-mono text-xs font-bold text-[#4f46e5] uppercase ml-1 px-1.5 py-0.5 rounded bg-white/90 border border-indigo-200/80 shadow-inner"
-          >
-            -TK
-          </span>
-        </div>
-      </a>
-
-      <!-- Título Principal en Instrument Serif -->
-      <h1
-        class="text-4xl sm:text-[44px] font-normal text-slate-900 tracking-tight leading-[1.08] text-center font-serif"
-        style="font-family: 'Instrument Serif', Georgia, serif"
-      >
-        Bienvenido a <em class="italic text-[#4f46e5] font-normal not-italic">Biblio-TK</em>
-      </h1>
-      <p
-        class="font-sans text-xs sm:text-sm text-slate-600 mt-2 max-w-xs font-normal leading-relaxed"
-      >
-        Tu portal unificado para consulta de acervo físico, salas de estudio y repositorio digital.
-      </p>
-    </div>
-
-    <!-- Mensaje de Error si la autenticación falla -->
-    @if (errorMessage()) {
-      <div
-        role="alert"
-        class="mt-4 p-3.5 rounded-2xl bg-red-50/90 border border-red-200/90 text-red-800 text-xs flex items-start gap-2.5 shadow-2xs relative z-10 font-sans"
-      >
-        <svg
-          class="w-4 h-4 text-red-600 shrink-0 mt-0.5"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <circle cx="12" cy="12" r="10" />
-          <line x1="12" y1="8" x2="12" y2="12" />
-          <line x1="12" y1="16" x2="12.01" y2="16" />
-        </svg>
-        <div class="flex-1 font-medium leading-tight">
-          {{ errorMessage() }}
-        </div>
-      </div>
-    }
-
-    <!-- Formulario Reactivo con PrimeNG -->
-    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="mt-6 space-y-4 relative z-10">
-      <!-- Campo: Matrícula o Correo Institucional -->
-      <div>
-        <label
-          for="identifier"
-          class="font-mono text-[10.5px] font-bold text-slate-500 tracking-[0.16em] uppercase mb-1.5 block"
-        >
-          MATRÍCULA O CORREO INSTITUCIONAL
-        </label>
-        <div class="relative flex items-center">
-          <span class="absolute left-3.5 text-slate-400 pointer-events-none z-10">
-            <i class="pi pi-envelope text-sm"></i>
-          </span>
-          <input
-            pInputText
-            id="identifier"
-            type="text"
-            formControlName="identifier"
-            placeholder="usuario@universidad.edu.mx"
-            autocomplete="username"
-            class="w-full !pl-10 !pr-4 !py-3 !rounded-xl liquid-glass-input font-sans !text-sm !text-slate-800 placeholder:!text-slate-400"
-          />
-        </div>
-        @if (
-          loginForm.controls.identifier.touched &&
-          loginForm.controls.identifier.errors?.['required']
-        ) {
-          <p class="font-sans text-red-600 text-[11px] font-medium mt-1">
-            Ingresa tu matrícula o correo institucional.
-          </p>
-        }
-      </div>
-
-      <!-- Campo: Contraseña con Toggle y PrimeNG -->
-      <div>
-        <label
-          for="password"
-          class="font-mono text-[10.5px] font-bold text-slate-500 tracking-[0.16em] uppercase mb-1.5 block"
-        >
-          CONTRASEÑA DE ACCESO
-        </label>
-        <div class="relative flex items-center">
-          <span class="absolute left-3.5 text-slate-400 pointer-events-none z-10">
-            <i class="pi pi-lock text-sm"></i>
-          </span>
-          <input
-            pInputText
-            id="password"
-            [type]="showPassword() ? 'text' : 'password'"
-            formControlName="password"
-            placeholder="••••••••••••"
-            autocomplete="current-password"
-            class="w-full !pl-10 !pr-11 !py-3 !rounded-xl liquid-glass-input font-sans !text-sm !text-slate-800 placeholder:!text-slate-400"
-          />
-          <button
-            type="button"
-            pRipple
-            (click)="togglePasswordVisibility()"
-            class="absolute right-3 text-slate-400 hover:text-slate-700 transition-colors p-1.5 rounded-lg focus:outline-none cursor-pointer"
-            [title]="showPassword() ? 'Ocultar contraseña' : 'Ver contraseña'"
-          >
-            <i [class]="showPassword() ? 'pi pi-eye-slash text-sm' : 'pi pi-eye text-sm'"></i>
-          </button>
-        </div>
-        @if (
-          loginForm.controls.password.touched && loginForm.controls.password.errors?.['required']
-        ) {
-          <p class="font-sans text-red-600 text-[11px] font-medium mt-1">
-            Ingresa tu contraseña de acceso.
-          </p>
-        }
-      </div>
-
-      <!-- Checkbox PrimeNG: Recordar sesión -->
-      <div class="flex items-center justify-between pt-0.5">
-        <div class="flex items-center gap-2.5">
-          <p-checkbox
-            formControlName="rememberMe"
-            [binary]="true"
-            inputId="rememberMe"
-          ></p-checkbox>
-          <label
-            for="rememberMe"
-            class="font-sans text-xs text-slate-600 font-medium cursor-pointer select-none"
-          >
-            Recordar sesión en esta terminal
-          </label>
-        </div>
-      </div>
-
-      <!-- Botón de Envío: Pill Navy Institucional Elegante con Ripple -->
+    <div class="flex items-center gap-2.5">
       <button
-        pButton
+        type="button"
         pRipple
-        type="submit"
-        [disabled]="isLoading()"
-        class="w-full mt-4 py-3.5 px-6 rounded-full !bg-[#1e3a8a] hover:!bg-[#162e73] active:!bg-[#0f1f4d] !text-white font-sans text-sm font-semibold tracking-tight transition-all duration-200 flex items-center justify-center gap-2.5 cursor-pointer shadow-md shadow-blue-950/20 hover:shadow-lg hover:shadow-blue-950/25 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed select-none !border-0"
+        (click)="themeService.toggleTheme()"
+        class="liquid-glass-pill px-4 py-2 rounded-full inline-flex items-center gap-2 text-xs font-mono font-semibold text-ink cursor-pointer select-none"
+        [attr.aria-label]="themeService.isDark() ? 'Cambiar a modo Día' : 'Cambiar a modo Noche'"
+        [title]="themeService.isDark() ? 'Cambiar a modo Día' : 'Cambiar a modo Noche'"
       >
-        @if (isLoading()) {
-          <i class="pi pi-spin pi-spinner mr-1"></i>
-          <span>Autenticando credenciales...</span>
+        @if (themeService.isDark()) {
+          <i class="pi pi-sun text-amber-300 text-xs" aria-hidden="true"></i>
+          <span>Día</span>
         } @else {
-          <span>Ingresar al Catálogo Institucional</span>
-          <svg
-            class="w-4 h-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-          >
-            <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
+          <i class="pi pi-moon text-brand-navy text-xs" aria-hidden="true"></i>
+          <span>Noche</span>
         }
       </button>
-    </form>
 
-    <!-- Atajos Rápidos de Prueba en Desarrollo (Liquid Glass Pills) -->
-    @if (!isProduction) {
       <div
-        class="mt-5 pt-4 border-t border-slate-200/60 flex items-center justify-center gap-2 text-[11px] text-slate-500 relative z-10"
+        class="liquid-glass-pill inline-flex items-center gap-2 px-4 py-2 rounded-full font-mono text-[11px] font-medium text-ink-secondary"
       >
-        <span class="font-mono text-[10px] text-slate-400 uppercase tracking-wider"
-          >Probar con:</span
-        >
-        <button
-          type="button"
-          pRipple
-          (click)="fillQuickCredentials('admin')"
-          class="px-3 py-1 rounded-full bg-white/80 hover:bg-white border border-slate-200/80 font-mono text-[11px] text-slate-700 hover:text-[#1e3a8a] font-medium transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
-        >
-          Admin
-        </button>
-        <button
-          type="button"
-          pRipple
-          (click)="fillQuickCredentials('bibliotecario')"
-          class="px-3 py-1 rounded-full bg-white/80 hover:bg-white border border-slate-200/80 font-mono text-[11px] text-slate-700 hover:text-[#1e3a8a] font-medium transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
-        >
-          Bibliotecario
-        </button>
-        <button
-          type="button"
-          pRipple
-          (click)="fillQuickCredentials('lector')"
-          class="px-3 py-1 rounded-full bg-white/80 hover:bg-white border border-slate-200/80 font-mono text-[11px] text-slate-700 hover:text-[#1e3a8a] font-medium transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
-        >
-          Lector
-        </button>
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span>Conexión segura TLS</span>
       </div>
-    }
+    </div>
+  </div>
 
-    <!-- Enlace Inferior para Nuevos Usuarios -->
-    <div class="mt-5 pt-4 text-center border-t border-slate-200/60 relative z-10">
-      <p class="font-sans text-xs text-slate-500">
-        ¿Eres nuevo alumno o docente?
-        <a
-          href="#"
-          (click)="$event.preventDefault()"
-          class="font-sans text-[#1e3a8a] hover:text-[#4f46e5] font-semibold hover:underline ml-1 transition-colors"
-        >
-          Activa tu credencial digital
-        </a>
+  <!-- CONTENEDOR GENERAL (2 COLUMNAS en el 90% central) -->
+  <div class="stage-90 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+    <!-- =================================================================== -->
+    <!-- COLUMNA IZQUIERDA (6 cols): TARJETA SIMPLE Y TRANSPARENTE DE LOGIN  -->
+    <!-- =================================================================== -->
+    <div
+      class="lg:col-span-6 liquid-glass-modal rounded-3xl p-7 sm:p-9 lg:p-10 flex flex-col justify-between"
+    >
+      <div>
+        <!-- Cabecera Limpia -->
+        <div class="flex flex-col items-start text-left">
+          <a routerLink="/" class="group mb-5 select-none flex items-center gap-3">
+            <img
+              src="/logo.png"
+              alt="Biblio-TK Logo Oficial"
+              class="w-10 h-10 rounded-xl object-contain transition-transform duration-300 group-hover:scale-105"
+            />
+            <div class="flex items-baseline">
+              <span class="text-ink text-2xl font-normal tracking-tight" data-font="display">
+                Biblio
+              </span>
+              <span
+                class="font-mono text-xs font-bold text-brand-indigo uppercase ml-1.5 px-2 py-0.5 rounded bg-blue-500/10 border border-blue-400/20"
+              >
+                -TK
+              </span>
+            </div>
+          </a>
+
+          <h1
+            class="text-ink text-3xl sm:text-4xl font-normal tracking-tight leading-[1.08]"
+            data-font="display"
+          >
+            Bienvenido a <em class="italic font-normal text-brand-indigo">Biblio-TK</em>
+          </h1>
+          <p
+            class="font-sans text-xs sm:text-sm text-ink-secondary mt-2 max-w-md font-normal leading-relaxed"
+          >
+            Tu portal unificado para consulta de acervo físico, salas de estudio y repositorio
+            digital.
+          </p>
+        </div>
+
+        <!-- Mensaje de Error si la autenticación falla -->
+        @if (errorMessage()) {
+          <div
+            role="alert"
+            class="mt-4 p-3.5 rounded-2xl bg-red-500/12 border border-red-400/35 text-red-700 dark:text-red-200 text-xs flex items-start gap-2.5 font-sans animate-fadeIn"
+          >
+            <svg
+              class="w-4 h-4 text-red-500 shrink-0 mt-0.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <div class="flex-1 font-medium leading-tight">
+              {{ errorMessage() }}
+            </div>
+          </div>
+        }
+
+        <!-- Formulario Reactivo Limpio -->
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="mt-6 space-y-4">
+          <!-- Campo: Matrícula o Correo Institucional -->
+          <div>
+            <label
+              for="identifier"
+              class="font-mono text-[10.5px] font-bold text-ink-muted tracking-[0.16em] uppercase mb-1.5 block"
+            >
+              MATRÍCULA O CORREO INSTITUCIONAL
+            </label>
+            <div class="relative flex items-center">
+              <span class="absolute left-3.5 text-ink-muted pointer-events-none z-10">
+                <i class="pi pi-envelope text-sm"></i>
+              </span>
+              <input
+                pInputText
+                id="identifier"
+                type="text"
+                formControlName="identifier"
+                placeholder="usuario@universidad.edu.mx"
+                autocomplete="username"
+                class="w-full !pl-10 !pr-4 !py-3 !rounded-xl liquid-glass-input font-sans !text-sm !text-ink placeholder:!text-ink-muted/70"
+              />
+            </div>
+            @if (
+              loginForm.controls.identifier.touched &&
+              loginForm.controls.identifier.errors?.['required']
+            ) {
+              <p class="font-sans text-red-500 text-[11px] font-medium mt-1">
+                Ingresa tu matrícula o correo institucional.
+              </p>
+            }
+          </div>
+
+          <!-- Campo: Contraseña -->
+          <div>
+            <label
+              for="password"
+              class="font-mono text-[10.5px] font-bold text-ink-muted tracking-[0.16em] uppercase mb-1.5 block"
+            >
+              CONTRASEÑA DE ACCESO
+            </label>
+            <div class="relative flex items-center">
+              <span class="absolute left-3.5 text-ink-muted pointer-events-none z-10">
+                <i class="pi pi-lock text-sm"></i>
+              </span>
+              <input
+                pInputText
+                id="password"
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+                placeholder="••••••••••••"
+                autocomplete="current-password"
+                class="w-full !pl-10 !pr-11 !py-3 !rounded-xl liquid-glass-input font-sans !text-sm !text-ink placeholder:!text-ink-muted/70"
+              />
+              <button
+                type="button"
+                pRipple
+                (click)="togglePasswordVisibility()"
+                class="absolute right-3 text-ink-muted hover:text-ink transition-colors p-1.5 rounded-lg focus:outline-none cursor-pointer z-10"
+                [title]="showPassword() ? 'Ocultar contraseña' : 'Ver contraseña'"
+              >
+                <i [class]="showPassword() ? 'pi pi-eye-slash text-sm' : 'pi pi-eye text-sm'"></i>
+              </button>
+            </div>
+            @if (
+              loginForm.controls.password.touched &&
+              loginForm.controls.password.errors?.['required']
+            ) {
+              <p class="font-sans text-red-500 text-[11px] font-medium mt-1">
+                Ingresa tu contraseña de acceso.
+              </p>
+            }
+          </div>
+
+          <!-- Checkbox PrimeNG: Recordar sesión -->
+          <div class="flex items-center justify-between pt-0.5">
+            <div class="flex items-center gap-2.5">
+              <p-checkbox
+                formControlName="rememberMe"
+                [binary]="true"
+                inputId="rememberMe"
+              ></p-checkbox>
+              <label
+                for="rememberMe"
+                class="font-sans text-xs text-ink-secondary font-medium cursor-pointer select-none"
+              >
+                Recordar sesión en esta terminal
+              </label>
+            </div>
+          </div>
+
+          <!-- Botón de Envío con Color Sólido (SIN efecto Liquid Glass) -->
+          <button
+            pButton
+            pRipple
+            type="submit"
+            [disabled]="isLoading()"
+            class="w-full mt-4 py-3.5 px-6 rounded-full btn-solid-brand !text-white font-sans text-sm font-semibold tracking-tight flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed select-none"
+          >
+            @if (isLoading()) {
+              <i class="pi pi-spin pi-spinner mr-1"></i>
+              <span>Autenticando credenciales...</span>
+            } @else {
+              <span>Ingresar al Catálogo Institucional</span>
+              <svg
+                class="w-4 h-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+              >
+                <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            }
+          </button>
+        </form>
+      </div>
+
+      <!-- Pie Simple: Atajos Rápidos en Entorno Local -->
+      <div class="mt-6">
+        @if (!isProduction) {
+          <div
+            class="pt-4 border-t border-line flex flex-wrap items-center justify-center gap-2 text-[11px] text-ink-muted"
+          >
+            <span class="font-mono text-[10px] text-ink-muted uppercase tracking-wider">
+              Probar con:
+            </span>
+            @for (role of quickRoles; track role.key) {
+              <button
+                type="button"
+                pRipple
+                (click)="fillQuickCredentials(role.key)"
+                class="liquid-glass-pill px-3.5 py-1 rounded-full font-mono text-[11px] text-ink font-medium cursor-pointer"
+              >
+                <span>{{ role.label }}</span>
+              </button>
+            }
+          </div>
+        }
+
+        <div class="mt-4 pt-4 text-center border-t border-line">
+          <p class="font-sans text-xs text-ink-muted">
+            ¿Eres nuevo alumno o docente?
+            <a
+              href="#"
+              (click)="$event.preventDefault()"
+              class="font-sans text-brand-indigo hover:underline font-semibold ml-1 transition-colors"
+            >
+              Activa tu credencial digital
+            </a>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- COLUMNA DERECHA (6 cols): ILUSTRACIÓN IA INTEGRADA AL FONDO SIMPLE  -->
+    <!-- =================================================================== -->
+    <div class="lg:col-span-6 flex flex-col items-center justify-center py-2">
+      <div
+        class="login-integrated-art"
+        [class.is-day]="!themeService.isDark()"
+        [class.is-night]="themeService.isDark()"
+      >
+        <img
+          [src]="robotArtSrc()"
+          alt="Ilustración del robot bibliotecario consultando un libro"
+          class="w-full h-full object-cover select-none"
+        />
+      </div>
+
+      <p class="mt-2 font-mono text-[11px] text-ink-muted tracking-[0.18em] uppercase text-center">
+        Acceso Offline-First &amp; Credencial QR · PWA
       </p>
     </div>
   </div>
 
-  <!-- Pie de Página Institucional Fuera de la Tarjeta con JetBrains Mono -->
-  <p class="mt-6 font-mono text-[11px] text-slate-400 text-center tracking-[0.2em] uppercase">
+  <!-- Pie Institucional Minimalista -->
+  <p class="mt-8 font-mono text-[11px] text-ink-muted text-center tracking-[0.2em] uppercase">
     BIBLIO-TK · SISTEMA BIBLIOTECARIO INSTITUCIONAL · 2026
   </p>
 </div>

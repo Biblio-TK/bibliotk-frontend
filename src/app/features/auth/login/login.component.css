@@ -12,3 +12,54 @@
 .animate-fadeIn {
   animation: fadeIn 0.2s ease-out forwards;
 }
+
+/* Integración limpia de la ilustración IA del robot con el fondo simple */
+.login-integrated-art {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  aspect-ratio: 3 / 4;
+  -webkit-mask-image: radial-gradient(
+    ellipse 68% 66% at 50% 50%,
+    #000 34%,
+    rgba(0, 0, 0, 0.85) 54%,
+    rgba(0, 0, 0, 0.3) 74%,
+    transparent 92%
+  );
+  mask-image: radial-gradient(
+    ellipse 68% 66% at 50% 50%,
+    #000 34%,
+    rgba(0, 0, 0, 0.85) 54%,
+    rgba(0, 0, 0, 0.3) 74%,
+    transparent 92%
+  );
+  animation: login-art-float 7.5s ease-in-out infinite;
+}
+
+.login-integrated-art.is-day {
+  mix-blend-mode: multiply;
+}
+
+.login-integrated-art.is-day img {
+  filter: brightness(1.04) contrast(1.05);
+}
+
+.login-integrated-art.is-night {
+  mix-blend-mode: lighten;
+}
+
+@keyframes login-art-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-integrated-art {
+    animation: none;
+  }
+}
