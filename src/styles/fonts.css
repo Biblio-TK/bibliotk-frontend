@@ -1,0 +1,63 @@
+/* =============================================================================
+   FUENTES — Halenoir (local, /public/fonts/halenoir)
+   - Halenoir         → títulos / display (pesos 600, 700, 900)
+   - Halenoir Compact → texto de interfaz (pesos 300–700)
+   ============================================================================= */
+
+@font-face {
+  font-family: 'Halenoir';
+  src: url('/fonts/halenoir/Halenoir-DemiBold.otf') format('opentype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Halenoir';
+  src: url('/fonts/halenoir/Halenoir-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Halenoir';
+  src: url('/fonts/halenoir/Halenoir-Black.otf') format('opentype');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Halenoir Compact';
+  src: url('/fonts/halenoir/HalenoirCompact-Light.otf') format('opentype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Halenoir Compact';
+  src: url('/fonts/halenoir/HalenoirCompact-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Halenoir Compact';
+  src: url('/fonts/halenoir/HalenoirCompact-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Halenoir Compact';
+  src: url('/fonts/halenoir/HalenoirCompact-DemiBold.otf') format('opentype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Halenoir Compact';
+  src: url('/fonts/halenoir/HalenoirCompact-Bold.otf') format('opentype');
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+}

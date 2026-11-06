@@ -1,0 +1,410 @@
+/* =============================================================================
+   CLEAN LIQUID GLASS — 90% RECTÁNGULO CENTRAL, MÁS TRANSPARENTE, SIN NEÓN
+   ============================================================================= */
+
+/* ---------- Rectángulo central de 90% de visibilidad (Landing & Login) ---------- */
+.stage-90 {
+  width: min(92vw, 1520px);
+  margin-inline: auto;
+}
+
+@media (min-width: 1024px) {
+  .stage-90 {
+    width: min(88vw, 1480px);
+  }
+}
+
+/* ---------- Base compartida Liquid Glass (más transparente y limpia) ---------- */
+.glass,
+.liquid-glass,
+.liquid-glass-dock,
+.liquid-glass-card,
+.liquid-glass-pill,
+.liquid-glass-plaque,
+.liquid-glass-modal,
+.liquid-glass-dark {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-rim),
+    inset 0 -1px 0 0 var(--glass-rim-low),
+    var(--glass-shadow);
+  transition:
+    background var(--dur-base) var(--ease-fluid),
+    box-shadow var(--dur-base) var(--ease-fluid),
+    transform var(--dur-base) var(--ease-fluid),
+    border-color var(--dur-base) var(--ease-fluid);
+}
+
+/* Reflejo superior limpio del cristal */
+.glass::before,
+.liquid-glass::before,
+.liquid-glass-dock::before,
+.liquid-glass-card::before,
+.liquid-glass-pill::before,
+.liquid-glass-plaque::before,
+.liquid-glass-modal::before,
+.liquid-glass-dark::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--glass-rim) 38%, transparent) 0%,
+    transparent 55%
+  );
+  z-index: -1;
+}
+
+/* =============================================================================
+   1.5. VIGNETTE LIQUID GLASS RECTANGULAR (90% centro libre, 5% y 5% orillas)
+   Menos borroso y espeso, transición suave no abrupta, abierto arriba y al centro
+   ============================================================================= */
+.liquid-glass-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  background: var(--vignette-tint);
+  -webkit-backdrop-filter: blur(15px) saturate(145%) brightness(var(--vignette-brightness));
+  backdrop-filter: blur(15px) saturate(145%) brightness(var(--vignette-brightness));
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.85) 0%,
+    rgba(0, 0, 0, 0.58) 1.6%,
+    rgba(0, 0, 0, 0.25) 3.5%,
+    rgba(0, 0, 0, 0.06) 5%,
+    transparent 6.5%,
+    transparent 93.5%,
+    rgba(0, 0, 0, 0.06) 95%,
+    rgba(0, 0, 0, 0.25) 96.5%,
+    rgba(0, 0, 0, 0.58) 98.4%,
+    rgba(0, 0, 0, 0.85) 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.85) 0%,
+    rgba(0, 0, 0, 0.58) 1.6%,
+    rgba(0, 0, 0, 0.25) 3.5%,
+    rgba(0, 0, 0, 0.06) 5%,
+    transparent 6.5%,
+    transparent 93.5%,
+    rgba(0, 0, 0, 0.06) 95%,
+    rgba(0, 0, 0, 0.25) 96.5%,
+    rgba(0, 0, 0, 0.58) 98.4%,
+    rgba(0, 0, 0, 0.85) 100%
+  );
+}
+
+@media (max-width: 767px) {
+  .liquid-glass-vignette {
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.7) 0%,
+      transparent 3.5%,
+      transparent 96.5%,
+      rgba(0, 0, 0, 0.7) 100%
+    );
+    mask-image: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.7) 0%,
+      transparent 3.5%,
+      transparent 96.5%,
+      rgba(0, 0, 0, 0.7) 100%
+    );
+  }
+}
+
+/* =============================================================================
+   GOTA EN EL ESPACIO (Navbar transparente con reacción elástica al tocarla)
+   ============================================================================= */
+@keyframes droplet-space-hover {
+  0% {
+    transform: scale3d(1, 1, 1);
+  }
+  26% {
+    transform: scale3d(1.015, 0.958, 1);
+  }
+  54% {
+    transform: scale3d(0.991, 1.026, 1);
+  }
+  78% {
+    transform: scale3d(1.004, 0.993, 1);
+  }
+  100% {
+    transform: scale3d(1, 1, 1);
+  }
+}
+
+@keyframes droplet-space-click {
+  0% {
+    transform: scale3d(1, 1, 1);
+  }
+  24% {
+    transform: scale3d(1.024, 0.938, 1);
+  }
+  52% {
+    transform: scale3d(0.986, 1.034, 1);
+  }
+  76% {
+    transform: scale3d(1.006, 0.991, 1);
+  }
+  100% {
+    transform: scale3d(1, 1, 1);
+  }
+}
+
+.liquid-droplet-dock {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 2px 3px 0 var(--glass-rim),
+    inset 0 -2px 5px 0 var(--glass-rim-low),
+    var(--glass-shadow);
+  transform-origin: center center;
+  will-change: transform;
+  transition:
+    background 0.35s var(--ease-fluid),
+    border-color 0.35s ease,
+    box-shadow 0.35s var(--ease-fluid);
+}
+
+/* Menisco curvo transparente de gota */
+.liquid-droplet-dock::before {
+  content: '';
+  position: absolute;
+  inset: 2px 14px auto 14px;
+  height: 42%;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--glass-rim) 52%, transparent) 0%,
+    transparent 100%
+  );
+  z-index: 0;
+}
+
+.liquid-droplet-dock:hover {
+  background: var(--glass-tint-hover);
+  border-color: var(--glass-border-hover);
+}
+
+.liquid-droplet-dock.is-droplet-hover {
+  animation: droplet-space-hover 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.liquid-droplet-dock.is-droplet-click {
+  animation: droplet-space-click 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* =============================================================================
+   BOTONES CON COLOR: Sólidos y limpios (SIN efecto Liquid Glass ni Neón)
+   ============================================================================= */
+.btn-solid-brand {
+  background-color: var(--color-brand-navy);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 20px -6px rgba(15, 31, 77, 0.32);
+  transition:
+    background-color 0.22s ease,
+    transform 0.25s var(--ease-fluid),
+    box-shadow 0.25s var(--ease-fluid);
+}
+
+.btn-solid-brand:hover {
+  background-color: var(--color-brand-navy-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px -6px rgba(15, 31, 77, 0.4);
+}
+
+.btn-solid-brand:active {
+  transform: translateY(0);
+}
+
+/* Cápsulas de cristal transparente (solo botones secundarios sin color sólido) */
+.liquid-glass-pill {
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.liquid-glass-pill:hover {
+  background: var(--glass-tint-hover);
+  border-color: var(--glass-border-hover);
+  transform: translateY(-1.5px);
+}
+
+/* ---------- Tarjetas Bento (Solo animación de movimiento, SIN brillo violeta) ---------- */
+.liquid-glass-card {
+  overflow: hidden;
+}
+
+.liquid-glass-card:hover {
+  background: var(--glass-tint-hover);
+  border-color: var(--glass-border-hover);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-rim),
+    var(--glass-shadow-hover);
+  transform: translateY(-6px);
+}
+
+.liquid-glass-dark {
+  background: var(--glass-tint-dark);
+  overflow: hidden;
+}
+
+.liquid-glass-modal {
+  background: var(--glass-tint-strong);
+  overflow: hidden;
+}
+
+/* Reflejo especular sutil azul-violeta SOLO en el Hero (#4, única zona con SpotlightDirective) */
+.spotlight-surface .liquid-glass-dark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 0%),
+    rgba(96, 165, 250, 0.16),
+    rgba(99, 102, 241, 0.08) 45%,
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  z-index: 0;
+}
+
+.spotlight-surface:hover .liquid-glass-dark::after,
+.spotlight-surface.is-spotlight-active .liquid-glass-dark::after {
+  opacity: 1;
+}
+
+/* =============================================================================
+   CRISTAL TRANSPARENTE AZULADO / CLARO PARA PARALLAX (#6.5, sin luz al cursor)
+   ============================================================================= */
+.clear-crystal-glass {
+  position: relative;
+  isolation: isolate;
+  background: rgba(240, 249, 255, 0.14);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.38),
+    0 16px 36px -14px rgba(8, 15, 34, 0.28);
+}
+
+[data-theme='dark'] .clear-crystal-glass {
+  background: rgba(18, 32, 64, 0.28);
+  border-color: rgba(186, 230, 253, 0.22);
+}
+
+/* =============================================================================
+   INPUTS SIMPLES CON CRISTAL TRANSPARENTE (Login sin neón)
+   ============================================================================= */
+.liquid-glass-input {
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  color: var(--color-ink);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.liquid-glass-input:hover {
+  border-color: var(--color-line-strong);
+}
+
+.liquid-glass-input:focus {
+  outline: none;
+  border-color: var(--input-focus);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+/* =============================================================================
+   TIPOGRAFÍA ACUOSA ESPECULAR (.text-liquid-glass)
+   ============================================================================= */
+.text-liquid-glass {
+  position: relative;
+  color: var(--liquid-text-base);
+  -webkit-text-fill-color: var(--liquid-text-base);
+  background-image:
+    radial-gradient(
+      320px circle at var(--mx, 38%) var(--my, 45%),
+      var(--liquid-text-beam-core) 0%,
+      var(--liquid-text-beam-mid) 40%,
+      var(--liquid-text-beam-edge) 72%,
+      transparent 100%
+    ),
+    linear-gradient(
+      175deg,
+      var(--color-ink) 0%,
+      var(--liquid-text-beam-mid) 54%,
+      var(--color-ink-secondary) 100%
+    );
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(var(--liquid-text-shadow));
+}
+
+/* =============================================================================
+   SECCIÓN PARALLAX — Fondo ilustrado fijo + Viñeta Rectangular Suave 90%
+   ============================================================================= */
+.parallax-window {
+  position: relative;
+  overflow: hidden;
+  background-image: var(--parallax-overlay), var(--parallax-image);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+.parallax-liquid-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: rgba(12, 24, 48, 0.26);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.85) 0%,
+    rgba(0, 0, 0, 0.3) 3.5%,
+    transparent 6.5%,
+    transparent 93.5%,
+    rgba(0, 0, 0, 0.3) 96.5%,
+    rgba(0, 0, 0, 0.85) 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.85) 0%,
+    rgba(0, 0, 0, 0.3) 3.5%,
+    transparent 6.5%,
+    transparent 93.5%,
+    rgba(0, 0, 0, 0.3) 96.5%,
+    rgba(0, 0, 0, 0.85) 100%
+  );
+}
+
+@media (hover: none), (max-width: 768px) {
+  .parallax-window {
+    background-attachment: scroll;
+  }
+}
