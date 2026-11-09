@@ -108,12 +108,17 @@
               <i class="pi pi-book text-xs text-blue-400"></i>
               <span>Ver Catálogo Público</span>
             </a>
-            <div
-              class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-500"
+            <button
+              type="button"
+              (click)="activeSection.set('ALUMNOS')"
+              [class.bg-indigo-600]="activeSection() === 'ALUMNOS'"
+              [class.text-white]="activeSection() === 'ALUMNOS'"
+              [class.text-slate-400]="activeSection() !== 'ALUMNOS'"
+              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 transition-colors cursor-pointer text-left"
             >
               <i class="pi pi-id-card text-xs"></i>
               <span>Usuarios y Carnets</span>
-            </div>
+            </button>
             <div
               class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-500"
             >
@@ -900,6 +905,11 @@
             </div>
           </div>
         </div>
+      }
+
+      <!-- ==================== VISTA 5: USUARIOS Y CARNETS ==================== -->
+      @if (activeSection() === 'ALUMNOS') {
+        <app-padron-page />
       }
 
       <!-- ==================== VISTA 4: SEDES Y EJEMPLARES ==================== -->

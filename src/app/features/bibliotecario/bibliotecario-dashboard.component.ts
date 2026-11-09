@@ -16,6 +16,10 @@ import { ToastModule } from 'primeng/toast';
 import { AuthService } from '../../core/auth/auth.service';
 import { BookCatalogService, BookExtendedItem } from '../../core/services/book-catalog.service';
 import { BookIngestionPageComponent } from '../catalogacion/pages/book-ingestion-page/book-ingestion-page.component';
+import { PadronPageComponent } from '../usuarios/pages/padron-page/padron-page.component';
+
+type DashboardSection =
+  'INVENTARIO' | 'MOSTRADOR' | 'ALTA_MATERIAL' | 'SEDES' | 'ALUMNOS' | 'CONFIG';
 
 interface CirculationMovement {
   id: string;
@@ -40,6 +44,7 @@ interface CirculationMovement {
     DialogModule,
     ToastModule,
     BookIngestionPageComponent,
+    PadronPageComponent,
   ],
   templateUrl: './bibliotecario-dashboard.component.html',
   styleUrl: './bibliotecario-dashboard.component.css',
@@ -56,10 +61,8 @@ export class BibliotecarioDashboardComponent {
   protected readonly currentYear = new Date().getFullYear();
 
   // Sección activa en el sidebar
-  protected readonly activeSection = signal<
-    'INVENTARIO' | 'MOSTRADOR' | 'ALTA_MATERIAL' | 'SEDES' | 'CONFIG'
-  >(
-    (this.activatedRoute.snapshot.data['initialSection'] as 'ALTA_MATERIAL') ||
+  protected readonly activeSection = signal<DashboardSection>(
+    (this.activatedRoute.snapshot.data['initialSection'] as DashboardSection | undefined) ??
       (this.activatedRoute.snapshot.queryParamMap.get('seccion') === 'alta'
         ? 'ALTA_MATERIAL'
         : 'INVENTARIO'),
