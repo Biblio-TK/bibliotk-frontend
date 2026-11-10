@@ -15,16 +15,12 @@ import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { Ripple } from 'primeng/ripple';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { CreateBookInventoryDto } from '../../../../core/api/models/create-book-inventory-dto';
+import { BookCatalogService as InventoryCatalogService } from '../../../../core/services/book-catalog.service';
 import { BarcodeScannerModalComponent } from '../../components/barcode-scanner-modal/barcode-scanner-modal.component';
 import { WebcamCoverModalComponent } from '../../components/webcam-cover-modal/webcam-cover-modal.component';
-import {
-  AutorDTO,
-  CategoriaDTO,
-  EjemplarInduccionDTO,
-  LibroMetadatosDTO,
-  TipoAdquisicion,
-} from '../../models/libro.model';
-import { BookCatalogService } from '../../services/book-catalog.service';
+import { AutorDTO, CategoriaDTO, TipoAdquisicion } from '../../models/libro.model';
+import { BookCatalogService as LocalBookCatalogService } from '../../services/book-catalog.service';
 import { BookMetadataService } from '../../services/book-metadata.service';
 
 @Component({
@@ -46,7 +42,8 @@ import { BookMetadataService } from '../../services/book-metadata.service';
 export class BookIngestionPageComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly metadataService = inject(BookMetadataService);
-  private readonly catalogService = inject(BookCatalogService);
+  private readonly catalogService = inject(LocalBookCatalogService);
+  private readonly inventoryCatalog = inject(InventoryCatalogService);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
 
@@ -67,6 +64,7 @@ export class BookIngestionPageComponent implements OnInit {
   // Reactivity State (Signals)
   protected readonly isbnInput = signal<string>('');
   protected readonly isLoading = signal<boolean>(false);
+  protected readonly isSaving = signal<boolean>(false);
   protected readonly isManualMode = signal<boolean>(false);
   protected readonly apiStatus = signal<{
     source: string;
@@ -373,7 +371,9 @@ export class BookIngestionPageComponent implements OnInit {
   }
 
   // Submit & Register
-  protected onSubmit(): void {
+  protected async onSubmit(): Promise<void> {
+    if (this.isSaving()) return;
+
     if (this.bookForm.invalid) {
       this.bookForm.markAllAsTouched();
       this.showToast('error', 'Por favor completa los campos obligatorios del formulario (*).');
@@ -381,46 +381,68 @@ export class BookIngestionPageComponent implements OnInit {
     }
 
     const val = this.bookForm.getRawValue();
-    const user = this.currentUser();
+    const categoriaId = Number(val.categoriaId);
+    const categoria = this.categorias.find((c) => c.id === categoriaId)?.nombre ?? null;
+    const autores = this.authorsList()
+      .map((a) => a.nombreCompleto.trim())
+      .filter((name) => name.length > 0);
 
-    const libroDTO: LibroMetadatosDTO = {
-      isbn: val.isbn || undefined,
-      isbn10: val.isbn10 || undefined,
-      titulo: val.titulo,
-      subtitulo: val.subtitulo || undefined,
-      autores: this.authorsList(),
-      editorial: val.editorial || undefined,
-      anioPublicacion: val.anioPublicacion || undefined,
-      edicion: val.edicion || undefined,
+    const dto: CreateBookInventoryDto = {
+      titulo: (val.titulo as string).trim(),
+      autor: autores.length > 0 ? autores.join(', ') : 'Autor Desconocido',
+      signaturaTopografica: (val.signaturaTopografica as string).trim(),
+      pasillo: (val.pasillo as string).trim(),
+      estante: (val.estante as string).trim(),
+      adquisicion: val.adquisicion as TipoAdquisicion,
+      cantidadCopias: 1,
+      isbn: val.isbn ? this.metadataService.cleanIsbn(val.isbn as string) : null,
+      subtitulo: val.subtitulo || null,
+      editorial: val.editorial || null,
+      anioPublicacion: val.anioPublicacion || null,
+      edicion: val.edicion || null,
       idioma: val.idioma || 'Español',
-      numeroPaginas: val.numeroPaginas || undefined,
-      descripcion: val.descripcion || undefined,
-      portadaUrl: this.coverPreview() || undefined,
-      categoriaId: val.categoriaId,
+      numeroPaginas: val.numeroPaginas || null,
+      descripcion: val.descripcion || null,
+      portadaUrl: this.coverPreview() || null,
+      categoria,
       formato: 'FISICO',
-      extraidoDeApi: !this.isManualMode(),
-      registradoPorId: user?.id,
+      urlRecursoDigital: null,
+      nivelRepisa: val.nivelRepisa || null,
+      costoEstimado: val.costoEstimado != null ? String(val.costoEstimado) : null,
+      donadorOProveedor: val.donadorOProveedor || null,
+      observacionesCondicion: null,
+      extraidoDeApi: Boolean(val.extraidoDeApi),
     };
 
-    const ejemplarDTO: EjemplarInduccionDTO = {
-      codigoInventario: val.codigoInventario,
-      signaturaTopografica: val.signaturaTopografica,
-      pasillo: val.pasillo,
-      estante: val.estante,
-      nivelRepisa: val.nivelRepisa || undefined,
-      adquisicion: val.adquisicion,
-      costoEstimado: val.costoEstimado || undefined,
-      donadorOProveedor: val.donadorOProveedor || undefined,
-      estado: 'DISPONIBLE',
-    };
+    this.isSaving.set(true);
+    try {
+      const response = await this.inventoryCatalog.registerBookInventory(dto);
 
-    this.catalogService.registerMaterial(libroDTO, ejemplarDTO);
-    this.showToast(
-      'success',
-      `¡Material "${libroDTO.titulo}" guardado exitosamente con código ${ejemplarDTO.codigoInventario}!`,
-    );
-    this.resetForm();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (!response) {
+        this.showToast(
+          'error',
+          this.inventoryCatalog.error() ??
+            'No fue posible guardar el libro en el inventario. Intenta nuevamente.',
+        );
+        return;
+      }
+
+      const codigos = response.copies.map((copy) => copy.codigoInventario).join(', ');
+      this.catalogService.clearDraft();
+      this.showToast(
+        'success',
+        `¡Material "${response.book.titulo}" registrado en el inventario! Código(s): ${codigos}`,
+      );
+      this.resetForm();
+
+      // Refresca el inventario compartido para que el nuevo título aparezca de inmediato.
+      this.inventoryCatalog.setPage(1);
+      await this.inventoryCatalog.loadFromApi();
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } finally {
+      this.isSaving.set(false);
+    }
   }
 
   // Modals & Navigation

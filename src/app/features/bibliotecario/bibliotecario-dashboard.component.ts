@@ -83,15 +83,12 @@ export class BibliotecarioDashboardComponent {
 
   // Formulario para Actualizar Estado de Ejemplar
   protected readonly updateStatusForm = new FormGroup({
-    estadoDisponibilidad: new FormControl<
-      'AVAILABLE' | 'LOANED' | 'MAINTENANCE' | 'LOST' | 'RETIRED'
-    >('AVAILABLE', { nonNullable: true }),
-    estadoFisico: new FormControl<'NEW' | 'GOOD' | 'FAIR' | 'DAMAGED'>('GOOD', {
-      nonNullable: true,
-    }),
-    ubicacionPasillo: new FormControl<string>(''),
-    ubicacionEstante: new FormControl<string>(''),
-    notasAdministrativas: new FormControl<string>(''),
+    estado: new FormControl<
+      'DISPONIBLE' | 'PRESTADO' | 'SOLO_SALA' | 'EN_REPARACION' | 'EXTRAVIADO' | 'BAJA'
+    >('DISPONIBLE', { nonNullable: true }),
+    pasillo: new FormControl<string>(''),
+    estante: new FormControl<string>(''),
+    observacionesCondicion: new FormControl<string>(''),
   });
 
   // Formulario Mostrador
@@ -119,11 +116,10 @@ export class BibliotecarioDashboardComponent {
   protected openStatusModal(book: BookExtendedItem): void {
     this.targetBookForStatus.set(book);
     this.updateStatusForm.patchValue({
-      estadoDisponibilidad: book.availableCopies > 0 ? 'AVAILABLE' : 'LOANED',
-      estadoFisico: 'GOOD',
-      ubicacionPasillo: book.ubicacionPasillo ?? 'Pasillo A',
-      ubicacionEstante: book.ubicacionEstante ?? 'Estante A-01',
-      notasAdministrativas: '',
+      estado: book.availableCopies > 0 ? 'DISPONIBLE' : 'PRESTADO',
+      pasillo: book.ubicacionPasillo ?? 'Pasillo A',
+      estante: book.ubicacionEstante ?? 'Estante A-01',
+      observacionesCondicion: '',
     });
     this.showStatusDialog.set(true);
   }
@@ -137,14 +133,18 @@ export class BibliotecarioDashboardComponent {
     this.catalogService.books.update((list) =>
       list.map((b) => {
         if (b.id === book.id) {
-          const isAvail = val.estadoDisponibilidad === 'AVAILABLE';
+          const isAvail = val.estado === 'DISPONIBLE';
           return {
             ...b,
             availableCopies: isAvail ? Math.max(1, b.availableCopies) : 0,
-            loanedCopies: !isAvail ? Math.max(1, b.loanedCopies) : 0,
-            estadoEtiqueta: isAvail ? 'DISPONIBLE' : 'EN_PRESTAMO',
-            ubicacionPasillo: val.ubicacionPasillo || b.ubicacionPasillo,
-            ubicacionEstante: val.ubicacionEstante || b.ubicacionEstante,
+            loanedCopies: val.estado === 'PRESTADO' ? Math.max(1, b.loanedCopies) : 0,
+            estadoEtiqueta: isAvail
+              ? 'DISPONIBLE'
+              : val.estado === 'PRESTADO'
+                ? 'EN_PRESTAMO'
+                : 'RESTRINGIDO',
+            ubicacionPasillo: val.pasillo || b.ubicacionPasillo,
+            ubicacionEstante: val.estante || b.ubicacionEstante,
           };
         }
         return b;
@@ -154,7 +154,7 @@ export class BibliotecarioDashboardComponent {
     this.messageService.add({
       severity: 'success',
       summary: 'Estado Actualizado',
-      detail: `El ejemplar "${book.titulo}" fue actualizado a estado ${val.estadoDisponibilidad}.`,
+      detail: `El ejemplar "${book.titulo}" fue actualizado a estado ${val.estado}.`,
     });
     this.showStatusDialog.set(false);
   }

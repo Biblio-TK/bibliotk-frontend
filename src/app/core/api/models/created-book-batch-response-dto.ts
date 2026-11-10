@@ -5,17 +5,17 @@ import { BookCopyDto } from '../models/book-copy-dto';
 import { BookDto } from '../models/book-dto';
 export interface CreatedBookBatchResponseDto {
   /**
-   * Datos del título bibliográfico creado o reutilizado.
+   * Datos de la ficha bibliográfica creada o reutilizada (`libros`).
    */
   book: BookDto;
 
   /**
-   * Lista de ejemplares físicos creados en la transacción con sus códigos internos.
+   * Lista de ejemplares físicos creados en la transacción con sus códigos de inventario (`ejemplares`).
    */
   copies: Array<BookCopyDto>;
 
   /**
-   * Indica si se reutilizó un registro existente en `books` con el mismo ISBN (true) o si se creó un nuevo título (false).
+   * Indica si se reutilizó un registro existente en `libros` con el mismo ISBN (true) o si se creó un nuevo título (false).
    */
   reusedExistingBook: boolean;
 }

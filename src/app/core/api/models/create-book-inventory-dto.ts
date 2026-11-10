@@ -3,12 +3,17 @@
 
 export interface CreateBookInventoryDto {
   /**
-   * Año de publicación de la edición (4 dígitos).
+   * Modalidad de ingreso del ejemplar (`ejemplares.adquisicion`: 'COMPRA', 'DONACION' u 'OTRO').
+   */
+  adquisicion: 'COMPRA' | 'DONACION' | 'OTRO';
+
+  /**
+   * Año de publicación validado dentro de un rango lógico (`libros.anio_publicacion`).
    */
   anioPublicacion?: number | null;
 
   /**
-   * Nombre completo del autor o autores principales separados por coma.
+   * Nombre completo del autor o autores separados por coma (`autores.nombre_completo`).
    */
   autor: string;
 
@@ -18,52 +23,102 @@ export interface CreateBookInventoryDto {
   cantidadCopias: number;
 
   /**
-   * Casa editorial que publica la edición.
+   * Categoría temática principal asignada al libro (`categorias.nombre`).
+   */
+  categoria?: string | null;
+
+  /**
+   * Valor económico de compra o avalúo del ejemplar (`ejemplares.costo_estimado`).
+   */
+  costoEstimado?: string | null;
+
+  /**
+   * Sinopsis o resumen del contenido del libro (`libros.descripcion`).
+   */
+  descripcion?: string | null;
+
+  /**
+   * Nombre de la editorial proveedora o persona que donó el ejemplar (`ejemplares.donador_o_proveedor`).
+   */
+  donadorOProveedor?: string | null;
+
+  /**
+   * Número o nombre de la edición (`libros.edicion`).
+   */
+  edicion?: string | null;
+
+  /**
+   * Casa editorial responsable de la publicación (`libros.editorial`).
    */
   editorial?: string | null;
 
   /**
-   * Condición física inicial de los ejemplares registrados ('NEW', 'GOOD', 'FAIR', 'DAMAGED').
+   * Anaquel o mueble específico dentro del pasillo (`ejemplares.estante`).
    */
-  estadoFisico: 'NEW' | 'GOOD' | 'FAIR' | 'DAMAGED';
+  estante: string;
 
   /**
-   * Categoría o género literario/académico del libro.
+   * Indica si los metadatos provinieron de la API externa (true) o captura manual (false) (`libros.extraido_de_api`).
    */
-  genero?: string | null;
+  extraidoDeApi?: boolean;
 
   /**
-   * Código ISBN-10 o ISBN-13 del libro. Es opcional o nulo para libros antiguos, donaciones o ejemplares sin código de barras (RF-07).
+   * Tipo de material (`libros.formato`: 'FISICO' o 'DIGITAL').
+   */
+  formato?: 'FISICO' | 'DIGITAL';
+
+  /**
+   * Idioma principal en el que está escrito el material (`libros.idioma`).
+   */
+  idioma?: string | null;
+
+  /**
+   * Código ISBN-10 o ISBN-13 del libro (`libros.isbn`). Es opcional o nulo para obras antiguas o donaciones sin código de barras.
    */
   isbn?: string | null;
 
   /**
-   * Observaciones administrativas opcionales sobre la adquisición, donante o estado físico del lote.
+   * Nivel o fila de la repisa para localización exacta (`ejemplares.nivel_repisa`).
    */
-  notasAdministrativas?: string | null;
+  nivelRepisa?: string | null;
 
   /**
-   * URL o ruta de la imagen de portada del libro. Si se omite, se asigna automáticamente '/assets/images/book-placeholder.webp'.
+   * Cantidad total de páginas de la obra (`libros.numero_paginas`).
+   */
+  numeroPaginas?: number | null;
+
+  /**
+   * Notas sobre el estado físico de la pasta, hojas o lomo (`ejemplares.observaciones_condicion`).
+   */
+  observacionesCondicion?: string | null;
+
+  /**
+   * Pasillo físico donde se ubica el ejemplar dentro del recinto (`ejemplares.pasillo`).
+   */
+  pasillo: string;
+
+  /**
+   * Enlace a la imagen de portada (`libros.portada_url`).
    */
   portadaUrl?: string | null;
 
   /**
-   * Modalidad de ingreso del lote de ejemplares al acervo ('PURCHASE' para compra institucional o 'DONATION' para donación).
+   * Código de clasificación bibliotecaria (`ejemplares.signatura_topografica`).
    */
-  tipoAdquisicion: 'PURCHASE' | 'DONATION';
+  signaturaTopografica: string;
 
   /**
-   * Título completo de la obra bibliográfica.
+   * Subtítulo complementario del libro (`libros.subtitulo`).
+   */
+  subtitulo?: string | null;
+
+  /**
+   * Título principal de la obra bibliográfica (`libros.titulo`).
    */
   titulo: string;
 
   /**
-   * Identificador del estante o repisa física donde se colocarán los ejemplares.
+   * Enlace de acceso o descarga en caso de ser un recurso digital (`libros.url_recurso_digital`).
    */
-  ubicacionEstante: string;
-
-  /**
-   * Identificador del pasillo físico dentro de la biblioteca donde se ubicará el lote.
-   */
-  ubicacionPasillo: string;
+  urlRecursoDigital?: string | null;
 }

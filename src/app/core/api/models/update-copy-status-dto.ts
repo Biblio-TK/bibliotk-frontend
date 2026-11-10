@@ -3,27 +3,32 @@
 
 export interface UpdateCopyStatusDto {
   /**
-   * Nuevo estado de disponibilidad operativa del ejemplar ('AVAILABLE', 'LOANED', 'MAINTENANCE', 'LOST', 'RETIRED').
+   * Disponibilidad actual de la copia (`ejemplares.estado`: 'DISPONIBLE', 'PRESTADO', 'SOLO_SALA', 'EN_REPARACION', 'EXTRAVIADO', 'BAJA').
    */
-  estadoDisponibilidad?: 'AVAILABLE' | 'LOANED' | 'MAINTENANCE' | 'LOST' | 'RETIRED';
+  estado?: 'DISPONIBLE' | 'PRESTADO' | 'SOLO_SALA' | 'EN_REPARACION' | 'EXTRAVIADO' | 'BAJA';
 
   /**
-   * Nuevo estado físico del ejemplar ('NEW', 'GOOD', 'FAIR', 'DAMAGED').
+   * Anaquel o mueble específico actualizado dentro del pasillo (`ejemplares.estante`).
    */
-  estadoFisico?: 'NEW' | 'GOOD' | 'FAIR' | 'DAMAGED';
+  estante?: string;
 
   /**
-   * Notas administrativas actualizadas sobre mantenimiento, deterioro o baja del ejemplar.
+   * Nivel o fila de la repisa actualizado (`ejemplares.nivel_repisa`).
    */
-  notasAdministrativas?: string | null;
+  nivelRepisa?: string | null;
 
   /**
-   * Nueva ubicación de estante en caso de reubicación física del ejemplar.
+   * Notas actualizadas sobre el estado físico de la pasta, hojas o lomo (`ejemplares.observaciones_condicion`).
    */
-  ubicacionEstante?: string;
+  observacionesCondicion?: string | null;
 
   /**
-   * Nueva ubicación de pasillo en caso de reubicación física del ejemplar.
+   * Pasillo físico actualizado donde se ubica el ejemplar (`ejemplares.pasillo`).
    */
-  ubicacionPasillo?: string;
+  pasillo?: string;
+
+  /**
+   * Código de clasificación bibliotecaria actualizado (`ejemplares.signatura_topografica`).
+   */
+  signaturaTopografica?: string;
 }

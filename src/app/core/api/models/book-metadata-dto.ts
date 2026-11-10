@@ -3,24 +3,34 @@
 
 export interface BookMetadataDto {
   /**
-   * Año de publicación (4 dígitos).
+   * Año de publicación (`libros.anio_publicacion`).
    */
   anioPublicacion: number | null;
 
   /**
-   * Autor o autores principales.
+   * Autor o autores principales (`autores.nombre_completo`).
    */
   autor: string;
 
   /**
-   * Editorial de la edición.
+   * Categoría temática (`categorias.nombre`).
+   */
+  categoria: string | null;
+
+  /**
+   * Sinopsis o descripción del libro (`libros.descripcion`).
+   */
+  descripcion: string | null;
+
+  /**
+   * Editorial de la edición (`libros.editorial`).
    */
   editorial: string | null;
 
   /**
-   * Género o categoría bibliográfica.
+   * Idioma principal del libro (`libros.idioma`).
    */
-  genero: string | null;
+  idioma: string | null;
 
   /**
    * Código ISBN-10 o ISBN-13 normalizado.
@@ -28,12 +38,22 @@ export interface BookMetadataDto {
   isbn: string;
 
   /**
-   * URL de la imagen de portada del libro.
+   * Cantidad total de páginas (`libros.numero_paginas`).
+   */
+  numeroPaginas: number | null;
+
+  /**
+   * URL de la imagen de portada del libro (`libros.portada_url`).
    */
   portadaUrl: string | null;
 
   /**
-   * Título completo del libro.
+   * Subtítulo complementario del libro (`libros.subtitulo`).
+   */
+  subtitulo: string | null;
+
+  /**
+   * Título principal del libro (`libros.titulo`).
    */
   titulo: string;
 }
