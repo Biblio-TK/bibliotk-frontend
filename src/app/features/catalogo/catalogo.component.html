@@ -574,7 +574,7 @@
                         [class.pi-book]="book.formato === 'FISICO'"
                         [class.pi-desktop]="book.formato === 'DIGITAL'"
                       ></i>
-                      {{ book.formato ?? 'FISICO' }}
+                      {{ book.formato }}
                     </span>
 
                     <!-- Favorite Button -->
@@ -765,7 +765,7 @@
                       <span
                         class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold"
                       >
-                        {{ book.formato ?? 'FISICO' }}
+                        {{ book.formato }}
                       </span>
                       <span class="text-xs text-slate-500">
                         {{ book.editorial }} · {{ book.anioPublicacion }}
@@ -959,7 +959,7 @@
             <span
               class="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-100 text-blue-800 uppercase"
             >
-              {{ book.formato ?? 'FISICO' }}
+              {{ book.formato }}
             </span>
             <span class="text-xs text-slate-500 font-medium">
               {{ book.editorial }} · {{ book.anioPublicacion }}

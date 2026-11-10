@@ -12,7 +12,7 @@ import { UpdateCopyStatusDto } from '../../models/update-copy-status-dto';
 
 export interface UpdateBookCopyStatus$Params {
   /**
-   * Identificador único UUID del ejemplar físico (`book_copies.id`).
+   * Identificador único UUID del ejemplar físico (`ejemplares.id`).
    */
   id: string;
   body: UpdateCopyStatusDto;
@@ -38,4 +38,4 @@ export function updateBookCopyStatus(
   );
 }
 
-updateBookCopyStatus.PATH = '/books/copies/{id}/status';
+updateBookCopyStatus.PATH = '/libros/ejemplares/{id}/estado';

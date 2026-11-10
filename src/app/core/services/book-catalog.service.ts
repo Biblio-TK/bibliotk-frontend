@@ -1,9 +1,9 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Api } from '../api/api';
-import { createBookInventoryBatch } from '../api/fn/books/create-book-inventory-batch';
-import { getBooksInventory } from '../api/fn/books/get-books-inventory';
-import { lookupBookByIsbn } from '../api/fn/books/lookup-book-by-isbn';
-import { updateBookCopyStatus } from '../api/fn/books/update-book-copy-status';
+import { createBookInventoryBatch } from '../api/fn/libros/create-book-inventory-batch';
+import { getBooksInventory } from '../api/fn/libros/get-books-inventory';
+import { lookupBookByIsbn } from '../api/fn/libros/lookup-book-by-isbn';
+import { updateBookCopyStatus } from '../api/fn/libros/update-book-copy-status';
 import { CreateBookInventoryDto } from '../api/models/create-book-inventory-dto';
 import { CreatedBookBatchResponseDto } from '../api/models/created-book-batch-response-dto';
 import { InventoryBookItemDto } from '../api/models/inventory-book-item-dto';
@@ -16,7 +16,6 @@ export interface BookExtendedItem extends InventoryBookItemDto {
   ubicacionEstante?: string;
   rating?: number;
   reviewCount?: number;
-  formato?: 'FISICO' | 'DIGITAL';
   estadoEtiqueta?: 'DISPONIBLE' | 'STOCK_BAJO' | 'EN_PRESTAMO' | 'RESTRINGIDO' | 'MANTENIMIENTO';
   sinopsis?: string;
 }
@@ -90,13 +89,13 @@ export class BookCatalogService {
     }
 
     if (cat) {
-      result = result.filter((b) => b.genero?.toLowerCase().includes(cat.toLowerCase()));
+      result = result.filter((b) => b.categoria?.toLowerCase().includes(cat.toLowerCase()));
     }
 
     if (topic) {
       result = result.filter(
         (b) =>
-          b.genero?.toLowerCase().includes(topic.toLowerCase()) ||
+          b.categoria?.toLowerCase().includes(topic.toLowerCase()) ||
           b.titulo.toLowerCase().includes(topic.toLowerCase()),
       );
     }
@@ -146,7 +145,7 @@ export class BookCatalogService {
         page: this.currentPage(),
         limit: 100,
         search: this.searchTerm() || undefined,
-        genero: this.selectedCategory() || undefined,
+        categoria: this.selectedCategory() || undefined,
       });
 
       if (response && response.data && response.data.length > 0) {
@@ -158,7 +157,7 @@ export class BookCatalogService {
           ubicacionEstante: 'Estante 01',
           rating: 5.0,
           reviewCount: 0,
-          formato: 'FISICO',
+          formato: item.formato,
           estadoEtiqueta:
             item.availableCopies > 1
               ? 'DISPONIBLE'
@@ -167,7 +166,7 @@ export class BookCatalogService {
                 : item.loanedCopies > 0
                   ? 'EN_PRESTAMO'
                   : 'RESTRINGIDO',
-          sinopsis: `Obra catalogada dentro de ${item.genero ?? 'acervo general'}.`,
+          sinopsis: `Obra catalogada dentro de ${item.categoria ?? 'acervo general'}.`,
         }));
 
         this.books.set(mapped);
@@ -176,9 +175,9 @@ export class BookCatalogService {
         this.books.set([]);
         this.totalItems.set(0);
       }
-    } catch {
-      this.books.set([]);
-      this.totalItems.set(0);
+    } catch (error: unknown) {
+      this.error.set(this.describeApiError(error));
+      // Conserva los libros ya cargados para no vaciar el inventario ante un fallo transitorio.
     } finally {
       this.loading.set(false);
     }
@@ -196,42 +195,40 @@ export class BookCatalogService {
     dto: CreateBookInventoryDto,
   ): Promise<CreatedBookBatchResponseDto | null> {
     this.loading.set(true);
+    this.error.set(null);
     try {
       const response = await this.api.invoke(createBookInventoryBatch, {
         body: dto,
       });
 
       const newBook: BookExtendedItem = {
-        id: response.book.id,
-        titulo: response.book.titulo,
-        autor: response.book.autor,
+        ...response.book,
         editorial: response.book.editorial ?? dto.editorial ?? null,
-        genero: response.book.genero ?? dto.genero ?? null,
+        categoria: response.book.categoria ?? dto.categoria ?? null,
         anioPublicacion: response.book.anioPublicacion ?? dto.anioPublicacion ?? null,
         isbn: response.book.isbn ?? dto.isbn ?? null,
         portadaUrl: response.book.portadaUrl || dto.portadaUrl || DEFAULT_COVER,
         totalCopies: response.copies.length,
-        availableCopies: response.copies.filter((c) => c.estadoDisponibilidad === 'AVAILABLE')
-          .length,
-        loanedCopies: 0,
-        unavailableCopies: 0,
+        availableCopies: response.copies.filter((c) => c.estado === 'DISPONIBLE').length,
+        loanedCopies: response.copies.filter((c) => c.estado === 'PRESTADO').length,
+        unavailableCopies: response.copies.filter(
+          (c) => c.estado !== 'DISPONIBLE' && c.estado !== 'PRESTADO',
+        ).length,
         dewey: dto.isbn ? `005.${dto.isbn.slice(-2)} LIB` : '000.00 GEN',
-        ubicacionPasillo: dto.ubicacionPasillo,
-        ubicacionEstante: dto.ubicacionEstante,
+        ubicacionPasillo: dto.pasillo,
+        ubicacionEstante: dto.estante,
         rating: 5.0,
         reviewCount: 0,
-        formato: 'FISICO',
         estadoEtiqueta: 'DISPONIBLE',
-        sinopsis: dto.notasAdministrativas || 'Nuevo material dado de alta en inventario.',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        sinopsis: dto.observacionesCondicion || 'Nuevo material dado de alta en inventario.',
       };
 
       this.books.update((prev) => [newBook, ...prev]);
       this.totalItems.update((n) => n + 1);
 
       return response;
-    } catch {
+    } catch (error: unknown) {
+      this.error.set(this.describeApiError(error));
       return null;
     } finally {
       this.loading.set(false);
@@ -287,5 +284,28 @@ export class BookCatalogService {
     this.selectedFormat.set('TODOS');
     this.selectedAisle.set(null);
     this.currentPage.set(1);
+  }
+
+  private describeApiError(error: unknown): string {
+    if (typeof error === 'object' && error !== null) {
+      const record = error as Record<string, unknown>;
+      const body = record['error'];
+
+      if (typeof body === 'object' && body !== null) {
+        const message = (body as Record<string, unknown>)['message'];
+        if (Array.isArray(message)) {
+          return message.map((item) => String(item)).join(' ');
+        }
+        if (typeof message === 'string' && message.trim().length > 0) {
+          return message;
+        }
+      }
+
+      if (typeof record['message'] === 'string' && record['message'].trim().length > 0) {
+        return record['message'];
+      }
+    }
+
+    return 'No fue posible registrar el libro en el inventario.';
   }
 }

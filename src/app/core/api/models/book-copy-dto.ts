@@ -3,14 +3,19 @@
 
 export interface BookCopyDto {
   /**
-   * UUID del libro al que pertenece el ejemplar.
+   * Modalidad de adquisición ('COMPRA', 'DONACION' u 'OTRO').
    */
-  bookId: string;
+  adquisicion: 'COMPRA' | 'DONACION' | 'OTRO';
 
   /**
-   * Código interno único de inventario generado automáticamente para etiqueta física.
+   * Código de inventario único generado automáticamente para etiqueta física (`ejemplares.codigo_inventario`).
    */
-  codigoInterno: string;
+  codigoInventario: string;
+
+  /**
+   * Costo estimado o avalúo del ejemplar (`ejemplares.costo_estimado`).
+   */
+  costoEstimado: string | null;
 
   /**
    * Fecha de alta del ejemplar físico.
@@ -18,14 +23,24 @@ export interface BookCopyDto {
   createdAt: string;
 
   /**
-   * Estado de disponibilidad ('AVAILABLE', 'LOANED', 'MAINTENANCE', 'LOST', 'RETIRED').
+   * Donador o proveedor del ejemplar (`ejemplares.donador_o_proveedor`).
    */
-  estadoDisponibilidad: 'AVAILABLE' | 'LOANED' | 'MAINTENANCE' | 'LOST' | 'RETIRED';
+  donadorOProveedor: string | null;
 
   /**
-   * Estado físico del ejemplar ('NEW', 'GOOD', 'FAIR', 'DAMAGED').
+   * Estado de disponibilidad ('DISPONIBLE', 'PRESTADO', 'SOLO_SALA', 'EN_REPARACION', 'EXTRAVIADO', 'BAJA').
    */
-  estadoFisico: 'NEW' | 'GOOD' | 'FAIR' | 'DAMAGED';
+  estado: 'DISPONIBLE' | 'PRESTADO' | 'SOLO_SALA' | 'EN_REPARACION' | 'EXTRAVIADO' | 'BAJA';
+
+  /**
+   * Estante o mueble asignado en la biblioteca (`ejemplares.estante`).
+   */
+  estante: string;
+
+  /**
+   * Fecha de adquisición del ejemplar (`ejemplares.fecha_adquisicion`).
+   */
+  fechaAdquisicion: string;
 
   /**
    * Identificador único UUID del ejemplar físico.
@@ -33,24 +48,34 @@ export interface BookCopyDto {
   id: string;
 
   /**
-   * Observaciones administrativas del ejemplar.
+   * UUID del libro al que pertenece el ejemplar (`ejemplares.libro_id`).
    */
-  notasAdministrativas: string | null;
+  libroId: string;
 
   /**
-   * Modalidad de adquisición ('PURCHASE' o 'DONATION').
+   * Nivel o fila de la repisa (`ejemplares.nivel_repisa`).
    */
-  tipoAdquisicion: 'PURCHASE' | 'DONATION';
+  nivelRepisa: string | null;
 
   /**
-   * Estante o repisa asignada en la biblioteca.
+   * Observaciones sobre la condición física del ejemplar (`ejemplares.observaciones_condicion`).
    */
-  ubicacionEstante: string;
+  observacionesCondicion: string | null;
 
   /**
-   * Pasillo físico asignado en la biblioteca.
+   * Pasillo físico asignado en la biblioteca (`ejemplares.pasillo`).
    */
-  ubicacionPasillo: string;
+  pasillo: string;
+
+  /**
+   * UUID del personal que inventarió el ejemplar (`ejemplares.registrado_por_id`).
+   */
+  registradoPorId: string | null;
+
+  /**
+   * Signatura topográfica de clasificación bibliotecaria (`ejemplares.signatura_topografica`).
+   */
+  signaturaTopografica: string;
 
   /**
    * Fecha de última modificación del ejemplar físico.

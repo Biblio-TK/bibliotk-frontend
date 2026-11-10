@@ -21,24 +21,29 @@ export interface GetBooksInventory$Params {
   limit?: number;
 
   /**
-   * Término de búsqueda libre por título, autor, editorial o código ISBN.
+   * Término de búsqueda libre por título, subtítulo, autor, editorial o código ISBN.
    */
   search?: string;
 
   /**
-   * Filtro opcional por género o categoría bibliográfica.
+   * Filtro opcional por categoría temática (`categorias.nombre`).
    */
-  genero?: string;
+  categoria?: string;
 
   /**
-   * Filtro opcional por modalidad de adquisición de los ejemplares ('PURCHASE' o 'DONATION').
+   * Filtro opcional por formato del material (`libros.formato`: 'FISICO' o 'DIGITAL').
    */
-  tipoAdquisicion?: 'PURCHASE' | 'DONATION';
+  formato?: 'FISICO' | 'DIGITAL';
 
   /**
-   * Filtro opcional para listar libros que posean copias en un estado de disponibilidad específico.
+   * Filtro opcional por modalidad de adquisición de los ejemplares (`ejemplares.adquisicion`: 'COMPRA', 'DONACION' u 'OTRO').
    */
-  estadoDisponibilidad?: 'AVAILABLE' | 'LOANED' | 'MAINTENANCE' | 'LOST' | 'RETIRED';
+  adquisicion?: 'COMPRA' | 'DONACION' | 'OTRO';
+
+  /**
+   * Filtro opcional para listar libros que posean ejemplares en un estado específico (`ejemplares.estado`).
+   */
+  estado?: 'DISPONIBLE' | 'PRESTADO' | 'SOLO_SALA' | 'EN_REPARACION' | 'EXTRAVIADO' | 'BAJA';
 }
 
 export function getBooksInventory(
@@ -52,9 +57,10 @@ export function getBooksInventory(
     rb.query('page', params.page, {});
     rb.query('limit', params.limit, {});
     rb.query('search', params.search, {});
-    rb.query('genero', params.genero, {});
-    rb.query('tipoAdquisicion', params.tipoAdquisicion, {});
-    rb.query('estadoDisponibilidad', params.estadoDisponibilidad, {});
+    rb.query('categoria', params.categoria, {});
+    rb.query('formato', params.formato, {});
+    rb.query('adquisicion', params.adquisicion, {});
+    rb.query('estado', params.estado, {});
   }
 
   return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
@@ -65,4 +71,4 @@ export function getBooksInventory(
   );
 }
 
-getBooksInventory.PATH = '/books/inventory';
+getBooksInventory.PATH = '/libros/inventario';

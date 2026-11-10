@@ -68,8 +68,8 @@ export class CatalogoComponent {
     const list = this.catalogService.books();
     const map = new Map<string, number>();
     for (const b of list) {
-      if (b.genero) {
-        map.set(b.genero, (map.get(b.genero) || 0) + 1);
+      if (b.categoria) {
+        map.set(b.categoria, (map.get(b.categoria) || 0) + 1);
       }
     }
 

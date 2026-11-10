@@ -3,52 +3,102 @@
 
 export interface BookDto {
   /**
-   * Año de publicación.
+   * Año de publicación (`libros.anio_publicacion`).
    */
   anioPublicacion: number | null;
 
   /**
-   * Autor o autores principales.
+   * Autor o autores asociados (`autores.nombre_completo`).
    */
   autor: string;
 
   /**
-   * Fecha de registro inicial en el catálogo.
+   * Nombre de la categoría temática asignada (`categorias.nombre`).
+   */
+  categoria: string | null;
+
+  /**
+   * ID de la categoría temática asignada (`libros.categoria_id`).
+   */
+  categoriaId: number | null;
+
+  /**
+   * Fecha de registro inicial del libro (`libros.created_at`).
    */
   createdAt: string;
 
   /**
-   * Casa editorial.
+   * Sinopsis o resumen del contenido (`libros.descripcion`).
+   */
+  descripcion: string | null;
+
+  /**
+   * Número o nombre de la edición (`libros.edicion`).
+   */
+  edicion: string | null;
+
+  /**
+   * Casa editorial (`libros.editorial`).
    */
   editorial: string | null;
 
   /**
-   * Género o categoría bibliográfica.
+   * Indica si los metadatos provinieron de la API externa (`libros.extraido_de_api`).
    */
-  genero: string | null;
+  extraidoDeApi: boolean;
 
   /**
-   * Identificador único UUID del título bibliográfico.
+   * Tipo de material (`libros.formato`: 'FISICO' o 'DIGITAL').
+   */
+  formato: 'FISICO' | 'DIGITAL';
+
+  /**
+   * Identificador único UUID de la obra bibliográfica (`libros.id`).
    */
   id: string;
 
   /**
-   * Código ISBN-10 o ISBN-13 del libro (null en libros sin código de barras).
+   * Idioma principal del material (`libros.idioma`).
+   */
+  idioma: string | null;
+
+  /**
+   * Código ISBN-10 o ISBN-13 del libro (`libros.isbn`).
    */
   isbn: string | null;
 
   /**
-   * URL o ruta de la portada (incluye placeholder por defecto cuando no tiene portada externa).
+   * Cantidad total de páginas (`libros.numero_paginas`).
+   */
+  numeroPaginas: number | null;
+
+  /**
+   * Enlace a la imagen de portada (`libros.portada_url`).
    */
   portadaUrl: string;
 
   /**
-   * Título completo de la obra.
+   * UUID del bibliotecario o administrador que dio de alta la ficha (`libros.registrado_por_id`).
+   */
+  registradoPorId: string | null;
+
+  /**
+   * Subtítulo complementario del libro (`libros.subtitulo`).
+   */
+  subtitulo: string | null;
+
+  /**
+   * Título principal de la obra (`libros.titulo`).
    */
   titulo: string;
 
   /**
-   * Fecha de última actualización del registro.
+   * Fecha de última modificación de la ficha (`libros.updated_at`).
    */
   updatedAt: string;
+
+  /**
+   * Enlace de acceso o descarga para recursos digitales (`libros.url_recurso_digital`).
+   */
+  urlRecursoDigital: string | null;
 }

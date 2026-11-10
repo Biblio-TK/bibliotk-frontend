@@ -437,7 +437,7 @@
         </div>
 
         <!-- ==================== SEARCH & FILTERS BAR ==================== -->
-        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs space-y-3">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs">
           <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
             <!-- Search input -->
             <div class="relative flex-1">
@@ -481,55 +481,6 @@
               >
                 <i class="pi pi-refresh text-xs" [class.pi-spin]="catalogService.loading()"></i>
               </button>
-            </div>
-          </div>
-
-          <!-- Secondary Filters Row -->
-          <div
-            class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs"
-          >
-            <div class="flex flex-wrap items-center gap-2">
-              <!-- Dewey dropdown simulator -->
-              <select
-                class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 font-medium focus:outline-hidden"
-              >
-                <option value="ALL">000 - Ciencias de la Computación & Info</option>
-                <option value="500">500 - Matemáticas y Ciencias Naturales</option>
-                <option value="600">600 - Tecnología y Ciencias Aplicadas</option>
-              </select>
-
-              <!-- Availability dropdown -->
-              <select
-                class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 font-medium focus:outline-hidden"
-              >
-                <option value="ALL">Disponible en Sala</option>
-                <option value="LOAN">En Préstamo</option>
-                <option value="REST">Restringido / Bóveda</option>
-              </select>
-
-              <!-- Room dropdown -->
-              <select
-                class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-700 font-medium focus:outline-hidden"
-              >
-                <option value="ALL">Sala General - Nivel 2</option>
-                <option value="SALA_1">Sala Hemeroteca - Nivel 1</option>
-                <option value="BOVEDA">Fondo Reservado</option>
-              </select>
-
-              <!-- Active Chip -->
-              <span
-                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-medium text-[11px] border border-slate-200"
-              >
-                <span>Solo con copias físicas</span>
-                <span class="cursor-pointer hover:text-slate-900">✕</span>
-              </span>
-            </div>
-
-            <!-- Total count -->
-            <div class="text-xs text-slate-500 font-mono">
-              Mostrando
-              <strong class="text-slate-900">{{ catalogService.filteredBooks().length }}</strong>
-              títulos
             </div>
           </div>
         </div>
@@ -721,70 +672,6 @@
               </tbody>
             </table>
           </div>
-
-          <!-- Bottom Table Actions & Pagination -->
-          <div
-            class="p-4 border-t border-slate-200 bg-slate-50/60 flex flex-wrap items-center justify-between gap-4"
-          >
-            <div class="flex items-center gap-3 text-xs text-slate-600">
-              <span class="font-mono text-[11px] font-semibold text-slate-400 uppercase"
-                >Acciones en lote:</span
-              >
-              <button
-                type="button"
-                (click)="exportInventoryReport()"
-                class="px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer text-xs font-medium"
-              >
-                Imprimir Etiquetas Barcode
-              </button>
-              <button
-                type="button"
-                class="px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer text-xs font-medium"
-              >
-                Cambiar Ubicación de Lote
-              </button>
-            </div>
-
-            <!-- Pagination -->
-            <div class="flex items-center gap-1">
-              <button
-                type="button"
-                (click)="catalogService.setPage(catalogService.currentPage() - 1)"
-                [disabled]="catalogService.currentPage() <= 1"
-                class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                Anterior
-              </button>
-
-              <button
-                type="button"
-                class="w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center justify-center shadow-xs"
-              >
-                1
-              </button>
-              <button
-                type="button"
-                class="w-7 h-7 rounded-lg hover:bg-white text-slate-700 text-xs font-bold flex items-center justify-center cursor-pointer"
-              >
-                2
-              </button>
-              <button
-                type="button"
-                class="w-7 h-7 rounded-lg hover:bg-white text-slate-700 text-xs font-bold flex items-center justify-center cursor-pointer"
-              >
-                3
-              </button>
-
-              <button
-                type="button"
-                (click)="catalogService.setPage(catalogService.currentPage() + 1)"
-                [disabled]="catalogService.currentPage() >= catalogService.totalPages()"
-                class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                Siguiente
-              </button>
-            </div>
-          </div>
         </div>
 
         <!-- ==================== BOTTOM STATUS BAR ==================== -->
@@ -962,35 +849,35 @@
         <div>
           <span class="block text-xs font-bold text-slate-700 mb-1">Disponibilidad</span>
           <select
-            formControlName="estadoDisponibilidad"
+            formControlName="estado"
             class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden"
           >
-            <option value="AVAILABLE">Disponible en Sala</option>
-            <option value="LOANED">En Préstamo</option>
-            <option value="MAINTENANCE">En Mantenimiento</option>
-            <option value="LOST">Extraviado</option>
-            <option value="RETIRED">Dado de Baja</option>
+            <option value="DISPONIBLE">Disponible en Sala</option>
+            <option value="PRESTADO">En Préstamo</option>
+            <option value="SOLO_SALA">Solo Consulta en Sala</option>
+            <option value="EN_REPARACION">En Reparación</option>
+            <option value="EXTRAVIADO">Extraviado</option>
+            <option value="BAJA">Dado de Baja</option>
           </select>
         </div>
 
         <div>
-          <span class="block text-xs font-bold text-slate-700 mb-1">Condición Física</span>
-          <select
-            formControlName="estadoFisico"
-            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden"
+          <span class="block text-xs font-bold text-slate-700 mb-1"
+            >Observaciones de Condición</span
           >
-            <option value="NEW">Nuevo</option>
-            <option value="GOOD">Bueno</option>
-            <option value="FAIR">Aceptable</option>
-            <option value="DAMAGED">Deteriorado</option>
-          </select>
+          <input
+            type="text"
+            formControlName="observacionesCondicion"
+            placeholder="Estado de pasta, hojas o lomo"
+            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden"
+          />
         </div>
 
         <div>
           <span class="block text-xs font-bold text-slate-700 mb-1">Pasillo</span>
           <input
             type="text"
-            formControlName="ubicacionPasillo"
+            formControlName="pasillo"
             class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden"
           />
         </div>
@@ -999,7 +886,7 @@
           <span class="block text-xs font-bold text-slate-700 mb-1">Estante</span>
           <input
             type="text"
-            formControlName="ubicacionEstante"
+            formControlName="estante"
             class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden"
           />
         </div>

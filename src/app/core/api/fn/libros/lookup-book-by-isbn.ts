@@ -7,30 +7,32 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { CreateBookInventoryDto } from '../../models/create-book-inventory-dto';
-import { CreatedBookBatchResponseDto } from '../../models/created-book-batch-response-dto';
+import { IsbnLookupResponseDto } from '../../models/isbn-lookup-response-dto';
 
-export interface CreateBookInventoryBatch$Params {
-  body: CreateBookInventoryDto;
+export interface LookupBookByIsbn$Params {
+  /**
+   * Código ISBN-10 o ISBN-13 del libro (con o sin guiones separadores).
+   */
+  isbn: string;
 }
 
-export function createBookInventoryBatch(
+export function lookupBookByIsbn(
   http: HttpClient,
   rootUrl: string,
-  params: CreateBookInventoryBatch$Params,
+  params: LookupBookByIsbn$Params,
   context?: HttpContext,
-): Observable<StrictHttpResponse<CreatedBookBatchResponseDto>> {
-  const rb = new RequestBuilder(rootUrl, createBookInventoryBatch.PATH, 'post');
+): Observable<StrictHttpResponse<IsbnLookupResponseDto>> {
+  const rb = new RequestBuilder(rootUrl, lookupBookByIsbn.PATH, 'get');
   if (params) {
-    rb.body(params.body, 'application/json');
+    rb.path('isbn', params.isbn, {});
   }
 
   return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<CreatedBookBatchResponseDto>;
+      return r as StrictHttpResponse<IsbnLookupResponseDto>;
     }),
   );
 }
 
-createBookInventoryBatch.PATH = '/books/inventory';
+lookupBookByIsbn.PATH = '/libros/isbn/{isbn}';

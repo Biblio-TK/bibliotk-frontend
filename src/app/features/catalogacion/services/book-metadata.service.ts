@@ -1,6 +1,8 @@
-import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, of, switchMap } from 'rxjs';
+import { Observable, catchError, defer, from, map, of } from 'rxjs';
+import { Api } from '../../../core/api/api';
+import { lookupBookByIsbn } from '../../../core/api/fn/libros/lookup-book-by-isbn';
+import { BookMetadataDto } from '../../../core/api/models/book-metadata-dto';
 import { CategoriaDTO, LibroMetadatosDTO } from '../models/libro.model';
 
 export interface MetadataSearchResult {
@@ -10,51 +12,9 @@ export interface MetadataSearchResult {
   error?: string;
 }
 
-interface GoogleBooksResponse {
-  items?: {
-    volumeInfo: {
-      title?: string;
-      subtitle?: string;
-      authors?: string[];
-      publisher?: string;
-      publishedDate?: string;
-      description?: string;
-      pageCount?: number;
-      language?: string;
-      imageLinks?: {
-        thumbnail?: string;
-        smallThumbnail?: string;
-        medium?: string;
-        large?: string;
-      };
-      industryIdentifiers?: {
-        type: string;
-        identifier: string;
-      }[];
-      categories?: string[];
-    };
-  }[];
-}
-
-interface OpenLibraryBook {
-  title?: string;
-  subtitle?: string;
-  authors?: { name: string }[];
-  publishers?: { name: string }[];
-  publish_date?: string;
-  number_of_pages?: number;
-  cover?: {
-    large?: string;
-    medium?: string;
-    small?: string;
-  };
-}
-
-type OpenLibraryResponse = Record<string, OpenLibraryBook>;
-
 @Injectable({ providedIn: 'root' })
 export class BookMetadataService {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(Api);
 
   // Categorías de clasificación estándar de biblioteca (Dewey)
   public readonly CATEGORIAS_DEFAULT: CategoriaDTO[] = [
@@ -75,14 +35,20 @@ export class BookMetadataService {
   ];
 
   /**
-   * Limpia y normaliza el ISBN ingresado (elimina guiones y espacios)
+   * Limpia y normaliza el ISBN ingresado (elimina guiones y espacios).
    */
   public cleanIsbn(raw: string): string {
-    return raw.replace(/[-\s]/g, '').trim();
+    return raw.replace(/[-\s]/g, '').trim().toUpperCase();
   }
 
   /**
-   * Consulta por ISBN primero a Google Books API y, si no retorna resultados, falla a OpenLibrary API.
+   * Consulta metadatos por ISBN a través del backend (`GET /libros/isbn/{isbn}`).
+   *
+   * El backend consulta primero el catálogo local y luego los proveedores externos
+   * (Google Books / OpenLibrary) desde el servidor. Así se evitan:
+   * - el 401 de Google Books por falta de API key en el navegador,
+   * - los bloqueos CORS de OpenLibrary,
+   * - y la exposición de credenciales en el frontend.
    */
   public fetchByIsbn(rawIsbn: string): Observable<MetadataSearchResult> {
     const cleanIsbn = this.cleanIsbn(rawIsbn);
@@ -97,143 +63,51 @@ export class BookMetadataService {
       });
     }
 
-    const googleUrl = `https://www.googleapis.com/books/v1/volumes?q=isbn:${cleanIsbn}`;
-
-    return this.http.get<GoogleBooksResponse>(googleUrl).pipe(
-      switchMap((res) => {
+    return defer(() => from(this.api.invoke(lookupBookByIsbn, { isbn: cleanIsbn }))).pipe(
+      map((response) => {
         const latencyMs = Math.round(performance.now() - startTime);
 
-        if (res.items && res.items.length > 0) {
-          const info = res.items[0].volumeInfo;
-          const mapped = this.mapGoogleBooksData(info, cleanIsbn);
-          return of({
-            data: mapped,
-            source: 'Google Books API',
-            latencyMs,
-          });
-        }
-
-        // Fallback a OpenLibrary
-        return this.fetchFromOpenLibrary(cleanIsbn, startTime);
-      }),
-      catchError(() => {
-        // Fallback a OpenLibrary si Google da error
-        return this.fetchFromOpenLibrary(cleanIsbn, startTime);
-      }),
-    );
-  }
-
-  private fetchFromOpenLibrary(
-    cleanIsbn: string,
-    startTime: number,
-  ): Observable<MetadataSearchResult> {
-    const key = `ISBN:${cleanIsbn}`;
-    const openLibraryUrl = `https://openlibrary.org/api/books?bibkeys=${key}&jscmd=data&format=json`;
-
-    return this.http.get<OpenLibraryResponse>(openLibraryUrl).pipe(
-      map((res) => {
-        const latencyMs = Math.round(performance.now() - startTime);
-        const bookData = res[key];
-
-        if (!bookData || !bookData.title) {
+        if (!response.found || !response.metadata) {
           return {
             data: null,
-            source: 'OpenLibrary API',
+            source: this.mapSource(response.source),
             latencyMs,
-            error: 'No se encontraron registros bibliográficos en APIs públicas para este ISBN.',
+            error: 'No se encontraron registros bibliográficos para este ISBN.',
           };
         }
 
-        const mapped: LibroMetadatosDTO = {
-          isbn: cleanIsbn.length === 13 ? cleanIsbn : undefined,
-          isbn10: cleanIsbn.length === 10 ? cleanIsbn : undefined,
-          titulo: bookData.title || '',
-          subtitulo: bookData.subtitle || '',
-          autores: (bookData.authors || []).map((a, idx) => ({
-            nombreCompleto: a.name,
-            esPrincipal: idx === 0,
-            rol: 'Autor',
-          })),
-          editorial: bookData.publishers?.[0]?.name || '',
-          anioPublicacion: this.parseYear(bookData.publish_date),
-          edicion: '1ra Edición',
-          idioma: 'Español',
-          numeroPaginas: bookData.number_of_pages,
-          descripcion: '',
-          portadaUrl:
-            bookData.cover?.large || bookData.cover?.medium || bookData.cover?.small || '',
-          categoriaId: 7, // Default Tecnologia / Software
-          formato: 'FISICO',
-          extraidoDeApi: true,
-        };
-
         return {
-          data: mapped,
-          source: 'OpenLibrary API',
+          data: this.mapApiMetadata(response.metadata),
+          source: this.mapSource(response.source),
           latencyMs,
         };
       }),
-      catchError(() => {
+      catchError((error: unknown) => {
         const latencyMs = Math.round(performance.now() - startTime);
         return of({
           data: null,
-          source: 'GoogleBooks & OpenLibrary',
+          source: 'Servicio de metadatos',
           latencyMs,
-          error: 'Error de red o sin respuesta de los servidores de metadatos.',
+          error: this.describeError(error),
         });
       }),
     );
   }
 
-  private mapGoogleBooksData(
-    info: NonNullable<GoogleBooksResponse['items']>[0]['volumeInfo'],
-    cleanIsbn: string,
-  ): LibroMetadatosDTO {
-    const isbn10 = info.industryIdentifiers?.find((i) => i.type === 'ISBN_10')?.identifier;
-    const isbn13 =
-      info.industryIdentifiers?.find((i) => i.type === 'ISBN_13')?.identifier ||
-      (cleanIsbn.length === 13 ? cleanIsbn : undefined);
+  private mapApiMetadata(metadata: BookMetadataDto): LibroMetadatosDTO {
+    const isbn = this.cleanIsbn(metadata.isbn);
+    const autores = metadata.autor
+      .split(',')
+      .map((name) => name.trim())
+      .filter((name) => name.length > 0)
+      .map((nombreCompleto, index) => ({
+        nombreCompleto,
+        esPrincipal: index === 0,
+        rol: 'Autor',
+      }));
 
-    let portada =
-      info.imageLinks?.large ||
-      info.imageLinks?.medium ||
-      info.imageLinks?.thumbnail ||
-      info.imageLinks?.smallThumbnail ||
-      '';
-
-    if (portada.startsWith('http:')) {
-      portada = portada.replace('http:', 'https:');
-    }
-
-    const year = this.parseYear(info.publishedDate);
-
-    // Deducir categoría por palabras clave si vienen de la API
-    let guessedCategory = 7; // Software / Ingeniería por defecto
-    if (info.categories && info.categories.length > 0) {
-      const catLower = info.categories.join(' ').toLowerCase();
-      if (
-        catLower.includes('computer') ||
-        catLower.includes('technology') ||
-        catLower.includes('programming')
-      ) {
-        guessedCategory = 7;
-      } else if (catLower.includes('science') || catLower.includes('math')) {
-        guessedCategory = 6;
-      } else if (catLower.includes('history')) {
-        guessedCategory = 10;
-      } else if (catLower.includes('fiction') || catLower.includes('literature')) {
-        guessedCategory = 9;
-      }
-    }
-
-    const authors = (info.authors || []).map((name, idx) => ({
-      nombreCompleto: name,
-      esPrincipal: idx === 0,
-      rol: 'Autor',
-    }));
-
-    if (authors.length === 0) {
-      authors.push({
+    if (autores.length === 0) {
+      autores.push({
         nombreCompleto: 'Autor Desconocido / Varios',
         esPrincipal: true,
         rol: 'Autor',
@@ -241,33 +115,86 @@ export class BookMetadataService {
     }
 
     return {
-      isbn: isbn13 || (cleanIsbn.length === 13 ? cleanIsbn : undefined),
-      isbn10: isbn10 || (cleanIsbn.length === 10 ? cleanIsbn : undefined),
-      titulo: info.title || '',
-      subtitulo: info.subtitle || '',
-      autores: authors,
-      editorial: info.publisher || '',
-      anioPublicacion: year,
+      isbn: isbn.length === 13 ? isbn : undefined,
+      isbn10: isbn.length === 10 ? isbn : undefined,
+      titulo: metadata.titulo,
+      subtitulo: metadata.subtitulo || '',
+      autores,
+      editorial: metadata.editorial || '',
+      anioPublicacion: metadata.anioPublicacion ?? undefined,
       edicion: '1ra Edición',
-      idioma: info.language === 'en' ? 'Inglés' : 'Español',
-      numeroPaginas: info.pageCount || undefined,
-      descripcion: info.description || '',
-      portadaUrl: portada,
-      categoriaId: guessedCategory,
+      idioma: this.normalizeLanguage(metadata.idioma),
+      numeroPaginas: metadata.numeroPaginas ?? undefined,
+      descripcion: metadata.descripcion || '',
+      portadaUrl: metadata.portadaUrl || '',
+      categoriaId: this.guessCategoryId(metadata.categoria),
       formato: 'FISICO',
       extraidoDeApi: true,
     };
   }
 
-  private parseYear(dateStr?: string): number | undefined {
-    if (!dateStr) return undefined;
-    const match = dateStr.match(/\d{4}/);
-    if (match) {
-      const yr = parseInt(match[0], 10);
-      if (yr > 1000 && yr <= new Date().getFullYear() + 1) {
-        return yr;
+  private mapSource(source: string): string {
+    switch (source) {
+      case 'LOCAL_DB':
+        return 'Catálogo local';
+      case 'GOOGLE_BOOKS':
+        return 'Google Books (servidor)';
+      case 'OPEN_LIBRARY':
+        return 'OpenLibrary (servidor)';
+      default:
+        return 'Sin resultados';
+    }
+  }
+
+  private normalizeLanguage(language: string | null): string {
+    if (!language) return 'Español';
+
+    const normalized = language.trim().toLowerCase();
+    if (normalized === 'en' || normalized === 'eng' || normalized === 'inglés') {
+      return 'Inglés';
+    }
+    return language.trim();
+  }
+
+  private guessCategoryId(category: string | null): number {
+    if (!category) return 7;
+
+    const catLower = category.toLowerCase();
+    if (
+      catLower.includes('computer') ||
+      catLower.includes('technology') ||
+      catLower.includes('programming') ||
+      catLower.includes('software')
+    ) {
+      return 7;
+    }
+    if (catLower.includes('science') || catLower.includes('math')) {
+      return 6;
+    }
+    if (catLower.includes('history')) {
+      return 10;
+    }
+    if (catLower.includes('fiction') || catLower.includes('literature')) {
+      return 9;
+    }
+    return 7;
+  }
+
+  private describeError(error: unknown): string {
+    if (typeof error === 'object' && error !== null && 'status' in error) {
+      const status = (error as { status?: number }).status;
+
+      if (status === 0) {
+        return 'No se pudo conectar con el servidor. Verifica que el backend esté en ejecución.';
+      }
+      if (status === 401) {
+        return 'La sesión expiró o no es válida. Inicia sesión nuevamente.';
+      }
+      if (typeof status === 'number') {
+        return `El servicio de metadatos respondió con estado ${status}.`;
       }
     }
-    return undefined;
+
+    return 'Error al consultar el servicio de metadatos del backend.';
   }
 }
