@@ -41,6 +41,15 @@ export const routes: Routes = [
     data: { initialSection: 'ALTA_MATERIAL' },
   },
   {
+    path: 'bibliotecario/usuarios',
+    canActivate: [authGuard, roleGuard('BIBLIOTECARIO')],
+    loadComponent: () =>
+      import('./features/bibliotecario/bibliotecario-dashboard.component').then(
+        (m) => m.BibliotecarioDashboardComponent,
+      ),
+    data: { initialSection: 'ALUMNOS' },
+  },
+  {
     path: 'admin/catalogacion/nueva',
     canActivate: [authGuard, roleGuard('ADMIN')],
     loadComponent: () =>
