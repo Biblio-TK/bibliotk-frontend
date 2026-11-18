@@ -2,6 +2,8 @@ import { Injectable } from '@angular/core';
 import { jsPDF } from 'jspdf';
 import { toDataURL } from 'qrcode';
 import type { CredencialQrDto } from '../../../core/api/models/credencial-qr-dto';
+import type { CredencialQrLectorDto } from '../../../core/api/models/credencial-qr-lector-dto';
+import type { UsuarioCredencialLectorDto } from '../../../core/api/models/usuario-credencial-lector-dto';
 import type { UsuarioPublicoDto } from '../../../core/api/models/usuario-publico-dto';
 
 const CARD_WIDTH_MM = 85.6;
@@ -72,6 +74,59 @@ export class CarnetPdfService {
       width,
       color: { dark: COLOR_INK, light: '#ffffff' },
     });
+  }
+
+  /**
+   * Adaptador para el expediente del portal del lector. Reutiliza exactamente el
+   * mismo dibujado del carnet oficial sin duplicar lógica de PDF.
+   */
+  async generarCarnetLector(
+    usuario: UsuarioCredencialLectorDto,
+    credencial: CredencialQrLectorDto,
+  ): Promise<void> {
+    await this.generarCarnet(
+      {
+        apellidos: usuario.apellidos,
+        aprobadoPorId: null,
+        carreraOArea: usuario.facultadOArea ?? usuario.carreraOArea ?? null,
+        createdAt: credencial.fechaEmision,
+        diasPrestamo: usuario.diasPrestamo,
+        email: usuario.email,
+        estado: this.toEstadoUsuario(usuario.estado),
+        fechaAprobacion: credencial.fechaEmision,
+        fotografiaUrl: usuario.fotografiaUrl,
+        id: usuario.id,
+        limiteLibros: usuario.limiteLibros,
+        matriculaOIdentificador: usuario.matriculaOIdentificador,
+        motivoRechazoOSuspension: null,
+        nombre: usuario.nombre,
+        rol: 'LECTOR',
+        telefono: null,
+        ultimoAcceso: null,
+        updatedAt: credencial.fechaEmision,
+      },
+      {
+        estaActiva: credencial.estaActiva,
+        fechaEmision: credencial.fechaEmision,
+        fechaExpiracion: credencial.fechaExpiracion,
+        id: credencial.id,
+        qrTokenHash: credencial.qrTokenHash,
+        updatedAt: credencial.fechaEmision,
+        usuarioId: usuario.id,
+      },
+    );
+  }
+
+  private toEstadoUsuario(estado: string): UsuarioPublicoDto['estado'] {
+    const estados: UsuarioPublicoDto['estado'][] = [
+      'PENDIENTE',
+      'ACTIVO',
+      'RECHAZADO',
+      'SUSPENDIDO',
+      'INACTIVO',
+    ];
+
+    return estados.find((valor) => valor === estado) ?? 'ACTIVO';
   }
 
   private dibujarGuiaDeCorte(pdf: jsPDF, origenX: number, origenY: number): void {

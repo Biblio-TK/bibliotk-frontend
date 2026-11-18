@@ -15,6 +15,8 @@ export type { CreateBookInventoryBatch$Params as CreateBookInventoryBatch$Params
 export { createBookInventoryBatch as createBookInventoryBatch } from './fn/libros/create-book-inventory-batch';
 export type { UpdateBookCopyStatus$Params as UpdateBookCopyStatus$Params } from './fn/libros/update-book-copy-status';
 export { updateBookCopyStatus as updateBookCopyStatus } from './fn/libros/update-book-copy-status';
+export type { ObtenerMisPrestamos$Params as ObtenerMisPrestamos$Params } from './fn/circulacion/obtener-mis-prestamos';
+export { obtenerMisPrestamos as obtenerMisPrestamos } from './fn/circulacion/obtener-mis-prestamos';
 export type { CrearSolicitudUsuario$Params as CrearSolicitudUsuario$Params } from './fn/usuarios/crear-solicitud-usuario';
 export { crearSolicitudUsuario as crearSolicitudUsuario } from './fn/usuarios/crear-solicitud-usuario';
 export type { ObtenerKpisUsuarios$Params as ObtenerKpisUsuarios$Params } from './fn/usuarios/obtener-kpis-usuarios';
@@ -31,6 +33,8 @@ export type { ActualizarAlumno$Params as ActualizarAlumno$Params } from './fn/us
 export { actualizarAlumno as actualizarAlumno } from './fn/usuarios/actualizar-alumno';
 export type { RegenerarCredencialQr$Params as RegenerarCredencialQr$Params } from './fn/usuarios/regenerar-credencial-qr';
 export { regenerarCredencialQr as regenerarCredencialQr } from './fn/usuarios/regenerar-credencial-qr';
+export type { ObtenerMiCredencial$Params as ObtenerMiCredencial$Params } from './fn/usuarios/obtener-mi-credencial';
+export { obtenerMiCredencial as obtenerMiCredencial } from './fn/usuarios/obtener-mi-credencial';
 export type { ObtenerCredencialDigital$Params as ObtenerCredencialDigital$Params } from './fn/usuarios/obtener-credencial-digital';
 export { obtenerCredencialDigital as obtenerCredencialDigital } from './fn/usuarios/obtener-credencial-digital';
 export type { ValidarTokenQrMostrador$Params as ValidarTokenQrMostrador$Params } from './fn/usuarios/validar-token-qr-mostrador';

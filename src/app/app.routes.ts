@@ -58,6 +58,22 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'lector/credencial',
+    canActivate: [authGuard, roleGuard('LECTOR')],
+    loadComponent: () =>
+      import('./features/lector/pages/credencial-page/credencial-page.component').then(
+        (m) => m.CredencialPageComponent,
+      ),
+  },
+  {
+    path: 'lector/prestamos',
+    canActivate: [authGuard, roleGuard('LECTOR')],
+    loadComponent: () =>
+      import('./features/lector/lector-dashboard.component').then(
+        (m) => m.LectorDashboardComponent,
+      ),
+  },
+  {
     path: 'lector',
     canActivate: [authGuard, roleGuard('LECTOR')],
     loadComponent: () =>

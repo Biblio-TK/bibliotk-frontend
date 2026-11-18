@@ -320,3 +320,35 @@ button:focus-visible {
 [data-font='display'] {
   font-family: var(--font-display);
 }
+
+/* ========================================================================= */
+/* IMPRESIÓN: solo la credencial digital                                     */
+/* ========================================================================= */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  #credencial-card-print,
+  #credencial-card-print * {
+    visibility: visible !important;
+  }
+
+  #credencial-page-root,
+  #credencial-main {
+    position: static !important;
+  }
+
+  #credencial-card-print {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    box-shadow: none !important;
+  }
+
+  @page {
+    size: landscape;
+    margin: 12mm;
+  }
+}

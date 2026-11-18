@@ -1,6 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -28,11 +35,12 @@ interface UserActiveLoan {
   styleUrl: './catalogo.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CatalogoComponent {
+export class CatalogoComponent implements OnInit {
   protected readonly catalogService = inject(BookCatalogService);
   protected readonly authService = inject(AuthService);
   private readonly messageService = inject(MessageService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   // Usuario actual
   protected readonly user = this.authService.currentUser;
@@ -87,6 +95,14 @@ export class CatalogoComponent {
       { name: 'Divulgación Científica', count: 0 },
     ];
   });
+
+  ngOnInit(): void {
+    const termino = this.route.snapshot.queryParamMap.get('q')?.trim();
+    if (termino) {
+      this.searchInput.set(termino);
+      this.catalogService.setSearch(termino);
+    }
+  }
 
   protected onSearch(): void {
     this.catalogService.setSearch(this.searchInput());
@@ -159,54 +175,6 @@ export class CatalogoComponent {
       return;
     }
     this.showLoansDialog.set(true);
-  }
-
-  protected requestLoan(book: BookExtendedItem, event?: Event): void {
-    if (event) event.stopPropagation();
-
-    if (!this.isAuthenticated()) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Inicia Sesión para Solicitar',
-        detail: 'Debes iniciar sesión con tu cuenta de alumno para solicitar préstamos.',
-      });
-      void this.router.navigate(['/login']);
-      return;
-    }
-
-    if (book.availableCopies > 0) {
-      this.messageService.add({
-        severity: 'success',
-        summary: 'Préstamo Solicitado con Éxito',
-        detail: `Se ha reservado tu ejemplar de "${book.titulo}". Pasa al mostrador con tu credencial en el estante ${book.ubicacionEstante ?? 'A-01'}.`,
-        life: 5000,
-      });
-
-      // Agregar a préstamos del alumno de forma optimista
-      this.studentLoans.update((loans) => [
-        {
-          id: `l-${Date.now()}`,
-          titulo: book.titulo,
-          autor: book.autor,
-          isbn: book.isbn ?? 'N/A',
-          fechaPrestamo: 'Hoy',
-          fechaDevolucion: 'En 7 días',
-          diasRestantes: 7,
-          renovacionesDisponibles: 1,
-        },
-        ...loans,
-      ]);
-
-      if (this.showBookDialog()) {
-        this.showBookDialog.set(false);
-      }
-    } else {
-      this.messageService.add({
-        severity: 'info',
-        summary: 'Ejemplar Apartado en Cola',
-        detail: `"${book.titulo}" no tiene copias en sala actualmente. Has sido agregado a la lista prioritaria de espera.`,
-      });
-    }
   }
 
   protected renewStudentLoan(loanId: string): void {
