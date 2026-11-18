@@ -1,75 +1,99 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
 import { Ripple } from 'primeng/ripple';
+import type { PrestamoResumenLectorDto } from '../../core/api/models/prestamo-resumen-lector-dto';
 import { AuthService } from '../../core/auth/auth.service';
+import { CarnetPdfService } from '../usuarios/services/carnet-pdf.service';
+import { MiCredencialService } from './services/mi-credencial.service';
 
-interface ActiveLoan {
-  id: string;
-  titulo: string;
-  autor: string;
-  isbn: string;
-  fechaPrestamo: string;
-  fechaDevolucion: string;
-  diasRestantes: number;
-  renovacionesDisponibles: number;
-}
+const MESES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
 
 @Component({
   selector: 'app-lector-dashboard',
   standalone: true,
-  imports: [RouterLink, ButtonModule, Ripple],
+  imports: [RouterLink, Ripple],
   templateUrl: './lector-dashboard.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LectorDashboardComponent {
+export class LectorDashboardComponent implements OnInit {
   private readonly authService = inject(AuthService);
+  private readonly credencial = inject(MiCredencialService);
+  private readonly carnetPdf = inject(CarnetPdfService);
 
   protected readonly user = this.authService.currentUser;
+  protected readonly expediente = this.credencial.credencial;
+  protected readonly prestamos = this.credencial.prestamos;
+  protected readonly loading = this.credencial.loading;
+  protected readonly error = this.credencial.error;
+  protected readonly qrDataUrl = signal<string | null>(null);
   protected readonly currentYear = new Date().getFullYear();
 
-  protected readonly renewalMessage = signal<string | null>(null);
+  protected readonly circulacion = computed(() => this.expediente()?.estadoCirculacion ?? null);
+  protected readonly credencialQr = computed(() => this.expediente()?.credencialQr ?? null);
+  protected readonly prestamosActivos = computed(
+    () => this.circulacion()?.prestamosActivos ?? this.prestamos().length,
+  );
+  protected readonly cupoMaximo = computed(
+    () => this.circulacion()?.cupoMaximo ?? this.user()?.limiteLibros ?? 0,
+  );
+  protected readonly diasPrestamo = computed(
+    () => this.expediente()?.usuario.diasPrestamo ?? this.user()?.diasPrestamo ?? 0,
+  );
+  protected readonly tieneMultas = computed(
+    () => this.circulacion()?.tieneMultasPendientes ?? false,
+  );
+  protected readonly montoMultas = computed(() =>
+    new Intl.NumberFormat('es-MX', {
+      style: 'currency',
+      currency: 'MXN',
+    }).format(this.circulacion()?.montoMultasTotal ?? 0),
+  );
 
-  protected readonly activeLoans = signal<ActiveLoan[]>([
-    {
-      id: 'loan-1',
-      titulo: 'Clean Code: A Handbook of Agile Software Craftsmanship',
-      autor: 'Robert C. Martin',
-      isbn: '978-0132350884',
-      fechaPrestamo: '24 Octubre 2026',
-      fechaDevolucion: '07 Noviembre 2026',
-      diasRestantes: 4,
-      renovacionesDisponibles: 1,
-    },
-    {
-      id: 'loan-2',
-      titulo: 'Designing Data-Intensive Applications',
-      autor: 'Martin Kleppmann',
-      isbn: '978-1449373320',
-      fechaPrestamo: '28 Octubre 2026',
-      fechaDevolucion: '11 Noviembre 2026',
-      diasRestantes: 8,
-      renovacionesDisponibles: 2,
-    },
-  ]);
+  ngOnInit(): void {
+    void this.cargar();
+  }
 
-  protected renewLoan(loanId: string): void {
-    this.activeLoans.update((loans) =>
-      loans.map((loan) => {
-        if (loan.id === loanId && loan.renovacionesDisponibles > 0) {
-          return {
-            ...loan,
-            diasRestantes: loan.diasRestantes + 14,
-            fechaDevolucion: '21 Noviembre 2026',
-            renovacionesDisponibles: loan.renovacionesDisponibles - 1,
-          };
-        }
-        return loan;
-      }),
-    );
+  protected async cargar(): Promise<void> {
+    await this.credencial.cargar();
 
-    this.renewalMessage.set('¡Préstamo renovado exitosamente por 14 días adicionales!');
-    setTimeout(() => this.renewalMessage.set(null), 4500);
+    const token = this.credencialQr()?.qrTokenHash;
+    if (!token) {
+      this.qrDataUrl.set(null);
+      return;
+    }
+
+    try {
+      this.qrDataUrl.set(await this.carnetPdf.generarQrDataUrl(token, 240));
+    } catch {
+      this.qrDataUrl.set(null);
+    }
+  }
+
+  protected formatearFecha(fechaIso: string): string {
+    const fecha = new Date(fechaIso);
+    if (Number.isNaN(fecha.getTime())) {
+      return 'Fecha no disponible';
+    }
+
+    return `${String(fecha.getDate()).padStart(2, '0')} ${MESES[fecha.getMonth()]} ${fecha.getFullYear()}`;
+  }
+
+  protected diasRestantesTexto(prestamo: PrestamoResumenLectorDto): string {
+    if (prestamo.diasRestantes < 0) {
+      return `Vencido hace ${Math.abs(prestamo.diasRestantes)} día(s)`;
+    }
+    if (prestamo.diasRestantes === 0) {
+      return 'Vence hoy';
+    }
+
+    return `${prestamo.diasRestantes} día(s) restante(s)`;
   }
 
   protected onLogout(): void {

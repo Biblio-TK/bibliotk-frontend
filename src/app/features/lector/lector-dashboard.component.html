@@ -109,10 +109,10 @@
           <p class="font-sans text-xs sm:text-sm text-slate-600 mt-2 max-w-lg leading-relaxed">
             Tienes
             <strong class="text-slate-900"
-              >{{ activeLoans().length }} libros en préstamo activo</strong
+              >{{ prestamosActivos() }} libros en préstamo activo</strong
             >
-            de tu cupo de {{ user()?.limiteLibros }} ejemplares. Recuerda renovar con anticipación
-            para evitar multas.
+            de tu cupo de {{ cupoMaximo() }} ejemplares. Recuerda renovar con anticipación para
+            evitar multas.
           </p>
         </div>
 
@@ -120,18 +120,22 @@
           <div class="p-3 bg-white/70 rounded-2xl border border-slate-200/60">
             <span class="block font-mono text-[10px] text-slate-400 uppercase">Cupo Libros</span>
             <span class="text-2xl font-bold text-slate-900 font-mono"
-              >{{ activeLoans().length }} / {{ user()?.limiteLibros }}</span
+              >{{ prestamosActivos() }} / {{ cupoMaximo() }}</span
             >
           </div>
           <div class="p-3 bg-white/70 rounded-2xl border border-slate-200/60">
             <span class="block font-mono text-[10px] text-slate-400 uppercase">Días Préstamo</span>
-            <span class="text-2xl font-bold text-slate-900 font-mono"
-              >{{ user()?.diasPrestamo }} d</span
-            >
+            <span class="text-2xl font-bold text-slate-900 font-mono">{{ diasPrestamo() }} d</span>
           </div>
           <div class="p-3 bg-white/70 rounded-2xl border border-slate-200/60">
             <span class="block font-mono text-[10px] text-slate-400 uppercase">Multas</span>
-            <span class="text-2xl font-bold text-emerald-600 font-mono">$0.00</span>
+            <span
+              class="text-2xl font-bold font-mono"
+              [class.text-rose-600]="tieneMultas()"
+              [class.text-emerald-600]="!tieneMultas()"
+            >
+              {{ montoMultas() }}
+            </span>
           </div>
         </div>
       </div>
@@ -156,11 +160,19 @@
                 >CREDENCIAL DIGITAL</span
               >
             </div>
-            <span
-              class="font-mono text-[10px] text-emerald-300 font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30"
-            >
-              ● ACTIVA
-            </span>
+            @if (credencialQr()?.estaActiva) {
+              <span
+                class="font-mono text-[10px] text-emerald-300 font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30"
+              >
+                ● ACTIVA
+              </span>
+            } @else {
+              <span
+                class="font-mono text-[10px] text-amber-300 font-bold px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/30"
+              >
+                ● INACTIVA
+              </span>
+            }
           </div>
 
           <div class="flex items-start justify-between gap-4">
@@ -174,82 +186,33 @@
               <p class="text-xs text-slate-300 mt-0.5">{{ user()?.carreraOArea }}</p>
             </div>
 
-            <!-- Código QR Estilizado para Préstamos -->
+            <!-- QR real de la credencial del lector -->
             <div
               class="w-20 h-20 bg-white rounded-2xl p-1.5 shadow-md flex items-center justify-center shrink-0"
             >
-              <svg viewBox="0 0 100 100" class="w-full h-full text-slate-900" fill="currentColor">
-                <!-- QR Vectorial de Muestra -->
-                <rect
-                  x="5"
-                  y="5"
-                  width="30"
-                  height="30"
-                  rx="4"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="6"
+              @if (qrDataUrl(); as qr) {
+                <img
+                  [src]="qr"
+                  alt="QR de tu credencial digital"
+                  class="w-full h-full object-contain"
                 />
-                <rect x="13" y="13" width="14" height="14" rx="2" fill="currentColor" />
-                <rect
-                  x="65"
-                  y="5"
-                  width="30"
-                  height="30"
-                  rx="4"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="6"
-                />
-                <rect x="73" y="13" width="14" height="14" rx="2" fill="currentColor" />
-                <rect
-                  x="5"
-                  y="65"
-                  width="30"
-                  height="30"
-                  rx="4"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="6"
-                />
-                <rect x="13" y="73" width="14" height="14" rx="2" fill="currentColor" />
-                <rect x="45" y="15" width="10" height="10" rx="2" fill="currentColor" />
-                <rect x="45" y="45" width="10" height="10" rx="2" fill="currentColor" />
-                <rect x="65" y="45" width="10" height="10" rx="2" fill="currentColor" />
-                <rect x="65" y="75" width="10" height="10" rx="2" fill="currentColor" />
-                <rect x="45" y="75" width="10" height="10" rx="2" fill="currentColor" />
-                <rect x="85" y="65" width="10" height="20" rx="2" fill="currentColor" />
-              </svg>
+              } @else {
+                <i class="pi pi-spin pi-spinner text-xl text-indigo-400"></i>
+              }
             </div>
           </div>
         </div>
 
         <div
-          class="mt-4 pt-3 border-t border-white/15 flex items-center justify-between font-mono text-[10px] text-indigo-200"
+          class="mt-4 pt-3 border-t border-white/15 flex items-center justify-between gap-3 font-mono text-[10px] text-indigo-200"
         >
-          <span>TOKEN: QR-BIBLIOTK-{{ user()?.matriculaOIdentificador }}</span>
-          <span>UTT · 2026</span>
+          <span>Matrícula: {{ user()?.matriculaOIdentificador }}</span>
+          <a routerLink="/lector/credencial" class="hover:text-white underline">
+            Ver credencial →
+          </a>
         </div>
       </div>
     </div>
-
-    <!-- Mensaje de Renovación -->
-    @if (renewalMessage()) {
-      <div
-        class="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2 shadow-2xs"
-      >
-        <svg
-          class="w-4 h-4 text-emerald-600 shrink-0"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5"
-        >
-          <polyline points="20 6 9 17 4 12" />
-        </svg>
-        <span>{{ renewalMessage() }}</span>
-      </div>
-    }
 
     <!-- Sección de Préstamos Activos -->
     <div class="bg-white/90 rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs mb-8">
@@ -263,60 +226,120 @@
         <span
           class="font-mono text-xs px-3 py-1 rounded-full bg-blue-50 text-[#1e3a8a] border border-blue-200 font-semibold"
         >
-          {{ activeLoans().length }} Activos
+          {{ prestamosActivos() }} Activos
         </span>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        @for (loan of activeLoans(); track loan.id) {
-          <div
-            class="p-5 rounded-2xl bg-[#f8f9fa] border border-slate-200/70 flex flex-col justify-between hover:border-indigo-200 transition-all"
+      @if (loading()) {
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 animate-pulse">
+          <div class="h-40 rounded-2xl bg-slate-100"></div>
+          <div class="h-40 rounded-2xl bg-slate-100"></div>
+        </div>
+      } @else if (error()) {
+        <div class="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center">
+          <i class="pi pi-exclamation-triangle text-rose-600 text-xl"></i>
+          <p class="mt-2 text-sm font-semibold text-rose-800">No pudimos cargar tus préstamos</p>
+          <p class="mt-1 text-xs text-rose-700">{{ error() }}</p>
+          <button
+            type="button"
+            (click)="cargar()"
+            class="mt-4 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold cursor-pointer"
           >
-            <div>
-              <div class="flex items-start justify-between gap-3 mb-2">
-                <span
-                  class="font-mono text-[10px] font-bold text-[#4f46e5] px-2 py-0.5 rounded bg-indigo-50 border border-indigo-100 uppercase"
-                >
-                  ISBN: {{ loan.isbn }}
-                </span>
-                <span
-                  class="text-xs font-mono font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200"
-                >
-                  {{ loan.diasRestantes }} días restantes
-                </span>
+            Reintentar
+          </button>
+        </div>
+      } @else {
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          @for (prestamo of prestamos(); track prestamo.id) {
+            <div
+              class="p-5 rounded-2xl bg-[#f8f9fa] border border-slate-200/70 flex flex-col justify-between hover:border-indigo-200 transition-all"
+            >
+              <div>
+                <div class="flex items-start justify-between gap-3 mb-2">
+                  <span
+                    class="font-mono text-[10px] font-bold text-[#4f46e5] px-2 py-0.5 rounded bg-indigo-50 border border-indigo-100 uppercase"
+                  >
+                    Préstamo activo
+                  </span>
+                  @switch (prestamo.urgencia) {
+                    @case ('VENCIDO') {
+                      <span
+                        class="text-xs font-mono font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200"
+                      >
+                        Vencido
+                      </span>
+                    }
+                    @case ('POR_VENCER') {
+                      <span
+                        class="text-xs font-mono font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200"
+                      >
+                        Por vencer
+                      </span>
+                    }
+                    @default {
+                      <span
+                        class="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200"
+                      >
+                        En término
+                      </span>
+                    }
+                  }
+                </div>
+                <h3 class="font-bold text-slate-900 text-base leading-tight">
+                  {{ prestamo.titulo }}
+                </h3>
+                <p class="text-xs text-slate-500 mt-1">Autor: {{ prestamo.autor }}</p>
+                <p class="text-[11px] text-slate-400 font-mono mt-1">
+                  Prestado: {{ formatearFecha(prestamo.fechaPrestamo) }}
+                </p>
               </div>
-              <h3 class="font-bold text-slate-900 text-base leading-tight">{{ loan.titulo }}</h3>
-              <p class="text-xs text-slate-500 mt-1">Autor: {{ loan.autor }}</p>
-            </div>
 
-            <div class="mt-6 pt-4 border-t border-slate-200/60 flex items-center justify-between">
-              <div class="text-xs text-slate-500 font-mono">
-                <span
-                  >Vence: <strong class="text-slate-700">{{ loan.fechaDevolucion }}</strong></span
-                >
-              </div>
-              <button
-                pRipple
-                type="button"
-                [disabled]="loan.renovacionesDisponibles === 0"
-                (click)="renewLoan(loan.id)"
-                class="px-3.5 py-1.5 rounded-full bg-white hover:bg-indigo-50 text-[#4f46e5] border border-indigo-200 font-sans text-xs font-semibold tracking-tight transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs cursor-pointer flex items-center gap-1.5"
+              <div
+                class="mt-6 pt-4 border-t border-slate-200/60 flex items-center justify-between gap-3"
               >
-                <svg
-                  class="w-3.5 h-3.5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
+                <div class="text-xs text-slate-500 font-mono">
+                  <span
+                    >Vence:
+                    <strong class="text-slate-700">{{
+                      formatearFecha(prestamo.fechaLimite)
+                    }}</strong></span
+                  >
+                  <span
+                    class="mt-1 block"
+                    [class.text-rose-600]="prestamo.urgencia === 'VENCIDO'"
+                    [class.text-amber-600]="prestamo.urgencia === 'POR_VENCER'"
+                    [class.text-emerald-600]="prestamo.urgencia === 'EN_TERMINO'"
+                  >
+                    {{ diasRestantesTexto(prestamo) }}
+                  </span>
+                </div>
+                <a
+                  routerLink="/lector/credencial"
+                  class="shrink-0 px-3 py-1.5 rounded-full bg-white text-[#4f46e5] border border-indigo-200 text-xs font-semibold hover:bg-indigo-50"
                 >
-                  <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
-                </svg>
-                <span>Renovar (+14d)</span>
-              </button>
+                  Ver credencial
+                </a>
+              </div>
             </div>
-          </div>
-        }
-      </div>
+          } @empty {
+            <div
+              class="md:col-span-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-8 text-center"
+            >
+              <i class="pi pi-check-circle text-emerald-500 text-2xl"></i>
+              <p class="mt-2 text-sm font-semibold text-slate-700">No tienes préstamos en curso</p>
+              <p class="mt-1 text-xs text-slate-500">
+                Tu cupo está disponible. Cuando tomes un libro aparecerá aquí con su fecha límite.
+              </p>
+              <a
+                routerLink="/catalogo"
+                class="mt-4 inline-flex px-4 py-2 rounded-xl bg-[#1e3a8a] text-white text-xs font-semibold"
+              >
+                Explorar catálogo
+              </a>
+            </div>
+          }
+        </div>
+      }
     </div>
 
     <!-- Servicios del Campus para el Alumno -->
