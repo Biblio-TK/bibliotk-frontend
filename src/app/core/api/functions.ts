@@ -35,3 +35,17 @@ export type { ObtenerCredencialDigital$Params as ObtenerCredencialDigital$Params
 export { obtenerCredencialDigital as obtenerCredencialDigital } from './fn/usuarios/obtener-credencial-digital';
 export type { ValidarTokenQrMostrador$Params as ValidarTokenQrMostrador$Params } from './fn/usuarios/validar-token-qr-mostrador';
 export { validarTokenQrMostrador as validarTokenQrMostrador } from './fn/usuarios/validar-token-qr-mostrador';
+export type { ListarPrestamos$Params as ListarPrestamos$Params } from './fn/prestamos/listar-prestamos';
+export { listarPrestamos as listarPrestamos } from './fn/prestamos/listar-prestamos';
+export type { RegistrarPrestamo$Params as RegistrarPrestamo$Params } from './fn/prestamos/registrar-prestamo';
+export { registrarPrestamo as registrarPrestamo } from './fn/prestamos/registrar-prestamo';
+export type { ObtenerMisPrestamos$Params as ObtenerMisPrestamos$Params } from './fn/prestamos/obtener-mis-prestamos';
+export { obtenerMisPrestamos as obtenerMisPrestamos } from './fn/prestamos/obtener-mis-prestamos';
+export type { ObtenerKpisCirculacion$Params as ObtenerKpisCirculacion$Params } from './fn/prestamos/obtener-kpis-circulacion';
+export { obtenerKpisCirculacion as obtenerKpisCirculacion } from './fn/prestamos/obtener-kpis-circulacion';
+export type { ObtenerPrestamoPorId$Params as ObtenerPrestamoPorId$Params } from './fn/prestamos/obtener-prestamo-por-id';
+export { obtenerPrestamoPorId as obtenerPrestamoPorId } from './fn/prestamos/obtener-prestamo-por-id';
+export type { RegistrarDevolucionPorId$Params as RegistrarDevolucionPorId$Params } from './fn/prestamos/registrar-devolucion-por-id';
+export { registrarDevolucionPorId as registrarDevolucionPorId } from './fn/prestamos/registrar-devolucion-por-id';
+export type { RenovarPrestamo$Params as RenovarPrestamo$Params } from './fn/prestamos/renovar-prestamo';
+export { renovarPrestamo as renovarPrestamo } from './fn/prestamos/renovar-prestamo';

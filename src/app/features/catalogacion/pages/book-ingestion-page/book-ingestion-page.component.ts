@@ -22,6 +22,7 @@ import { WebcamCoverModalComponent } from '../../components/webcam-cover-modal/w
 import { AutorDTO, CategoriaDTO, TipoAdquisicion } from '../../models/libro.model';
 import { BookCatalogService as LocalBookCatalogService } from '../../services/book-catalog.service';
 import { BookMetadataService } from '../../services/book-metadata.service';
+import { MostradorCirculacionService } from '../../../circulacion/services/mostrador-circulacion.service';
 
 @Component({
   selector: 'app-book-ingestion-page',
@@ -44,6 +45,7 @@ export class BookIngestionPageComponent implements OnInit {
   private readonly metadataService = inject(BookMetadataService);
   private readonly catalogService = inject(LocalBookCatalogService);
   private readonly inventoryCatalog = inject(InventoryCatalogService);
+  private readonly mostradorCirculacion = inject(MostradorCirculacionService);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
 
@@ -427,7 +429,17 @@ export class BookIngestionPageComponent implements OnInit {
         return;
       }
 
-      const codigos = response.copies.map((copy) => copy.codigoInventario).join(', ');
+      const codigosLista = response.copies.map((copy) => copy.codigoInventario);
+      const precioRegistrado = Number(val.costoEstimado);
+      if (Number.isFinite(precioRegistrado) && precioRegistrado > 0) {
+        this.mostradorCirculacion.guardarPrecioLibroLocal(precioRegistrado, {
+          libroId: response.book.id,
+          isbn: response.book.isbn,
+          codigosInventario: codigosLista,
+        });
+      }
+
+      const codigos = codigosLista.join(', ');
       this.catalogService.clearDraft();
       this.showToast(
         'success',
