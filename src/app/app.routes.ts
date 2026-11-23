@@ -32,6 +32,15 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'bibliotecario/mostrador',
+    canActivate: [authGuard, roleGuard('BIBLIOTECARIO')],
+    loadComponent: () =>
+      import('./features/bibliotecario/bibliotecario-dashboard.component').then(
+        (m) => m.BibliotecarioDashboardComponent,
+      ),
+    data: { initialSection: 'MOSTRADOR' },
+  },
+  {
     path: 'bibliotecario/catalogacion/nueva',
     canActivate: [authGuard, roleGuard('BIBLIOTECARIO')],
     loadComponent: () =>

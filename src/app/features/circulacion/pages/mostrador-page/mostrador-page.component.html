@@ -1,0 +1,2153 @@
+<section class="space-y-6">
+  <!-- ==================== ENCABEZADO Y SELECTOR DE MODO ==================== -->
+  <div class="space-y-4">
+    <div>
+      <div
+        class="flex flex-wrap items-center gap-2 text-[10px] font-mono font-bold uppercase tracking-widest text-indigo-700"
+      >
+        <span>Módulo de Circulación</span>
+        <span class="text-slate-300">&gt;</span>
+        <span>Atención en Mostrador</span>
+      </div>
+      <h1 class="mt-1 text-2xl font-serif font-bold tracking-tight text-slate-900 sm:text-3xl">
+        Mostrador de Préstamos y Devoluciones
+      </h1>
+      <p class="mt-1 max-w-3xl text-xs text-slate-500">
+        Circulación en sala, registro ágil de préstamos a domicilio, devoluciones y reingreso de
+        ejemplares.
+      </p>
+    </div>
+
+    <!-- Botones de Modo -->
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button
+        type="button"
+        (click)="cambiarModo('PRESTAMO')"
+        [class.bg-indigo-600]="modo() === 'PRESTAMO'"
+        [class.text-white]="modo() === 'PRESTAMO'"
+        [class.shadow-sm]="modo() === 'PRESTAMO'"
+        [class.border-indigo-600]="modo() === 'PRESTAMO'"
+        [class.bg-slate-100]="modo() !== 'PRESTAMO'"
+        [class.text-slate-700]="modo() !== 'PRESTAMO'"
+        [class.border-slate-200]="modo() !== 'PRESTAMO'"
+        class="inline-flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition-all hover:opacity-95"
+      >
+        <i class="pi pi-external-link text-xs"></i>
+        <span>Préstamos</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="cambiarModo('DEVOLUCION')"
+        [class.bg-indigo-600]="modo() === 'DEVOLUCION'"
+        [class.text-white]="modo() === 'DEVOLUCION'"
+        [class.shadow-sm]="modo() === 'DEVOLUCION'"
+        [class.border-indigo-600]="modo() === 'DEVOLUCION'"
+        [class.bg-slate-100]="modo() !== 'DEVOLUCION'"
+        [class.text-slate-700]="modo() !== 'DEVOLUCION'"
+        [class.border-slate-200]="modo() !== 'DEVOLUCION'"
+        class="inline-flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition-all hover:opacity-95"
+      >
+        <i class="pi pi-replay text-xs"></i>
+        <span>Devoluciones</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="cambiarModo('TALLER')"
+        [class.bg-indigo-600]="modo() === 'TALLER'"
+        [class.text-white]="modo() === 'TALLER'"
+        [class.shadow-sm]="modo() === 'TALLER'"
+        [class.bg-slate-100]="modo() !== 'TALLER'"
+        [class.text-slate-700]="modo() !== 'TALLER'"
+        [class.border-indigo-600]="modo() === 'TALLER'"
+        [class.border-slate-200]="modo() !== 'TALLER'"
+        class="inline-flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition-all hover:opacity-95"
+      >
+        <i class="pi pi-wrench text-xs"></i>
+        <span>Taller y Reingreso</span>
+        @if (mostrador.ejemplaresEnTaller().length > 0) {
+          <span
+            class="rounded-full px-2 py-0.5 font-mono text-[10px] font-bold"
+            [class.bg-white/20]="modo() === 'TALLER'"
+            [class.text-white]="modo() === 'TALLER'"
+            [class.bg-slate-200]="modo() !== 'TALLER'"
+            [class.text-slate-700]="modo() !== 'TALLER'"
+          >
+            {{ mostrador.ejemplaresEnTaller().length }}
+          </span>
+        }
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 3 TARJETAS KPI DE MOSTRADOR ==================== -->
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+    <!-- Card 1: Préstamos Turno Hoy -->
+    <article
+      class="flex items-start justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs"
+    >
+      <div class="space-y-1.5">
+        <span class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          Préstamos Turno Hoy
+        </span>
+        <div class="flex items-baseline gap-2.5">
+          <span class="font-mono text-3xl font-extrabold tracking-tight text-slate-900">
+            {{ mostrador.kpis().prestadosHoy }}
+          </span>
+          <span
+            class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-700"
+          >
+            <i class="pi pi-arrow-up-right text-[9px]"></i>
+            {{ mostrador.kpis().prestamosActivos }} activos
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-500">85% Préstamos regulares sala/domicilio</p>
+      </div>
+      <div
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"
+      >
+        <i class="pi pi-book text-sm"></i>
+      </div>
+    </article>
+
+    <!-- Card 2: Devoluciones Procesadas -->
+    <article
+      class="flex items-start justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs"
+    >
+      <div class="space-y-1.5">
+        <span class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          Devoluciones Procesadas
+        </span>
+        <div class="flex items-baseline gap-2.5">
+          <span class="font-mono text-3xl font-extrabold tracking-tight text-slate-900">
+            {{ mostrador.kpis().devueltosHoy }}
+          </span>
+          <span
+            class="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-700"
+          >
+            <i class="pi pi-exclamation-triangle text-[9px]"></i>
+            {{ mostrador.kpis().vencidos }} con mora
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-500">Recepción e inspección física registrada</p>
+      </div>
+      <div
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700"
+      >
+        <i class="pi pi-check-square text-sm"></i>
+      </div>
+    </article>
+
+    <!-- Card 3: Fila en Ventanilla -->
+    <article
+      class="flex items-start justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs"
+    >
+      <div class="space-y-1.5">
+        <span class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          Fila en Ventanilla
+        </span>
+        <div class="flex items-baseline gap-2">
+          <span class="font-mono text-3xl font-extrabold tracking-tight text-indigo-600">
+            {{ lectorValidado() ? 1 : mostrador.kpis().porVencerHoy }}
+          </span>
+          <span class="font-mono text-xs font-semibold text-indigo-600">
+            {{ lectorValidado() ? 'usuario activo' : 'por vencer hoy' }}
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-500">Tiempo medio de atención: 42s</p>
+      </div>
+      <div
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"
+      >
+        <i class="pi pi-hourglass text-sm"></i>
+      </div>
+    </article>
+  </div>
+
+  <!-- ==================== ESTACIÓN OPERATIVA: MODO PRÉSTAMO ==================== -->
+  @if (modo() === 'PRESTAMO') {
+    <!-- Indicador de Progreso por Pasos -->
+    <div
+      class="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/90 bg-white px-4 py-3 shadow-xs"
+    >
+      <div class="flex items-center gap-2">
+        <span
+          class="flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] font-bold transition-colors"
+          [class.bg-emerald-600]="lectorCalificado()"
+          [class.text-white]="lectorCalificado() || !lectorCalificado()"
+          [class.bg-indigo-600]="!lectorCalificado()"
+        >
+          @if (lectorCalificado()) {
+            <i class="pi pi-check text-[10px]"></i>
+          } @else {
+            <span>1</span>
+          }
+        </span>
+        <span
+          class="text-xs font-bold transition-colors"
+          [class.text-slate-900]="!lectorCalificado()"
+          [class.text-emerald-700]="lectorCalificado()"
+        >
+          Identificar Lector
+        </span>
+      </div>
+
+      <div
+        class="h-px flex-1 min-w-6 transition-colors"
+        [class.bg-indigo-300]="lectorCalificado()"
+        [class.bg-slate-200]="!lectorCalificado()"
+      ></div>
+
+      <div class="flex items-center gap-2">
+        <span
+          class="flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] font-bold transition-colors"
+          [class.bg-emerald-600]="lectorCalificado() && colaEjemplares().length > 0"
+          [class.bg-indigo-600]="lectorCalificado() && colaEjemplares().length === 0"
+          [class.text-white]="lectorCalificado()"
+          [class.bg-slate-100]="!lectorCalificado()"
+          [class.text-slate-400]="!lectorCalificado()"
+        >
+          @if (lectorCalificado() && colaEjemplares().length > 0) {
+            <i class="pi pi-check text-[10px]"></i>
+          } @else {
+            <span>2</span>
+          }
+        </span>
+        <span
+          class="text-xs font-bold transition-colors"
+          [class.text-emerald-700]="lectorCalificado() && colaEjemplares().length > 0"
+          [class.text-slate-900]="lectorCalificado() && colaEjemplares().length === 0"
+          [class.text-slate-400]="!lectorCalificado()"
+        >
+          Agregar Libros
+        </span>
+      </div>
+
+      <div
+        class="h-px flex-1 min-w-6 transition-colors"
+        [class.bg-indigo-300]="lectorCalificado() && colaEjemplares().length > 0"
+        [class.bg-slate-200]="!lectorCalificado() || colaEjemplares().length === 0"
+      ></div>
+
+      <div class="flex items-center gap-2">
+        <span
+          class="flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] font-bold transition-colors"
+          [class.bg-indigo-600]="lectorCalificado() && colaEjemplares().length > 0"
+          [class.text-white]="lectorCalificado() && colaEjemplares().length > 0"
+          [class.bg-slate-100]="!lectorCalificado() || colaEjemplares().length === 0"
+          [class.text-slate-400]="!lectorCalificado() || colaEjemplares().length === 0"
+        >
+          3
+        </span>
+        <span
+          class="text-xs font-bold transition-colors"
+          [class.text-slate-900]="lectorCalificado() && colaEjemplares().length > 0"
+          [class.text-slate-400]="!lectorCalificado() || colaEjemplares().length === 0"
+        >
+          Confirmar Préstamo
+        </span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- COLUMNA 1: IDENTIFICACIÓN DEL USUARIO -->
+      <div
+        class="flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs transition-all duration-300"
+        [class.lg:col-span-5]="lectorCalificado()"
+        [class.lg:col-span-8]="!lectorCalificado()"
+        [class.lg:col-start-3]="!lectorCalificado()"
+      >
+        <div class="space-y-5">
+          <!-- Cabecera Paso 1 -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span
+                class="h-2.5 w-2.5 rounded-full"
+                [class.bg-emerald-500]="lectorCalificado()"
+                [class.bg-indigo-600]="!lectorCalificado()"
+              ></span>
+              <h2 class="text-sm font-bold text-slate-900">1. Identificación del Usuario</h2>
+            </div>
+            <div class="flex items-center gap-2">
+              @if (lectorValidado()) {
+                <button
+                  type="button"
+                  (click)="limpiarVentanilla()"
+                  class="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[10px] font-bold text-slate-600 transition-colors hover:bg-slate-100"
+                >
+                  Cambiar lector
+                </button>
+              }
+              <span
+                class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-slate-500"
+              >
+                Paso 1/3
+              </span>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-500">
+            Escanee el carnet físico, código QR institucional o ingrese manualmente la
+            matrícula/RFC.
+          </p>
+
+          <!-- Buscador / Escáner de Lector -->
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <i
+                class="pi pi-id-card absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"
+              ></i>
+              <input
+                #inputLector
+                type="text"
+                [ngModel]="identificadorLectorInput()"
+                (ngModelChange)="identificadorLectorInput.set($event)"
+                (keydown.enter)="validarLector()"
+                placeholder="Ej. 20260001 o Token QR..."
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-10 font-mono text-xs font-bold text-slate-900 placeholder-slate-400 transition-all focus:border-indigo-600 focus:bg-white focus:outline-hidden"
+              />
+              <div class="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center">
+                <button
+                  type="button"
+                  (click)="abrirEscaner('LECTOR')"
+                  title="Escanear QR con cámara"
+                  class="cursor-pointer rounded-md p-1 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+                >
+                  <i class="pi pi-qrcode text-xs"></i>
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              (click)="validarLector()"
+              [disabled]="validandoLector()"
+              class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs font-bold text-indigo-700 transition-colors hover:bg-indigo-100 disabled:opacity-50"
+            >
+              @if (validandoLector()) {
+                <i class="pi pi-spin pi-spinner text-xs"></i>
+              } @else {
+                <i class="pi pi-search text-xs"></i>
+              }
+              <span>Validar</span>
+            </button>
+          </div>
+
+          @if (errorLector()) {
+            <div
+              class="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-700"
+            >
+              <i class="pi pi-exclamation-circle mt-0.5 text-sm"></i>
+              <span>{{ errorLector() }}</span>
+            </div>
+          }
+
+          <!-- Tarjeta del Lector Validado -->
+          @if (lectorValidado(); as lector) {
+            <div class="space-y-4 rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4">
+              <!-- Perfil del Alumno -->
+              <div class="flex items-start gap-3.5">
+                <div class="relative shrink-0">
+                  @if (lector.fotografiaUrl) {
+                    <img
+                      [src]="lector.fotografiaUrl"
+                      [alt]="lector.nombreCompleto"
+                      class="h-14 w-14 rounded-2xl border border-slate-200 object-cover shadow-2xs"
+                    />
+                  } @else {
+                    <div
+                      class="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-600 font-mono text-sm font-bold text-white shadow-2xs"
+                    >
+                      {{ lector.iniciales }}
+                    </div>
+                  }
+                  <span
+                    class="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white text-[9px] text-white"
+                    [class.bg-emerald-500]="lectorCalificado()"
+                    [class.bg-rose-500]="!lectorCalificado()"
+                  >
+                    <i
+                      class="pi"
+                      [class.pi-check]="lectorCalificado()"
+                      [class.pi-times]="!lectorCalificado()"
+                    ></i>
+                  </span>
+                </div>
+
+                <div class="min-w-0 flex-1">
+                  <h3 class="truncate text-sm font-bold text-slate-900">
+                    {{ lector.nombreCompleto }}
+                  </h3>
+                  <p class="mt-0.5 font-mono text-[11px] text-indigo-700">
+                    ID: {{ lector.matriculaOIdentificador }}
+                    <span class="text-slate-400">·</span>
+                    <span class="font-sans text-slate-600">{{ lector.carreraOArea }}</span>
+                  </p>
+
+                  <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                    @if (lectorCalificado()) {
+                      <span
+                        class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700"
+                      >
+                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                        ACTIVO / SOLVENTE
+                      </span>
+                    } @else {
+                      <span
+                        class="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-rose-700"
+                      >
+                        <span class="h-1.5 w-1.5 rounded-full bg-rose-500"></span>
+                        RESTRINGIDO / MORA
+                      </span>
+                    }
+                    <span
+                      class="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600"
+                    >
+                      {{ lector.rol }} · {{ lector.diasPrestamo }}d
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sub-cajas: Cupo de Préstamo y Estado Financiero -->
+              <div class="grid grid-cols-2 gap-3 pt-1">
+                <div class="rounded-xl border border-slate-200/80 bg-white p-3">
+                  <span
+                    class="block font-mono text-[9px] font-bold uppercase tracking-wider text-slate-400"
+                  >
+                    Cupo de Préstamo
+                  </span>
+                  <div class="mt-1.5 flex items-center justify-between gap-2">
+                    <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        class="h-full rounded-full bg-indigo-600 transition-all"
+                        [style.width.%]="porcentajeCupoLector()"
+                      ></div>
+                    </div>
+                    <span class="font-mono text-xs font-bold text-slate-900">
+                      {{ cupoOcupadoActual() }} / {{ lector.limiteLibros }}
+                    </span>
+                  </div>
+                  <p class="mt-1.5 font-mono text-[10px] font-semibold text-emerald-700">
+                    {{ cuposDisponiblesHoy() }} cupos disponibles hoy
+                  </p>
+                </div>
+
+                <div class="rounded-xl border border-slate-200/80 bg-white p-3">
+                  <span
+                    class="block font-mono text-[9px] font-bold uppercase tracking-wider text-slate-400"
+                  >
+                    Estado Financiero
+                  </span>
+                  <p
+                    class="mt-1 font-mono text-base font-extrabold"
+                    [class.text-slate-900]="!lector.conMora"
+                    [class.text-rose-600]="lector.conMora"
+                  >
+                    ${{ lector.montoMora.toFixed(2) }} MXN
+                  </p>
+                  <p class="mt-0.5 text-[10px] text-slate-500">
+                    {{
+                      lector.conMora
+                        ? 'Multa pendiente de liquidar'
+                        : 'Sin adeudos ni multas activas'
+                    }}
+                  </p>
+                </div>
+              </div>
+
+              <!-- Libros en Posesión Actual -->
+              <div class="space-y-2 pt-1">
+                <div class="flex items-center justify-between">
+                  <span
+                    class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500"
+                  >
+                    Libros en Posesión Actual ({{ lector.prestamosVigentes.length }})
+                  </span>
+                  <button
+                    type="button"
+                    (click)="mostrarHistorialModal.set(true)"
+                    class="cursor-pointer text-[11px] font-semibold text-indigo-600 hover:underline"
+                  >
+                    Ver historial completo
+                  </button>
+                </div>
+
+                @if (lector.prestamosVigentes.length > 0) {
+                  <div class="max-h-44 space-y-2 overflow-y-auto pr-1">
+                    @for (p of lector.prestamosVigentes; track p.id) {
+                      <div
+                        class="flex items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white p-2.5 text-xs"
+                      >
+                        <div class="flex min-w-0 items-center gap-2.5">
+                          <i class="pi pi-book shrink-0 text-xs text-slate-400"></i>
+                          <div class="min-w-0">
+                            <p class="truncate font-bold text-slate-900">
+                              {{ p.ejemplar.titulo }}
+                            </p>
+                            <p class="truncate font-mono text-[10px] text-slate-500">
+                              {{ p.ejemplar.codigoInventario }} · {{ p.ejemplar.autor }}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div class="flex shrink-0 items-center gap-1.5">
+                          @if (p.estatusVigencia === 'VENCIDO') {
+                            <span
+                              class="rounded-lg border border-rose-200 bg-rose-50 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-700"
+                            >
+                              Vencido ({{ p.diasRetraso }}d)
+                            </span>
+                          } @else {
+                            <span
+                              class="rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-bold text-blue-700"
+                            >
+                              Vence en {{ p.diasRestantes }} días
+                            </span>
+                          }
+                          <button
+                            type="button"
+                            (click)="seleccionarPrestamoParaDevolucion(p)"
+                            title="Recibir devolución de este ejemplar"
+                            class="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                          >
+                            Devolver
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <div
+                    class="rounded-xl border border-dashed border-slate-200 bg-white p-3 text-center text-[11px] text-slate-400"
+                  >
+                    El lector no tiene ejemplares en préstamo activo actualmente.
+                  </div>
+                }
+              </div>
+            </div>
+          } @else {
+            <!-- Estado inicial antes de escanear carnet -->
+            <div
+              class="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 px-4 py-10 text-center"
+            >
+              <div
+                class="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600"
+              >
+                <i class="pi pi-qrcode text-xl"></i>
+              </div>
+              <p class="mt-3 text-xs font-bold text-slate-800">
+                Esperando identificación de lector
+              </p>
+              <p class="mt-1 max-w-xs text-[11px] text-slate-500">
+                Ingrese una matrícula (ej. <strong class="font-mono">20260001</strong>) o escanee el
+                código QR de la credencial digital para verificar solvencia y cupo.
+              </p>
+            </div>
+          }
+        </div>
+
+        <!-- Banner inferior de calificación del lector -->
+        <div class="mt-5 pt-2">
+          @if (lectorValidado(); as lector) {
+            @if (lectorCalificado()) {
+              <div
+                class="flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-4 py-3 text-xs font-semibold text-emerald-800"
+              >
+                <i class="pi pi-check-circle text-sm text-emerald-600"></i>
+                <span>
+                  Usuario calificado para Préstamo a Domicilio Estándar ({{ lector.diasPrestamo }}
+                  días).
+                </span>
+              </div>
+            } @else {
+              <div
+                class="flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800"
+              >
+                <i class="pi pi-ban text-sm text-rose-600"></i>
+                <span>{{ motivoRestriccionLector() }}</span>
+              </div>
+            }
+          } @else {
+            <div
+              class="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500"
+            >
+              <i class="pi pi-info-circle text-sm text-slate-400"></i>
+              <span>Valide primero al lector para habilitar el despacho de ejemplares.</span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- COLUMNA 2: REGISTRO Y ESCANEO DE MATERIAL BIBLIOGRÁFICO (APARECE AL VALIDAR LECTOR) -->
+      @if (lectorCalificado()) {
+        <div
+          class="paso-entrada flex flex-col justify-between rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs lg:col-span-7"
+        >
+          <div class="space-y-5">
+            <!-- Cabecera Paso 2 -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span
+                  class="h-2.5 w-2.5 rounded-full"
+                  [class.bg-emerald-500]="colaEjemplares().length > 0"
+                  [class.bg-indigo-600]="colaEjemplares().length === 0"
+                ></span>
+                <h2 class="text-sm font-bold text-slate-900">
+                  2. Registro y Escaneo de Material Bibliográfico
+                </h2>
+              </div>
+              <span
+                class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-slate-500"
+              >
+                Paso 2/3
+              </span>
+            </div>
+
+            <p class="text-xs text-slate-500">
+              Escanee el código de barras o capture manualmente el código de inventario o ISBN del
+              ejemplar.
+            </p>
+
+            <!-- Input Escaneo de Ejemplar -->
+            <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <div class="relative flex-1">
+                <i
+                  class="pi pi-barcode absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"
+                ></i>
+                <input
+                  #inputEjemplar
+                  type="text"
+                  [ngModel]="codigoEjemplarInput()"
+                  (ngModelChange)="codigoEjemplarInput.set($event)"
+                  (keydown.enter)="agregarEjemplarACola()"
+                  placeholder="Escanear Código de Barras (ej. BTK-2026-CC0001 o ISBN)..."
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-10 font-mono text-xs font-bold text-slate-900 placeholder-slate-400 transition-all focus:border-indigo-600 focus:bg-white focus:outline-hidden"
+                />
+                <div class="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center">
+                  <button
+                    type="button"
+                    (click)="abrirEscaner('EJEMPLAR')"
+                    title="Abrir lector óptico de código de barras"
+                    class="cursor-pointer rounded-md p-1 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+                  >
+                    <i class="pi pi-camera text-xs"></i>
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                (click)="agregarEjemplarACola()"
+                [disabled]="agregandoEjemplar()"
+                class="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-all hover:bg-indigo-600 disabled:opacity-50"
+              >
+                @if (agregandoEjemplar()) {
+                  <i class="pi pi-spin pi-spinner text-xs"></i>
+                } @else {
+                  <i class="pi pi-plus-circle text-xs"></i>
+                }
+                <span>+ Agregar Ejemplar</span>
+              </button>
+            </div>
+
+            <!-- Lista de Ejemplares Escaneados en la Transacción -->
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
+                <span class="font-bold uppercase tracking-wider text-slate-500">
+                  Ejemplares escaneados en esta transacción ({{ colaEjemplares().length }} ítems)
+                </span>
+                <span class="font-semibold text-slate-500">
+                  Capacidad restante en esta sesión:
+                  <strong class="text-slate-900">{{ capacidadRestanteSesion() }} libro(s)</strong>
+                </span>
+              </div>
+
+              @if (colaEjemplares().length > 0) {
+                <div class="max-h-72 space-y-3 overflow-y-auto pr-1">
+                  @for (item of colaEjemplares(); track item.uidCola) {
+                    <div
+                      class="paso-entrada rounded-2xl border border-slate-200/90 bg-slate-50/70 p-3.5 transition-all hover:border-indigo-200 hover:bg-white"
+                    >
+                      <div class="flex items-start justify-between gap-3">
+                        <div class="flex min-w-0 items-start gap-3.5">
+                          <div class="relative shrink-0">
+                            <img
+                              [src]="item.portadaUrl"
+                              [alt]="item.titulo"
+                              class="h-16 w-12 rounded-lg border border-slate-200 object-cover shadow-2xs"
+                            />
+                            <span
+                              class="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600 text-[8px] text-white"
+                            >
+                              <i class="pi pi-check"></i>
+                            </span>
+                          </div>
+
+                          <div class="min-w-0 space-y-1">
+                            <h4 class="truncate text-sm font-bold text-slate-900">
+                              {{ item.titulo }}
+                            </h4>
+                            <div>
+                              <span
+                                class="inline-block rounded border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-mono text-[10px] font-bold text-indigo-700"
+                              >
+                                {{ item.signaturaTopografica }}
+                              </span>
+                            </div>
+                            <p class="truncate text-xs text-slate-500">
+                              {{ item.autor }} · {{ item.editorial }}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div class="flex shrink-0 items-center gap-2">
+                          <span
+                            class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700"
+                          >
+                            <i class="pi pi-check text-[9px]"></i>
+                            Verificado
+                          </span>
+                          <button
+                            type="button"
+                            (click)="quitarEjemplarDeCola(item.uidCola)"
+                            title="Quitar ejemplar de la transacción"
+                            class="cursor-pointer rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <i class="pi pi-trash text-xs"></i>
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- Metadatos inferiores del ejemplar -->
+                      <div
+                        class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-slate-200 pt-2.5 font-mono text-[10px] text-slate-500"
+                      >
+                        <span class="font-bold text-slate-700">
+                          <i class="pi pi-barcode mr-1 text-[10px] text-slate-400"></i>
+                          {{ item.codigoInventario }}
+                        </span>
+                        <span class="font-semibold text-indigo-700">
+                          Devolución: {{ diasModalidadSeleccionada() }} días ({{
+                            fechaEntregaCorta()
+                          }})
+                        </span>
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div
+                  class="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/40 px-4 py-8 text-center"
+                >
+                  <i class="pi pi-barcode text-2xl text-slate-400"></i>
+                  <p class="mt-2 text-xs font-bold text-slate-700">
+                    Ningún ejemplar escaneado en esta transacción
+                  </p>
+                  <p class="mt-0.5 text-[11px] text-slate-400">
+                    Ingrese el código de barras (ej.
+                    <strong class="font-mono">BTK-2026-CC0001</strong>) o ISBN y presione Enter.
+                  </p>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Parámetros y Condiciones del Préstamo (APARECE AL AGREGAR AL MENOS UN LIBRO) -->
+          @if (colaEjemplares().length > 0) {
+            <div
+              class="paso-entrada mt-5 space-y-3 rounded-2xl border border-slate-200/90 bg-slate-50/70 p-4"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span
+                    class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500"
+                  >
+                    3. Parámetros y Condiciones del Préstamo
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <label
+                    for="inpDiasPrestamo"
+                    class="font-mono text-[10px] font-bold uppercase text-slate-500"
+                  >
+                    Plazo (días):
+                  </label>
+                  <input
+                    id="inpDiasPrestamo"
+                    type="number"
+                    min="1"
+                    max="60"
+                    [ngModel]="diasModalidadSeleccionada()"
+                    (ngModelChange)="cambiarDiasPrestamo(+$event)"
+                    class="w-16 rounded-lg border border-indigo-200 bg-white px-2 py-1 text-center font-mono text-xs font-extrabold text-indigo-700 focus:border-indigo-600 focus:outline-hidden"
+                  />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  (click)="seleccionarModalidadPrestamo('DOMICILIO')"
+                  class="flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs transition-all sm:col-span-2"
+                  [class.border-indigo-600]="modalidadPrestamo() === 'DOMICILIO'"
+                  [class.bg-white]="modalidadPrestamo() === 'DOMICILIO'"
+                  [class.font-bold]="modalidadPrestamo() === 'DOMICILIO'"
+                  [class.text-slate-900]="modalidadPrestamo() === 'DOMICILIO'"
+                  [class.border-slate-200]="modalidadPrestamo() !== 'DOMICILIO'"
+                  [class.text-slate-600]="modalidadPrestamo() !== 'DOMICILIO'"
+                >
+                  <span
+                    class="flex h-4 w-4 items-center justify-center rounded-full border"
+                    [class.border-indigo-600]="modalidadPrestamo() === 'DOMICILIO'"
+                    [class.border-slate-400]="modalidadPrestamo() !== 'DOMICILIO'"
+                  >
+                    @if (modalidadPrestamo() === 'DOMICILIO') {
+                      <span class="h-2 w-2 rounded-full bg-indigo-600"></span>
+                    }
+                  </span>
+                  <span>
+                    Préstamo Estándar a Domicilio ({{ diasModalidadSeleccionada() }} días naturales)
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  (click)="seleccionarModalidadPrestamo('SALA')"
+                  class="flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs transition-all"
+                  [class.border-indigo-600]="modalidadPrestamo() === 'SALA'"
+                  [class.bg-white]="modalidadPrestamo() === 'SALA'"
+                  [class.font-bold]="modalidadPrestamo() === 'SALA'"
+                  [class.text-slate-900]="modalidadPrestamo() === 'SALA'"
+                  [class.border-slate-200]="modalidadPrestamo() !== 'SALA'"
+                  [class.text-slate-600]="modalidadPrestamo() !== 'SALA'"
+                >
+                  <span
+                    class="flex h-4 w-4 items-center justify-center rounded-full border"
+                    [class.border-indigo-600]="modalidadPrestamo() === 'SALA'"
+                    [class.border-slate-400]="modalidadPrestamo() !== 'SALA'"
+                  >
+                    @if (modalidadPrestamo() === 'SALA') {
+                      <span class="h-2 w-2 rounded-full bg-indigo-600"></span>
+                    }
+                  </span>
+                  <span>Consulta en Sala (1 día / Turno)</span>
+                </button>
+
+                <button
+                  type="button"
+                  (click)="seleccionarModalidadPrestamo('FIN_SEMANA')"
+                  class="flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs transition-all"
+                  [class.border-indigo-600]="modalidadPrestamo() === 'FIN_SEMANA'"
+                  [class.bg-white]="modalidadPrestamo() === 'FIN_SEMANA'"
+                  [class.font-bold]="modalidadPrestamo() === 'FIN_SEMANA'"
+                  [class.text-slate-900]="modalidadPrestamo() === 'FIN_SEMANA'"
+                  [class.border-slate-200]="modalidadPrestamo() !== 'FIN_SEMANA'"
+                  [class.text-slate-600]="modalidadPrestamo() !== 'FIN_SEMANA'"
+                >
+                  <span
+                    class="flex h-4 w-4 items-center justify-center rounded-full border"
+                    [class.border-indigo-600]="modalidadPrestamo() === 'FIN_SEMANA'"
+                    [class.border-slate-400]="modalidadPrestamo() !== 'FIN_SEMANA'"
+                  >
+                    @if (modalidadPrestamo() === 'FIN_SEMANA') {
+                      <span class="h-2 w-2 rounded-full bg-indigo-600"></span>
+                    }
+                  </span>
+                  <span>Préstamo Fin de Semana (3 días)</span>
+                </button>
+              </div>
+
+              <div class="flex items-center gap-2 pt-1">
+                <input
+                  id="chkImprimirComprobante"
+                  type="checkbox"
+                  [ngModel]="imprimirComprobante()"
+                  (ngModelChange)="imprimirComprobante.set($event)"
+                  class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                />
+                <label
+                  for="chkImprimirComprobante"
+                  class="cursor-pointer text-[11px] text-slate-600"
+                >
+                  Imprimir comprobante físico de devolución tras confirmar (Firma digital enviada al
+                  correo del alumno)
+                </label>
+              </div>
+
+              <div
+                class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-2.5 text-[11px] text-slate-500"
+              >
+                <span>
+                  Fecha de entrega estipulada:
+                  <strong class="text-slate-900">{{ fechaEntregaLarga() }}</strong>
+                </span>
+                <span>
+                  Sede: <strong class="text-slate-900">Biblioteca Central · Módulo A</strong>
+                </span>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- BARRA DE ACCIÓN INFERIOR DE DESPACHO (APARECE AL TENER LECTOR Y LIBROS LISTOS) -->
+    @if (lectorCalificado() && colaEjemplares().length > 0) {
+      <div
+        class="paso-entrada flex flex-col items-stretch justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs lg:flex-row lg:items-center"
+      >
+        <div class="flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            (click)="limpiarVentanilla()"
+            class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100"
+          >
+            <i class="pi pi-eraser text-xs text-slate-500"></i>
+            <span>Limpiar Ventanilla</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-4">
+          <div class="text-right">
+            <span
+              class="block font-mono text-[9px] font-bold uppercase tracking-wider text-slate-400"
+            >
+              Total por Despachar
+            </span>
+            <span class="font-mono text-sm font-extrabold text-indigo-600">
+              {{ colaEjemplares().length }} Ejemplares Físicos
+            </span>
+          </div>
+
+          <button
+            type="button"
+            (click)="confirmarPrestamo()"
+            [disabled]="!puedeConfirmarPrestamo()"
+            class="inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-indigo-600 px-6 py-3 text-xs font-bold text-white shadow-md shadow-indigo-600/20 transition-all hover:bg-indigo-700 active:scale-98 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            @if (procesandoPrestamo()) {
+              <i class="pi pi-spin pi-spinner text-sm"></i>
+              <span>Procesando Préstamo...</span>
+            } @else {
+              <i class="pi pi-check-circle text-sm"></i>
+              <span>Confirmar Préstamo</span>
+            }
+          </button>
+        </div>
+      </div>
+    }
+  }
+
+  <!-- ==================== ESTACIÓN OPERATIVA: MODO DEVOLUCIÓN RÁPIDA ==================== -->
+  @if (modo() === 'DEVOLUCION') {
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- COLUMNA 1: ESCANEO Y LOCALIZACIÓN DEL PRÉSTAMO ACTIVO (5 COLS) -->
+      <div
+        class="space-y-4 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs lg:col-span-5"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-indigo-600"></span>
+            <h2 class="text-sm font-bold text-slate-900">
+              1. Localización de Ejemplar en Circulación
+            </h2>
+          </div>
+          <span
+            class="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-indigo-700"
+          >
+            Recepción
+          </span>
+        </div>
+
+        <p class="text-xs text-slate-500">
+          Escanee el código de barras del ejemplar devuelto o busque por matrícula/nombre del
+          lector.
+        </p>
+
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <i
+              class="pi pi-barcode absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"
+            ></i>
+            <input
+              #inputDevolucion
+              type="text"
+              [ngModel]="terminoBusquedaDevolucion()"
+              (ngModelChange)="terminoBusquedaDevolucion.set($event)"
+              (keydown.enter)="buscarPrestamosParaDevolucion()"
+              placeholder="Código inventario, ISBN o matrícula..."
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-10 font-mono text-xs font-bold text-slate-900 placeholder-slate-400 focus:border-indigo-600 focus:bg-white focus:outline-hidden"
+            />
+            <button
+              type="button"
+              (click)="abrirEscaner('DEVOLUCION')"
+              title="Escanear código con cámara"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+            >
+              <i class="pi pi-camera text-xs"></i>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            (click)="buscarPrestamosParaDevolucion()"
+            [disabled]="buscandoDevolucion()"
+            class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-indigo-600 disabled:opacity-50"
+          >
+            @if (buscandoDevolucion()) {
+              <i class="pi pi-spin pi-spinner text-xs"></i>
+            } @else {
+              <i class="pi pi-search text-xs"></i>
+            }
+            <span>Buscar</span>
+          </button>
+        </div>
+
+        <div class="space-y-2 pt-2">
+          <span
+            class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400"
+          >
+            Préstamos Activos / Vencidos Encontrados ({{ candidatosDevolucion().length }})
+          </span>
+
+          @if (candidatosDevolucion().length > 0) {
+            <div class="max-h-96 space-y-2 overflow-y-auto pr-1">
+              @for (item of candidatosDevolucion(); track item.id) {
+                <button
+                  type="button"
+                  (click)="seleccionarPrestamoParaDevolucion(item)"
+                  [class.border-indigo-600]="prestamoSeleccionadoDevolucion()?.id === item.id"
+                  [class.bg-indigo-50/40]="prestamoSeleccionadoDevolucion()?.id === item.id"
+                  [class.border-slate-200]="prestamoSeleccionadoDevolucion()?.id !== item.id"
+                  class="w-full cursor-pointer rounded-2xl border bg-slate-50/60 p-3.5 text-left transition-all hover:border-indigo-300 hover:bg-white"
+                >
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="truncate text-xs font-bold text-slate-900">
+                        {{ item.ejemplar.titulo }}
+                      </p>
+                      <p class="mt-0.5 font-mono text-[11px] font-bold text-indigo-700">
+                        {{ item.ejemplar.codigoInventario }}
+                      </p>
+                      <p class="mt-1 text-[11px] text-slate-600">
+                        {{ item.lector.nombreCompleto }} ·
+                        <span class="font-mono">{{ item.lector.matriculaOIdentificador }}</span>
+                      </p>
+                    </div>
+
+                    @if (item.estatusVigencia === 'VENCIDO') {
+                      <span
+                        class="shrink-0 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-rose-700"
+                      >
+                        Mora {{ item.diasRetraso }}d
+                      </span>
+                    } @else {
+                      <span
+                        class="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700"
+                      >
+                        En tiempo ({{ item.diasRestantes }}d)
+                      </span>
+                    }
+                  </div>
+                </button>
+              }
+            </div>
+          } @else {
+            <div
+              class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-8 text-center text-xs text-slate-400"
+            >
+              No se encontraron préstamos pendientes de devolución con ese criterio.
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- COLUMNA 2: INSPECCIÓN FÍSICA Y DICTAMEN DE RECEPCIÓN (7 COLS) -->
+      <div class="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs lg:col-span-7">
+        @if (prestamoSeleccionadoDevolucion(); as prestamo) {
+          <div class="space-y-5">
+            <div
+              class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4"
+            >
+              <div>
+                <span
+                  class="font-mono text-[10px] font-bold uppercase tracking-wider text-indigo-600"
+                >
+                  Inspección Física Obligatoria (RF-09)
+                </span>
+                <h3 class="text-lg font-bold text-slate-900">Recepción y Reingreso de Ejemplar</h3>
+              </div>
+
+              <button
+                type="button"
+                (click)="renovarPrestamoDirecto(prestamo)"
+                [disabled]="
+                  procesandoRenovacionId() === prestamo.id ||
+                  prestamo.estatusVigencia === 'VENCIDO' ||
+                  prestamo.renovacionesDisponibles <= 0
+                "
+                class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-bold text-indigo-700 transition-colors hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <i class="pi pi-refresh text-xs"></i>
+                <span> Renovar Plazo ({{ prestamo.renovacionesDisponibles }} disp.) </span>
+              </button>
+            </div>
+
+            <!-- Resumen del Ejemplar y Lector -->
+            <div
+              class="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2"
+            >
+              <div>
+                <span class="block font-mono text-[10px] font-bold uppercase text-slate-400">
+                  Ejemplar en Devolución
+                </span>
+                <p class="mt-1 text-sm font-bold text-slate-900">{{ prestamo.ejemplar.titulo }}</p>
+                <p class="text-xs text-slate-500">{{ prestamo.ejemplar.autor }}</p>
+                <p class="mt-1.5 font-mono text-xs font-bold text-indigo-700">
+                  Barcode: {{ prestamo.ejemplar.codigoInventario }}
+                </p>
+                <p class="font-mono text-[11px] text-slate-500">
+                  Ubicación: {{ prestamo.ejemplar.pasillo }} · {{ prestamo.ejemplar.estante }}
+                </p>
+                <p
+                  class="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-slate-700"
+                >
+                  <i class="pi pi-tag text-[10px] text-indigo-500"></i>
+                  <span> Valor libro: ${{ precioLibroDevolucion().toFixed(2) }} MXN </span>
+                </p>
+              </div>
+
+              <div>
+                <span class="block font-mono text-[10px] font-bold uppercase text-slate-400">
+                  Titular y Vigencia
+                </span>
+                <p class="mt-1 text-sm font-bold text-slate-900">
+                  {{ prestamo.lector.nombreCompleto }}
+                </p>
+                <p class="font-mono text-xs text-slate-600">
+                  Mat. {{ prestamo.lector.matriculaOIdentificador }}
+                </p>
+                <p class="mt-1.5 text-xs text-slate-500">
+                  Vencimiento:
+                  <strong class="font-mono text-slate-800">
+                    {{ formatearFechaCorta(prestamo.fechaLimite) }}
+                  </strong>
+                </p>
+                @if (prestamo.diasRetraso > 0) {
+                  <p class="mt-1 font-mono text-xs font-bold text-rose-600">
+                    Retraso: {{ prestamo.diasRetraso }} día(s) · Multa automática: ${{
+                      multaRetrasoEstimadaDevolucion().toFixed(2)
+                    }}
+                    MXN
+                  </p>
+                } @else {
+                  <p class="mt-1 font-mono text-xs font-bold text-emerald-700">
+                    Entrega en tiempo (Sin cargo por mora)
+                  </p>
+                }
+              </div>
+            </div>
+
+            <!-- Formulario de Inspección Física -->
+            <div class="space-y-4">
+              <div>
+                <span class="block font-mono text-[11px] font-bold uppercase text-slate-600 mb-2">
+                  Resultado de Inspección Física del Material
+                </span>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    (click)="alCambiarDanosFisicos(false)"
+                    [class.border-emerald-600]="!devueltoConDanos()"
+                    [class.bg-emerald-50/70]="!devueltoConDanos()"
+                    [class.border-slate-200]="devueltoConDanos()"
+                    class="flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 text-left transition-all"
+                  >
+                    <i class="pi pi-check-circle text-base text-emerald-600"></i>
+                    <div>
+                      <p class="text-xs font-bold text-slate-900">Sin Daños Físicos</p>
+                      <p class="text-[11px] text-slate-500">Reingreso directo a estantería</p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    (click)="alCambiarDanosFisicos(true)"
+                    [class.border-rose-300]="devueltoConDanos()"
+                    [class.bg-rose-50/40]="devueltoConDanos()"
+                    [class.border-slate-200]="!devueltoConDanos()"
+                    class="flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 text-left transition-all"
+                  >
+                    <i class="pi pi-exclamation-triangle text-base text-rose-500"></i>
+                    <div>
+                      <p class="text-xs font-bold text-slate-900">Con Daño o Deterioro</p>
+                      <p class="text-[11px] text-slate-500">Requiere nota y pasa a reparación</p>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              @if (devueltoConDanos()) {
+                <div class="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                  <!-- Cabecera: Precio del Libro + Resumen Porcentual -->
+                  <div
+                    class="flex flex-col gap-3 border-b border-slate-200/80 pb-3.5 sm:flex-row sm:items-end sm:justify-between"
+                  >
+                    <div class="sm:w-56">
+                      <div class="mb-1 flex items-center justify-between gap-2">
+                        <label
+                          for="inpPrecioLibroDevolucion"
+                          class="font-mono text-[11px] font-bold uppercase text-slate-600"
+                        >
+                          Precio del Libro ($ MXN)
+                        </label>
+                        <span
+                          class="rounded-full border border-slate-200 bg-white px-2 py-0.5 font-mono text-[9px] font-semibold uppercase text-slate-500"
+                        >
+                          {{ origenPrecioLibro() === 'REGISTRADO' ? 'Registrado' : 'Base' }}
+                        </span>
+                      </div>
+                      <input
+                        id="inpPrecioLibroDevolucion"
+                        type="number"
+                        min="0"
+                        step="10"
+                        [ngModel]="precioLibroDevolucion()"
+                        (ngModelChange)="alCambiarPrecioLibro($event)"
+                        placeholder="Ej. 450.00"
+                        class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-mono text-xs font-bold text-slate-900 focus:border-indigo-600 focus:outline-hidden"
+                      />
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                      <div
+                        class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-right"
+                      >
+                        <span class="block font-mono text-[9px] font-bold uppercase text-slate-400">
+                          Daño Acumulado
+                        </span>
+                        <span class="font-mono text-sm font-bold text-slate-800">
+                          {{ porcentajeDanoTotal() }}%
+                        </span>
+                      </div>
+                      <div
+                        class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-right"
+                      >
+                        <span class="block font-mono text-[9px] font-bold uppercase text-slate-400">
+                          Cargo Calculado
+                        </span>
+                        <span
+                          class="font-mono text-sm font-bold"
+                          [class.text-indigo-700]="cargoDanoCalculado() > 0"
+                          [class.text-slate-900]="cargoDanoCalculado() === 0"
+                        >
+                          ${{ cargoDanoCalculado().toFixed(2) }} MXN
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Lista seleccionable de daños por porcentaje -->
+                  <div>
+                    <div class="mb-2 flex items-center justify-between gap-2">
+                      <span class="font-mono text-[11px] font-bold uppercase text-slate-600">
+                        Tabulador de Daños (% sobre precio del libro)
+                      </span>
+                      <span class="text-[11px] text-slate-500">
+                        Seleccione uno o varios daños
+                      </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      @for (item of catalogoDanos; track item.id) {
+                        <button
+                          type="button"
+                          (click)="toggleDanoCatalogo(item)"
+                          [class.border-indigo-500]="danoSeleccionado(item.id)"
+                          [class.bg-indigo-50/50]="danoSeleccionado(item.id)"
+                          [class.border-slate-200]="!danoSeleccionado(item.id)"
+                          [class.bg-white]="!danoSeleccionado(item.id)"
+                          class="flex cursor-pointer items-start justify-between gap-2.5 rounded-xl border p-2.5 text-left transition-colors hover:border-slate-300"
+                        >
+                          <div class="flex items-start gap-2.5">
+                            <i
+                              class="pi mt-0.5 text-sm"
+                              [class.pi-check-square]="danoSeleccionado(item.id)"
+                              [class.text-indigo-600]="danoSeleccionado(item.id)"
+                              [class.pi-stop]="!danoSeleccionado(item.id)"
+                              [class.text-slate-300]="!danoSeleccionado(item.id)"
+                            ></i>
+                            <div>
+                              <p class="text-xs font-semibold leading-tight text-slate-900">
+                                {{ item.etiqueta }}
+                              </p>
+                              <p class="mt-0.5 text-[10px] leading-snug text-slate-500">
+                                {{ item.detalle }}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div class="shrink-0 text-right">
+                            <span
+                              class="inline-block rounded-full px-2 py-0.5 font-mono text-[10px] font-bold"
+                              [class.bg-indigo-600]="danoSeleccionado(item.id)"
+                              [class.text-white]="danoSeleccionado(item.id)"
+                              [class.bg-slate-100]="!danoSeleccionado(item.id)"
+                              [class.text-slate-600]="!danoSeleccionado(item.id)"
+                            >
+                              {{ item.porcentaje }}%
+                            </span>
+                            <p class="mt-0.5 font-mono text-[10px] font-semibold text-slate-500">
+                              ${{ calcularImporteItemDano(item.porcentaje).toFixed(2) }}
+                            </p>
+                          </div>
+                        </button>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    for="selEstadoDestino"
+                    class="block font-mono text-[11px] font-bold uppercase text-slate-600 mb-1"
+                  >
+                    Estado Destino del Ejemplar
+                  </label>
+                  <select
+                    id="selEstadoDestino"
+                    [ngModel]="estadoEjemplarDestino()"
+                    (ngModelChange)="estadoEjemplarDestino.set($event)"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:border-indigo-600 focus:bg-white focus:outline-hidden"
+                  >
+                    <option value="DISPONIBLE">DISPONIBLE (En estante)</option>
+                    <option value="EN_REPARACION">EN REPARACIÓN (Taller)</option>
+                    <option value="EXTRAVIADO">EXTRAVIADO</option>
+                    <option value="BAJA">BAJA DEFINITIVA</option>
+                  </select>
+                </div>
+
+                @if (devueltoConDanos()) {
+                  <div>
+                    <label
+                      for="inpMultaDano"
+                      class="block font-mono text-[11px] font-bold uppercase text-slate-600 mb-1"
+                    >
+                      Cargo por Daño al Material ($ MXN)
+                    </label>
+                    <input
+                      id="inpMultaDano"
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      [ngModel]="montoMultaDano()"
+                      (ngModelChange)="montoMultaDano.set(+$event)"
+                      placeholder="Ej. 22.50"
+                      class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-mono text-xs font-bold text-slate-900 focus:border-indigo-600 focus:bg-white focus:outline-hidden"
+                    />
+                    @if (totalMultasDevolucion() > 0) {
+                      <p class="mt-1 font-mono text-[10px] font-semibold text-slate-600">
+                        Total a cobrar al lector (daño + mora): ${{
+                          totalMultasDevolucion().toFixed(2)
+                        }}
+                        MXN
+                      </p>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div>
+                <label
+                  for="txtNotasDevolucion"
+                  class="block font-mono text-[11px] font-bold uppercase text-slate-600 mb-1"
+                >
+                  Observaciones de Recepción
+                  {{ devueltoConDanos() ? '* (Obligatorio)' : '(Opcional)' }}
+                </label>
+                <textarea
+                  id="txtNotasDevolucion"
+                  rows="2"
+                  [ngModel]="notasDevolucion()"
+                  (ngModelChange)="notasDevolucion.set($event)"
+                  placeholder="Detalle el estado de encuadernación, hojas o cubierta..."
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:bg-white focus:outline-hidden"
+                ></textarea>
+              </div>
+
+              <div class="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  (click)="prestamoSeleccionadoDevolucion.set(null)"
+                  class="cursor-pointer rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-200"
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  type="button"
+                  (click)="confirmarDevolucion()"
+                  [disabled]="procesandoDevolucion()"
+                  class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-indigo-600/20 hover:bg-indigo-700 disabled:opacity-50"
+                >
+                  @if (procesandoDevolucion()) {
+                    <i class="pi pi-spin pi-spinner text-xs"></i>
+                    <span>Registrando Devolución...</span>
+                  } @else {
+                    <i class="pi pi-check-circle text-xs"></i>
+                    <span>Confirmar Devolución</span>
+                  }
+                </button>
+              </div>
+            </div>
+          </div>
+        } @else {
+          <div class="flex h-full flex-col items-center justify-center py-16 text-center">
+            <div
+              class="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600"
+            >
+              <i class="pi pi-replay text-2xl"></i>
+            </div>
+            <h3 class="mt-4 text-sm font-bold text-slate-900">
+              Seleccione o escanee un ejemplar para procesar su devolución
+            </h3>
+            <p class="mt-1 max-w-md text-xs text-slate-500">
+              Al seleccionar un préstamo activo de la columna izquierda podrá realizar la inspección
+              física, calcular cargos por mora automáticamente o renovar su vigencia.
+            </p>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- ==================== MODO TALLER Y REINGRESO A ESTANTERÍA ==================== -->
+  @if (modo() === 'TALLER') {
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- COLUMNA 1: EJEMPLARES EN REPARACIÓN / FUERA DE ESTANTE (5 COLS) -->
+      <div
+        class="space-y-4 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs lg:col-span-5"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-indigo-600"></span>
+            <h2 class="text-sm font-bold text-slate-900">1. Ejemplares Fuera de Estante</h2>
+          </div>
+          <span
+            class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] font-bold text-slate-600"
+          >
+            Taller
+          </span>
+        </div>
+
+        <p class="text-xs text-slate-500">
+          Ejemplares enviados a reparación, extraviados o en baja. Seleccione uno para habilitarlo
+          de nuevo en estantería.
+        </p>
+
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <i
+              class="pi pi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"
+            ></i>
+            <input
+              type="text"
+              [ngModel]="filtroTallerInput()"
+              (ngModelChange)="filtroTallerInput.set($event)"
+              placeholder="Filtrar por código, título o lector..."
+              aria-label="Filtrar ejemplares en taller"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:bg-white focus:outline-hidden"
+            />
+          </div>
+
+          <button
+            type="button"
+            (click)="mostrador.cargarEjemplaresEnTaller()"
+            [disabled]="mostrador.cargandoTaller()"
+            class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50"
+          >
+            @if (mostrador.cargandoTaller()) {
+              <i class="pi pi-spin pi-spinner text-xs"></i>
+            } @else {
+              <i class="pi pi-refresh text-xs"></i>
+            }
+            <span>Actualizar</span>
+          </button>
+        </div>
+
+        <div class="space-y-2.5 pt-1">
+          <span
+            class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400"
+          >
+            Ejemplares pendientes de reingreso ({{ ejemplaresTallerFiltrados().length }})
+          </span>
+
+          @if (ejemplaresTallerFiltrados().length > 0) {
+            <div class="max-h-96 space-y-2 overflow-y-auto pr-1">
+              @for (item of ejemplaresTallerFiltrados(); track item.ejemplarId) {
+                <button
+                  type="button"
+                  (click)="seleccionarEjemplarParaReingreso(item)"
+                  [class.border-indigo-600]="
+                    ejemplarTallerSeleccionado()?.ejemplarId === item.ejemplarId
+                  "
+                  [class.bg-indigo-50/40]="
+                    ejemplarTallerSeleccionado()?.ejemplarId === item.ejemplarId
+                  "
+                  [class.border-slate-200]="
+                    ejemplarTallerSeleccionado()?.ejemplarId !== item.ejemplarId
+                  "
+                  class="w-full cursor-pointer rounded-2xl border p-3.5 text-left transition-all hover:border-slate-300"
+                >
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="truncate text-xs font-bold text-slate-900">{{ item.titulo }}</p>
+                      <p class="mt-0.5 font-mono text-[11px] font-semibold text-indigo-700">
+                        {{ item.codigoInventario }}
+                      </p>
+                      <p class="mt-1 truncate text-[11px] text-slate-500">
+                        {{ item.pasillo }} · {{ item.estante }}
+                      </p>
+                    </div>
+                    <span
+                      class="shrink-0 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 font-mono text-[10px] font-bold text-slate-700"
+                    >
+                      {{
+                        item.estado === 'EN_REPARACION'
+                          ? 'En reparación'
+                          : item.estado === 'EXTRAVIADO'
+                            ? 'Extraviado'
+                            : 'Baja'
+                      }}
+                    </span>
+                  </div>
+                </button>
+              }
+            </div>
+          } @else {
+            <div
+              class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 p-8 text-center text-xs text-slate-400"
+            >
+              No hay ejemplares en reparación ni pendientes de reingreso.
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- COLUMNA 2: CONFIRMACIÓN DE REINGRESO A ESTANTERÍA (7 COLS) -->
+      <div class="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs lg:col-span-7">
+        @if (ejemplarTallerSeleccionado(); as ej) {
+          <div class="space-y-5">
+            <div class="border-b border-slate-100 pb-4">
+              <span
+                class="font-mono text-[10px] font-bold uppercase tracking-wider text-indigo-600"
+              >
+                Alta en Estantería · Taller de Conservación
+              </span>
+              <h3 class="text-lg font-bold text-slate-900">Devolver Ejemplar a Estante</h3>
+            </div>
+
+            <!-- Ficha del Ejemplar -->
+            <div
+              class="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2"
+            >
+              <div>
+                <span class="block font-mono text-[10px] font-bold uppercase text-slate-400">
+                  Ejemplar en Taller
+                </span>
+                <p class="mt-1 text-sm font-bold text-slate-900">{{ ej.titulo }}</p>
+                <p class="text-xs text-slate-500">{{ ej.autor }}</p>
+                <p class="mt-1.5 font-mono text-xs font-bold text-indigo-700">
+                  Barcode: {{ ej.codigoInventario }}
+                </p>
+              </div>
+
+              <div>
+                <span class="block font-mono text-[10px] font-bold uppercase text-slate-400">
+                  Último Reporte de Daño
+                </span>
+                <p class="mt-1 text-xs font-semibold text-slate-800">
+                  {{ ej.ultimoLector }} ({{ ej.matriculaLector }})
+                </p>
+                <p class="mt-1 text-[11px] text-slate-500">
+                  {{ ej.notasIncidente || 'Sin observaciones registradas en la devolución.' }}
+                </p>
+              </div>
+            </div>
+
+            <!-- Formulario de Reingreso -->
+            <div class="space-y-4">
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                  <label
+                    for="selEstadoReingreso"
+                    class="mb-1 block font-mono text-[11px] font-bold uppercase text-slate-600"
+                  >
+                    Estado Destino
+                  </label>
+                  <select
+                    id="selEstadoReingreso"
+                    [ngModel]="estadoReingresoTaller()"
+                    (ngModelChange)="estadoReingresoTaller.set($event)"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-900 focus:border-indigo-600 focus:bg-white focus:outline-hidden"
+                  >
+                    <option value="DISPONIBLE">DISPONIBLE (En estante)</option>
+                    <option value="EN_REPARACION">EN REPARACIÓN</option>
+                    <option value="BAJA">BAJA DEFINITIVA</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    for="inpPasilloReingreso"
+                    class="mb-1 block font-mono text-[11px] font-bold uppercase text-slate-600"
+                  >
+                    Pasillo
+                  </label>
+                  <input
+                    id="inpPasilloReingreso"
+                    type="text"
+                    [ngModel]="pasilloReingresoTaller()"
+                    (ngModelChange)="pasilloReingresoTaller.set($event)"
+                    placeholder="Ej. Pasillo A-02"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:border-indigo-600 focus:bg-white focus:outline-hidden"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    for="inpEstanteReingreso"
+                    class="mb-1 block font-mono text-[11px] font-bold uppercase text-slate-600"
+                  >
+                    Estante
+                  </label>
+                  <input
+                    id="inpEstanteReingreso"
+                    type="text"
+                    [ngModel]="estanteReingresoTaller()"
+                    (ngModelChange)="estanteReingresoTaller.set($event)"
+                    placeholder="Ej. Estante 04"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-900 focus:border-indigo-600 focus:bg-white focus:outline-hidden"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  for="txtNotasReingreso"
+                  class="mb-1 block font-mono text-[11px] font-bold uppercase text-slate-600"
+                >
+                  Observaciones de Reparación / Condición Física
+                </label>
+                <textarea
+                  id="txtNotasReingreso"
+                  rows="2"
+                  [ngModel]="notasReingresoTaller()"
+                  (ngModelChange)="notasReingresoTaller.set($event)"
+                  placeholder="Ej. Lomo pegado, cubierta limpiada y ejemplar listo para préstamo..."
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:bg-white focus:outline-hidden"
+                ></textarea>
+              </div>
+
+              <div class="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  (click)="ejemplarTallerSeleccionado.set(null)"
+                  class="cursor-pointer rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-200"
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  type="button"
+                  (click)="confirmarReingresoAEstante()"
+                  [disabled]="procesandoReingreso()"
+                  class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-xs font-bold text-white shadow-md shadow-indigo-600/20 hover:bg-indigo-700 disabled:opacity-50"
+                >
+                  @if (procesandoReingreso()) {
+                    <i class="pi pi-spin pi-spinner text-xs"></i>
+                    <span>Actualizando Estante...</span>
+                  } @else {
+                    <i class="pi pi-check-circle text-xs"></i>
+                    <span>
+                      {{
+                        estadoReingresoTaller() === 'DISPONIBLE'
+                          ? 'Devolver a Estante (Disponible)'
+                          : 'Guardar Estado del Ejemplar'
+                      }}
+                    </span>
+                  }
+                </button>
+              </div>
+            </div>
+          </div>
+        } @else {
+          <div class="flex h-full flex-col items-center justify-center py-16 text-center">
+            <div
+              class="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-600"
+            >
+              <i class="pi pi-wrench text-2xl"></i>
+            </div>
+            <h3 class="mt-4 text-sm font-bold text-slate-900">
+              Seleccione un ejemplar para regresarlo al estante
+            </h3>
+            <p class="mt-1 max-w-md text-xs text-slate-500">
+              Al confirmar el reingreso, el ejemplar volverá a estado DISPONIBLE en la base de datos
+              y podrá prestarse nuevamente desde el mostrador.
+            </p>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- ==================== TABLA DE AUDITORÍA: ÚLTIMOS MOVIMIENTOS EN MOSTRADOR ==================== -->
+  <div class="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs">
+    <!-- Cabecera de Tabla -->
+    <div
+      class="flex flex-col justify-between gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-center"
+    >
+      <div>
+        <h2 class="text-lg font-bold tracking-tight text-slate-900">
+          Últimos Movimientos en Mostrador (Auditoría de Turno)
+        </h2>
+        <p class="mt-0.5 text-xs text-slate-500">
+          Registro en tiempo real de operaciones de préstamo y devolución realizadas en esta
+          terminal.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Botón Filtrar Tipo -->
+        <div class="relative">
+          <button
+            type="button"
+            (click)="menuFiltroAbierto.set(!menuFiltroAbierto())"
+            class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100"
+          >
+            <i class="pi pi-filter text-xs text-slate-500"></i>
+            <span>
+              Filtrar tipo:
+              {{
+                mostrador.filtroEstado() === 'TODOS'
+                  ? 'Todos'
+                  : mostrador.filtroEstado() === 'ACTIVO'
+                    ? 'Préstamos'
+                    : mostrador.filtroEstado() === 'DEVUELTO'
+                      ? 'Devoluciones'
+                      : 'Con Mora'
+              }}
+            </span>
+          </button>
+
+          @if (menuFiltroAbierto()) {
+            <div
+              class="absolute right-0 z-20 mt-2 w-48 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl"
+            >
+              <button
+                type="button"
+                (click)="seleccionarFiltroAuditoria('TODOS')"
+                class="flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                <span>Todos los movimientos</span>
+                @if (mostrador.filtroEstado() === 'TODOS') {
+                  <i class="pi pi-check text-xs text-indigo-600"></i>
+                }
+              </button>
+              <button
+                type="button"
+                (click)="seleccionarFiltroAuditoria('ACTIVO')"
+                class="flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                <span>Préstamos Activos</span>
+                @if (mostrador.filtroEstado() === 'ACTIVO') {
+                  <i class="pi pi-check text-xs text-indigo-600"></i>
+                }
+              </button>
+              <button
+                type="button"
+                (click)="seleccionarFiltroAuditoria('DEVUELTO')"
+                class="flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                <span>Devoluciones</span>
+                @if (mostrador.filtroEstado() === 'DEVUELTO') {
+                  <i class="pi pi-check text-xs text-indigo-600"></i>
+                }
+              </button>
+              <button
+                type="button"
+                (click)="seleccionarFiltroAuditoria('VENCIDO')"
+                class="flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50"
+              >
+                <span>Vencidos / Con Mora</span>
+                @if (mostrador.filtroEstado() === 'VENCIDO') {
+                  <i class="pi pi-check text-xs text-rose-600"></i>
+                }
+              </button>
+            </div>
+          }
+        </div>
+
+        <!-- Botón Exportar Turno -->
+        <button
+          type="button"
+          (click)="exportarTurno()"
+          [disabled]="mostrador.exportando()"
+          class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50"
+        >
+          @if (mostrador.exportando()) {
+            <i class="pi pi-spin pi-spinner text-xs"></i>
+          } @else {
+            <i class="pi pi-download text-xs text-slate-500"></i>
+          }
+          <span>Exportar turno</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabla de Movimientos -->
+    <div class="mt-4 overflow-x-auto">
+      <table class="w-full border-collapse text-left">
+        <thead>
+          <tr
+            class="border-b border-slate-200/80 bg-slate-50/80 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500"
+          >
+            <th class="px-4 py-3.5">Hora</th>
+            <th class="px-4 py-3.5">Tipo</th>
+            <th class="px-4 py-3.5">Usuario / Matrícula</th>
+            <th class="px-4 py-3.5">Título del Material</th>
+            <th class="px-4 py-3.5">Código Barras</th>
+            <th class="px-4 py-3.5">Responsable</th>
+            <th class="px-4 py-3.5 text-right">Estado</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-xs">
+          @for (mov of mostrador.movimientos(); track mov.id) {
+            <tr class="transition-colors hover:bg-slate-50/70">
+              <!-- Hora -->
+              <td
+                class="whitespace-nowrap px-4 py-4 font-mono text-xs font-semibold text-slate-600"
+              >
+                {{
+                  formatearHora(
+                    mov.estado === 'DEVUELTO' && mov.fechaDevolucionReal
+                      ? mov.fechaDevolucionReal
+                      : mov.fechaPrestamo
+                  )
+                }}
+              </td>
+
+              <!-- Tipo -->
+              <td class="whitespace-nowrap px-4 py-4">
+                @if (mov.estado === 'DEVUELTO') {
+                  <span
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 font-mono text-[10px] font-bold text-slate-700"
+                  >
+                    <i class="pi pi-replay text-[9px]"></i>
+                    Devolución
+                  </span>
+                } @else {
+                  <span
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-mono text-[10px] font-bold text-indigo-700"
+                  >
+                    <i class="pi pi-external-link text-[9px]"></i>
+                    Préstamo
+                  </span>
+                }
+              </td>
+
+              <!-- Usuario / Matrícula -->
+              <td class="px-4 py-4">
+                <p class="font-bold text-slate-900">{{ mov.lector.nombreCompleto }}</p>
+                <p class="mt-0.5 font-mono text-[11px] text-slate-500">
+                  Mat. {{ mov.lector.matriculaOIdentificador }}
+                </p>
+              </td>
+
+              <!-- Título del Material -->
+              <td class="max-w-xs px-4 py-4">
+                <p class="truncate font-bold text-slate-900">{{ mov.ejemplar.titulo }}</p>
+                <p class="mt-0.5 truncate text-[11px] text-slate-500">{{ mov.ejemplar.autor }}</p>
+              </td>
+
+              <!-- Código Barras -->
+              <td class="whitespace-nowrap px-4 py-4 font-mono text-xs font-bold text-slate-800">
+                {{ mov.ejemplar.codigoInventario }}
+              </td>
+
+              <!-- Responsable -->
+              <td class="whitespace-nowrap px-4 py-4 text-xs text-slate-600">
+                {{ nombreResponsableMostrador() }}
+              </td>
+
+              <!-- Estado y Acciones Rápidas -->
+              <td class="whitespace-nowrap px-4 py-4 text-right">
+                <div class="inline-flex items-center justify-end gap-2">
+                  @if (mov.estado === 'DEVUELTO') {
+                    @if (obtenerMontoMulta(mov) > 0) {
+                      <span
+                        class="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 font-mono text-[10px] font-bold text-rose-700"
+                      >
+                        <i class="pi pi-dollar text-[9px]"></i>
+                        Multa ${{ obtenerMontoMulta(mov).toFixed(2) }}
+                      </span>
+                    } @else if (mov.ejemplar.estado === 'EN_REPARACION') {
+                      <span
+                        class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 font-mono text-[10px] font-bold text-slate-700"
+                      >
+                        <i class="pi pi-wrench text-[9px]"></i>
+                        En reparación
+                      </span>
+                    } @else if (
+                      mov.ejemplar.estado === 'EXTRAVIADO' || mov.ejemplar.estado === 'BAJA'
+                    ) {
+                      <span
+                        class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 font-mono text-[10px] font-bold text-slate-700"
+                      >
+                        {{ mov.ejemplar.estado === 'EXTRAVIADO' ? 'Extraviado' : 'Baja' }}
+                      </span>
+                    } @else {
+                      <span
+                        class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-mono text-[10px] font-bold text-emerald-700"
+                      >
+                        <i class="pi pi-check text-[9px]"></i>
+                        En estante
+                      </span>
+                    }
+                    @if (
+                      mov.ejemplar.estado === 'EN_REPARACION' ||
+                      mov.ejemplar.estado === 'EXTRAVIADO' ||
+                      mov.ejemplar.estado === 'BAJA'
+                    ) {
+                      <button
+                        type="button"
+                        (click)="abrirReingresoDesdeMovimiento(mov)"
+                        class="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-700 hover:border-indigo-300 hover:text-indigo-700"
+                      >
+                        Reingresar
+                      </button>
+                    }
+                  } @else if (mov.estatusVigencia === 'VENCIDO') {
+                    <span
+                      class="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 font-mono text-[10px] font-bold text-rose-700"
+                    >
+                      <i class="pi pi-exclamation-circle text-[9px]"></i>
+                      Multa ${{ (mov.diasRetraso * 15).toFixed(2) }}
+                    </span>
+                    <button
+                      type="button"
+                      (click)="seleccionarPrestamoParaDevolucion(mov)"
+                      class="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-700 hover:border-indigo-300 hover:text-indigo-700"
+                    >
+                      Recibir
+                    </button>
+                  } @else {
+                    <span
+                      class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 font-mono text-[10px] font-bold text-emerald-700"
+                    >
+                      <i class="pi pi-check text-[9px]"></i>
+                      Completado
+                    </span>
+                    <button
+                      type="button"
+                      (click)="seleccionarPrestamoParaDevolucion(mov)"
+                      class="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[10px] font-bold text-slate-700 hover:border-indigo-300 hover:text-indigo-700"
+                    >
+                      Devolver
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="px-4 py-12 text-center text-xs text-slate-400">
+                @if (mostrador.cargandoTabla()) {
+                  <span>Cargando movimientos de circulación del turno...</span>
+                } @else {
+                  <span>
+                    No se encontraron registros de préstamos o devoluciones con los filtros
+                    actuales.
+                  </span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginación Inferior -->
+    <div
+      class="mt-4 flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs text-slate-500 sm:flex-row"
+    >
+      <span>
+        Mostrando
+        <strong class="text-slate-800">{{ mostrador.desde() }} - {{ mostrador.hasta() }}</strong>
+        de <strong class="text-slate-800">{{ mostrador.totalItems() }}</strong> registros del turno
+        matutino (07:00 - 15:00 hrs)
+      </span>
+
+      <div class="flex items-center gap-1.5">
+        <button
+          type="button"
+          (click)="mostrador.irAPagina(mostrador.pagina() - 1)"
+          [disabled]="mostrador.pagina() <= 1"
+          class="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
+        >
+          Anterior
+        </button>
+
+        @for (p of paginasTabla(); track p) {
+          <button
+            type="button"
+            (click)="mostrador.irAPagina(p)"
+            [class.bg-slate-900]="mostrador.pagina() === p"
+            [class.text-white]="mostrador.pagina() === p"
+            [class.bg-white]="mostrador.pagina() !== p"
+            [class.text-slate-700]="mostrador.pagina() !== p"
+            class="cursor-pointer rounded-lg border border-slate-200 px-3 py-1.5 font-mono text-xs font-bold transition-colors"
+          >
+            {{ p }}
+          </button>
+        }
+
+        <button
+          type="button"
+          (click)="mostrador.irAPagina(mostrador.pagina() + 1)"
+          [disabled]="mostrador.pagina() >= mostrador.totalPaginas()"
+          class="cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45"
+        >
+          Siguiente
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== MODAL: HISTORIAL COMPLETO DEL LECTOR ==================== -->
+<p-dialog
+  [(visible)]="mostrarHistorialModal"
+  [modal]="true"
+  [style]="{ width: '92vw', maxWidth: '680px' }"
+  [draggable]="false"
+  [resizable]="false"
+  header="Expediente de Circulación e Historial del Lector"
+>
+  @if (lectorValidado(); as lector) {
+    <div class="space-y-4 pt-2">
+      <div
+        class="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 p-3.5"
+      >
+        <div>
+          <p class="text-sm font-bold text-slate-900">{{ lector.nombreCompleto }}</p>
+          <p class="font-mono text-xs text-slate-500">
+            Matrícula: {{ lector.matriculaOIdentificador }} · {{ lector.carreraOArea }}
+          </p>
+        </div>
+        <span class="font-mono text-xs font-bold text-indigo-700">
+          {{ lector.prestamosVigentes.length }} vigentes ·
+          {{ lector.historialDevueltos.length }} devueltos
+        </span>
+      </div>
+
+      <div class="max-h-96 space-y-2.5 overflow-y-auto pr-1">
+        @for (item of lector.prestamosVigentes.concat(lector.historialDevueltos); track item.id) {
+          <div
+            class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 text-xs"
+          >
+            <div>
+              <p class="font-bold text-slate-900">{{ item.ejemplar.titulo }}</p>
+              <p class="font-mono text-[11px] text-slate-500">
+                {{ item.ejemplar.codigoInventario }} · Salida:
+                {{ formatearFechaCorta(item.fechaPrestamo) }} · Límite:
+                {{ formatearFechaCorta(item.fechaLimite) }}
+              </p>
+            </div>
+            <span
+              class="rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold"
+              [class.bg-emerald-50]="item.estado === 'DEVUELTO'"
+              [class.text-emerald-700]="item.estado === 'DEVUELTO'"
+              [class.bg-indigo-50]="item.estado === 'ACTIVO'"
+              [class.text-indigo-700]="item.estado === 'ACTIVO'"
+              [class.bg-rose-50]="item.estado === 'VENCIDO'"
+              [class.text-rose-700]="item.estado === 'VENCIDO'"
+            >
+              {{ item.estado }}
+            </span>
+          </div>
+        } @empty {
+          <p class="py-8 text-center text-xs text-slate-400">
+            El lector aún no registra movimientos históricos.
+          </p>
+        }
+      </div>
+    </div>
+  }
+</p-dialog>
+
+<!-- ==================== MODAL: COMPROBANTE DE PRÉSTAMO ==================== -->
+<p-dialog
+  [(visible)]="mostrarComprobanteModal"
+  [modal]="true"
+  [style]="{ width: '92vw', maxWidth: '500px' }"
+  [draggable]="false"
+  [resizable]="false"
+  header="Comprobante Institucional de Salida de Material"
+>
+  @if (ultimosPrestamosDespachados().length > 0) {
+    <div class="space-y-4 pt-2 text-xs">
+      <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-emerald-900">
+        <p class="font-bold">Préstamo autorizado y registrado</p>
+        <p class="mt-0.5 text-[11px]">
+          Titular: <strong>{{ ultimosPrestamosDespachados()[0].lector.nombreCompleto }}</strong> ({{
+            ultimosPrestamosDespachados()[0].lector.matriculaOIdentificador
+          }})
+        </p>
+      </div>
+
+      <div class="space-y-2">
+        @for (p of ultimosPrestamosDespachados(); track p.id) {
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <p class="font-bold text-slate-900">{{ p.ejemplar.titulo }}</p>
+            <p class="font-mono text-[11px] text-indigo-700">
+              Código: {{ p.ejemplar.codigoInventario }} · Fecha límite:
+              {{ formatearFechaCorta(p.fechaLimite) }}
+            </p>
+          </div>
+        }
+      </div>
+
+      <div class="flex justify-end gap-2 border-t border-slate-200 pt-3">
+        <button
+          type="button"
+          (click)="mostrarComprobanteModal.set(false)"
+          class="cursor-pointer rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200"
+        >
+          Cerrar
+        </button>
+        <button
+          type="button"
+          (click)="imprimirReciboActual()"
+          class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-600"
+        >
+          <i class="pi pi-print text-xs"></i>
+          <span>Imprimir Ticket</span>
+        </button>
+      </div>
+    </div>
+  }
+</p-dialog>
+
+<!-- ==================== MODAL: ESCÁNER ÓPTICO DE CÁMARA ==================== -->
+@if (objetivoEscaner() !== null) {
+  <app-barcode-scanner-modal
+    (codeScanned)="alEscanearCodigo($event)"
+    (closed)="objetivoEscaner.set(null)"
+  />
+}

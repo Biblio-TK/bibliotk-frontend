@@ -1,11 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import {
-  FormControl,
-  FormGroup,
-  FormsModule,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -16,20 +10,11 @@ import { ToastModule } from 'primeng/toast';
 import { AuthService } from '../../core/auth/auth.service';
 import { BookCatalogService, BookExtendedItem } from '../../core/services/book-catalog.service';
 import { BookIngestionPageComponent } from '../catalogacion/pages/book-ingestion-page/book-ingestion-page.component';
+import { MostradorPageComponent } from '../circulacion/pages/mostrador-page/mostrador-page.component';
 import { PadronPageComponent } from '../usuarios/pages/padron-page/padron-page.component';
 
 type DashboardSection =
   'INVENTARIO' | 'MOSTRADOR' | 'ALTA_MATERIAL' | 'SEDES' | 'ALUMNOS' | 'CONFIG';
-
-interface CirculationMovement {
-  id: string;
-  matricula: string;
-  usuario: string;
-  libro: string;
-  tipo: 'ENTREGA' | 'DEVOLUCION';
-  hora: string;
-  estado: 'A_TIEMPO' | 'CON_RETRASO';
-}
 
 @Component({
   selector: 'app-bibliotecario-dashboard',
@@ -44,6 +29,7 @@ interface CirculationMovement {
     DialogModule,
     ToastModule,
     BookIngestionPageComponent,
+    MostradorPageComponent,
     PadronPageComponent,
   ],
   templateUrl: './bibliotecario-dashboard.component.html',
@@ -65,7 +51,9 @@ export class BibliotecarioDashboardComponent {
     (this.activatedRoute.snapshot.data['initialSection'] as DashboardSection | undefined) ??
       (this.activatedRoute.snapshot.queryParamMap.get('seccion') === 'alta'
         ? 'ALTA_MATERIAL'
-        : 'INVENTARIO'),
+        : this.activatedRoute.snapshot.queryParamMap.get('seccion') === 'mostrador'
+          ? 'MOSTRADOR'
+          : 'INVENTARIO'),
   );
 
   // Filtros de inventario
@@ -90,20 +78,6 @@ export class BibliotecarioDashboardComponent {
     estante: new FormControl<string>(''),
     observacionesCondicion: new FormControl<string>(''),
   });
-
-  // Formulario Mostrador
-  protected readonly circulationForm = new FormGroup({
-    matricula: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    codigoEjemplar: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-  });
-
-  protected readonly movements = signal<CirculationMovement[]>([]);
 
   protected onSearchInventory(): void {
     this.catalogService.setSearch(this.searchInput());
@@ -184,36 +158,6 @@ export class BibliotecarioDashboardComponent {
       summary: 'Reporte Exportado',
       detail: 'Se ha descargado el archivo CSV del inventario maestro.',
     });
-  }
-
-  protected registerLoan(): void {
-    if (this.circulationForm.invalid) {
-      this.circulationForm.markAllAsTouched();
-      return;
-    }
-
-    const { matricula, codigoEjemplar } = this.circulationForm.getRawValue();
-
-    this.movements.update((list) => [
-      {
-        id: `mov-${Date.now()}`,
-        matricula,
-        usuario: 'Lector Activo',
-        libro: `Ejemplar [${codigoEjemplar}]`,
-        tipo: 'ENTREGA',
-        hora: 'Justo ahora',
-        estado: 'A_TIEMPO',
-      },
-      ...list,
-    ]);
-
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Préstamo Registrado',
-      detail: `Préstamo registrado exitosamente para la matrícula ${matricula}.`,
-    });
-
-    this.circulationForm.reset();
   }
 
   protected onLogout(): void {
