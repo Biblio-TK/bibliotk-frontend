@@ -15,6 +15,7 @@ import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { AuthService } from '../../core/auth/auth.service';
 import { BookCatalogService, BookExtendedItem } from '../../core/services/book-catalog.service';
+import { BookCardComponent } from './components/book-card/book-card.component';
 
 interface UserActiveLoan {
   id: string;
@@ -30,7 +31,15 @@ interface UserActiveLoan {
 @Component({
   selector: 'app-catalogo',
   standalone: true,
-  imports: [RouterLink, FormsModule, ButtonModule, TagModule, DialogModule, ToastModule],
+  imports: [
+    RouterLink,
+    FormsModule,
+    ButtonModule,
+    TagModule,
+    DialogModule,
+    ToastModule,
+    BookCardComponent,
+  ],
   templateUrl: './catalogo.component.html',
   styleUrl: './catalogo.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -120,10 +129,6 @@ export class CatalogoComponent implements OnInit {
     this.catalogService.setCategory(catName);
   }
 
-  protected onSetFormat(format: 'TODOS' | 'FISICO' | 'DIGITAL'): void {
-    this.catalogService.setFormat(format);
-  }
-
   protected onSetAvailability(avail: string): void {
     this.catalogService.setAvailability(avail);
   }
@@ -147,8 +152,11 @@ export class CatalogoComponent implements OnInit {
   }
 
   protected openBookDetails(book: BookExtendedItem): void {
-    this.selectedBook.set(book);
-    this.showBookDialog.set(true);
+    void this.router.navigate(['/catalogo', book.id]);
+  }
+
+  protected onBookCardFavorite(payload: { bookId: string; event: Event }): void {
+    this.toggleFavorite(payload.bookId, payload.event);
   }
 
   protected openCredentialModal(): void {

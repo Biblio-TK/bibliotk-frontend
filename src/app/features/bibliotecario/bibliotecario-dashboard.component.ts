@@ -10,11 +10,12 @@ import { ToastModule } from 'primeng/toast';
 import { AuthService } from '../../core/auth/auth.service';
 import { BookCatalogService, BookExtendedItem } from '../../core/services/book-catalog.service';
 import { BookIngestionPageComponent } from '../catalogacion/pages/book-ingestion-page/book-ingestion-page.component';
+import { BookDetailPageComponent } from '../catalogo/pages/book-detail-page/book-detail-page.component';
 import { MostradorPageComponent } from '../circulacion/pages/mostrador-page/mostrador-page.component';
 import { PadronPageComponent } from '../usuarios/pages/padron-page/padron-page.component';
 
 type DashboardSection =
-  'INVENTARIO' | 'MOSTRADOR' | 'ALTA_MATERIAL' | 'SEDES' | 'ALUMNOS' | 'CONFIG';
+  'INVENTARIO' | 'DETALLE_LIBRO' | 'MOSTRADOR' | 'ALTA_MATERIAL' | 'SEDES' | 'ALUMNOS' | 'CONFIG';
 
 @Component({
   selector: 'app-bibliotecario-dashboard',
@@ -29,6 +30,7 @@ type DashboardSection =
     DialogModule,
     ToastModule,
     BookIngestionPageComponent,
+    BookDetailPageComponent,
     MostradorPageComponent,
     PadronPageComponent,
   ],
@@ -64,10 +66,11 @@ export class BibliotecarioDashboardComponent {
   protected readonly onlyPhysicalFilter = signal<boolean>(true);
   protected readonly selectedBooks = signal<BookExtendedItem[]>([]);
 
-  // Modales
+  // Modales y detalle embebido
   protected readonly showStatusDialog = signal<boolean>(false);
   protected readonly showImportDialog = signal<boolean>(false);
   protected readonly targetBookForStatus = signal<BookExtendedItem | null>(null);
+  protected readonly selectedDetailBookId = signal<string | null>(null);
 
   // Formulario para Actualizar Estado de Ejemplar
   protected readonly updateStatusForm = new FormGroup({
@@ -85,6 +88,16 @@ export class BibliotecarioDashboardComponent {
 
   protected openNewBookModal(): void {
     this.activeSection.set('ALTA_MATERIAL');
+  }
+
+  protected openBookDetail(book: BookExtendedItem): void {
+    this.selectedDetailBookId.set(book.id);
+    this.activeSection.set('DETALLE_LIBRO');
+  }
+
+  protected closeBookDetail(): void {
+    this.selectedDetailBookId.set(null);
+    this.activeSection.set('INVENTARIO');
   }
 
   protected openStatusModal(book: BookExtendedItem): void {
