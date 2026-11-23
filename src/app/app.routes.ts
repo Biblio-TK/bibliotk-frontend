@@ -13,6 +13,13 @@ export const routes: Routes = [
       import('./features/catalogo/catalogo.component').then((m) => m.CatalogoComponent),
   },
   {
+    path: 'catalogo/:id',
+    loadComponent: () =>
+      import('./features/catalogo/pages/book-detail-page/book-detail-page.component').then(
+        (m) => m.BookDetailPageComponent,
+      ),
+  },
+  {
     path: 'login',
     loadComponent: () =>
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),

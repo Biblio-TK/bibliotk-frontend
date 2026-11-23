@@ -150,14 +150,14 @@
         <h1
           class="text-3xl sm:text-4xl font-serif font-bold text-slate-900 tracking-tight leading-tight"
         >
-          Catálogo de Libros y Recursos
+          Catálogo de Libros
         </h1>
         <p class="mt-2 text-sm text-slate-600 leading-relaxed">
-          Explora el acervo bibliográfico físico y digital de la universidad. Consulta
-          disponibilidad en sala y solicita préstamos a domicilio.
+          Explora el acervo bibliográfico de la universidad. Consulta disponibilidad, ubicación
+          exacta en estantería y solicita préstamos a domicilio.
         </p>
 
-        <!-- Search Bar with Formats -->
+        <!-- Search Bar -->
         <div
           class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 p-1.5 bg-slate-50 border border-slate-300 rounded-2xl shadow-xs"
         >
@@ -170,42 +170,6 @@
               placeholder="Buscar por título, autor, editorial o ISBN..."
               class="w-full px-3 py-2.5 bg-transparent text-sm text-slate-900 placeholder-slate-400 focus:outline-hidden font-medium"
             />
-          </div>
-
-          <!-- Format selector pills -->
-          <div
-            class="flex items-center gap-1 px-2 py-1 bg-white rounded-xl border border-slate-200 self-center"
-          >
-            <button
-              type="button"
-              (click)="onSetFormat('TODOS')"
-              [class.bg-slate-900]="catalogService.selectedFormat() === 'TODOS'"
-              [class.text-white]="catalogService.selectedFormat() === 'TODOS'"
-              [class.text-slate-600]="catalogService.selectedFormat() !== 'TODOS'"
-              class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer"
-            >
-              Todos
-            </button>
-            <button
-              type="button"
-              (click)="onSetFormat('FISICO')"
-              [class.bg-slate-900]="catalogService.selectedFormat() === 'FISICO'"
-              [class.text-white]="catalogService.selectedFormat() === 'FISICO'"
-              [class.text-slate-600]="catalogService.selectedFormat() !== 'FISICO'"
-              class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer"
-            >
-              Físico en Sala
-            </button>
-            <button
-              type="button"
-              (click)="onSetFormat('DIGITAL')"
-              [class.bg-slate-900]="catalogService.selectedFormat() === 'DIGITAL'"
-              [class.text-white]="catalogService.selectedFormat() === 'DIGITAL'"
-              [class.text-slate-600]="catalogService.selectedFormat() !== 'DIGITAL'"
-              class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer"
-            >
-              Digital / E-book
-            </button>
           </div>
 
           <button
@@ -341,44 +305,6 @@
                 <span class="text-[10px] text-slate-400 font-mono">
                   {{ catalogService.stats().prestamosActivos }}
                 </span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Formato -->
-          <div class="mt-6 pt-5 border-t border-slate-100">
-            <h3 class="text-xs uppercase font-mono font-bold tracking-wider text-slate-400 mb-3">
-              Formato
-            </h3>
-            <div class="space-y-2">
-              <button
-                type="button"
-                (click)="onSetFormat('FISICO')"
-                class="flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-slate-50 cursor-pointer text-xs text-slate-700 transition-colors"
-                [class.bg-blue-50]="catalogService.selectedFormat() === 'FISICO'"
-                [class.text-blue-700]="catalogService.selectedFormat() === 'FISICO'"
-                [class.font-semibold]="catalogService.selectedFormat() === 'FISICO'"
-              >
-                <span class="flex items-center gap-2">
-                  <i class="pi pi-book text-xs text-blue-500"></i>
-                  <span>Físico (Impreso en estante)</span>
-                </span>
-                <span class="text-[11px] text-slate-400 font-mono">312</span>
-              </button>
-
-              <button
-                type="button"
-                (click)="onSetFormat('DIGITAL')"
-                class="flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-slate-50 cursor-pointer text-xs text-slate-700 transition-colors"
-                [class.bg-indigo-50]="catalogService.selectedFormat() === 'DIGITAL'"
-                [class.text-indigo-700]="catalogService.selectedFormat() === 'DIGITAL'"
-                [class.font-semibold]="catalogService.selectedFormat() === 'DIGITAL'"
-              >
-                <span class="flex items-center gap-2">
-                  <i class="pi pi-desktop text-xs text-indigo-500"></i>
-                  <span>Digital (E-book)</span>
-                </span>
-                <span class="text-[11px] text-slate-400 font-mono">88</span>
               </button>
             </div>
           </div>
@@ -551,162 +477,12 @@
           @if (viewMode() === 'GRID') {
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               @for (book of catalogService.paginatedBooks(); track book.id) {
-                <article
-                  (click)="openBookDetails(book)"
-                  (keyup.enter)="openBookDetails(book)"
-                  tabindex="0"
-                  role="button"
-                  class="group bg-white rounded-2xl border border-slate-200/90 hover:border-indigo-300 hover:shadow-xl transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer relative"
-                >
-                  <!-- Card Header with Badges -->
-                  <div class="p-4 pb-0 flex items-center justify-between gap-2 z-10">
-                    <span
-                      [class.bg-blue-100]="book.formato === 'FISICO'"
-                      [class.text-blue-700]="book.formato === 'FISICO'"
-                      [class.bg-purple-100]="book.formato === 'DIGITAL'"
-                      [class.text-purple-700]="book.formato === 'DIGITAL'"
-                      class="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold tracking-wider uppercase inline-flex items-center gap-1.5"
-                    >
-                      <i
-                        class="pi"
-                        [class.pi-book]="book.formato === 'FISICO'"
-                        [class.pi-desktop]="book.formato === 'DIGITAL'"
-                      ></i>
-                      {{ book.formato }}
-                    </span>
-
-                    <!-- Favorite Button -->
-                    <button
-                      type="button"
-                      (click)="toggleFavorite(book.id, $event)"
-                      [class.text-red-500]="favorites().has(book.id)"
-                      [class.text-slate-400]="!favorites().has(book.id)"
-                      class="w-7 h-7 rounded-full bg-slate-50 hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer"
-                      title="Guardar en favoritos"
-                    >
-                      <i
-                        class="pi"
-                        [class.pi-heart-fill]="favorites().has(book.id)"
-                        [class.pi-heart]="!favorites().has(book.id)"
-                      ></i>
-                    </button>
-                  </div>
-
-                  <!-- Book Cover Container -->
-                  <div class="px-6 pt-2 pb-4 flex justify-center items-center relative">
-                    <div
-                      class="relative w-36 h-48 rounded-lg shadow-md group-hover:shadow-xl transition-transform duration-300 group-hover:-translate-y-1 overflow-hidden bg-slate-100 border border-slate-200"
-                    >
-                      <img
-                        [src]="book.portadaUrl"
-                        [alt]="book.titulo"
-                        loading="lazy"
-                        class="w-full h-full object-cover"
-                        (error)="
-                          book.portadaUrl =
-                            'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=600&auto=format&fit=crop'
-                        "
-                      />
-                      <!-- Subtle book spine effect -->
-                      <div
-                        class="absolute inset-y-0 left-0 w-2.5 bg-linear-to-r from-black/40 via-black/10 to-transparent pointer-events-none"
-                      ></div>
-                    </div>
-                  </div>
-
-                  <!-- Book Body Info -->
-                  <div class="p-5 pt-0 flex-1 flex flex-col justify-between space-y-3">
-                    <!-- Availability Badge -->
-                    <div>
-                      @if (book.formato === 'DIGITAL') {
-                        <span
-                          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800"
-                        >
-                          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                          Acceso Ilimitado (Digital)
-                        </span>
-                      } @else if (book.availableCopies > 1) {
-                        <span
-                          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800"
-                        >
-                          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                          Disponible ({{ book.availableCopies }} copias)
-                        </span>
-                      } @else if (book.availableCopies === 1) {
-                        <span
-                          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800"
-                        >
-                          <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                          Última copia en sala
-                        </span>
-                      } @else {
-                        <span
-                          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-100 text-purple-800"
-                        >
-                          <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
-                          En préstamo activo
-                        </span>
-                      }
-
-                      <!-- Meta: Editorial & Rating -->
-                      <div
-                        class="mt-2.5 flex items-center justify-between text-[11px] text-slate-500"
-                      >
-                        <span
-                          >{{ book.editorial ?? 'MIT Press' }} ·
-                          {{ book.anioPublicacion ?? 2022 }}</span
-                        >
-                        <span class="flex items-center gap-1 font-semibold text-slate-700">
-                          <i class="pi pi-star-fill text-amber-400 text-[10px]"></i>
-                          {{ book.rating ?? 4.9 }} ({{ book.reviewCount ?? 142 }})
-                        </span>
-                      </div>
-
-                      <!-- Title -->
-                      <h2
-                        class="mt-1.5 text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-2 leading-snug"
-                      >
-                        {{ book.titulo }}
-                      </h2>
-
-                      <!-- Author -->
-                      <p class="text-xs text-slate-500 line-clamp-1 mt-0.5">
-                        {{ book.autor }}
-                      </p>
-                    </div>
-
-                    <!-- Location Pills (Dewey & Shelf) -->
-                    <div
-                      class="pt-2 border-t border-slate-100 flex items-center gap-1.5 text-[10px] font-mono text-slate-600"
-                    >
-                      <span
-                        class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200"
-                        title="Clasificación Dewey"
-                      >
-                        {{ book.dewey ?? '005.13 COR' }}
-                      </span>
-                      <span
-                        class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200"
-                        title="Ubicación Física"
-                      >
-                        {{ book.ubicacionEstante ?? 'Estante A-04' }}
-                      </span>
-                    </div>
-
-                    <!-- Action Buttons -->
-                    <div class="pt-1 flex items-center justify-end">
-                      <!-- Info icon button -->
-                      <button
-                        type="button"
-                        (click)="openBookDetails(book)"
-                        class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
-                        title="Ver ficha completa"
-                      >
-                        <i class="pi pi-info-circle text-xs"></i>
-                      </button>
-                    </div>
-                  </div>
-                </article>
+                <app-book-card
+                  [book]="book"
+                  [isFavorite]="favorites().has(book.id)"
+                  (selected)="openBookDetails($event)"
+                  (favoriteToggled)="onBookCardFavorite($event)"
+                />
               }
             </div>
           } @else {
@@ -734,7 +510,7 @@
                       <span
                         class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold"
                       >
-                        {{ book.formato }}
+                        {{ book.categoria ?? 'Acervo' }}
                       </span>
                       <span class="text-xs text-slate-500">
                         {{ book.editorial }} · {{ book.anioPublicacion }}
@@ -867,12 +643,13 @@
           <div
             class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"
           >
-            <i class="pi pi-desktop text-lg"></i>
+            <i class="pi pi-map-marker text-lg"></i>
           </div>
           <div>
-            <h4 class="text-xs font-bold text-slate-900">Recursos Digitales</h4>
+            <h4 class="text-xs font-bold text-slate-900">Ubicación en Estantería</h4>
             <p class="mt-1 text-xs text-slate-500 leading-relaxed">
-              Acceso ilimitado a e-books y bases de datos académicas desde cualquier lugar.
+              Consulta el pasillo y estante exacto en la ficha de cada libro para localizarlo al
+              instante.
             </p>
           </div>
         </div>
@@ -969,7 +746,8 @@
         <p class="text-xs text-slate-600 leading-relaxed">
           {{
             book.sinopsis ??
-              'Texto esencial para el plan académico institucional. Consultable en sala o préstamo externo con credencial vigente.'
+              'Texto esencial para el plan académico institucional. Consultable en sala o préstamo externo con credencial
+        vigente.'
           }}
         </p>
       </div>
