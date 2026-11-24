@@ -9,15 +9,15 @@ import { RequestBuilder } from '../../request-builder';
 
 import { PanelLectorPrestamosDto } from '../../models/panel-lector-prestamos-dto';
 
-export interface ObtenerMisPrestamos$Params {}
+export interface ObtenerMisPrestamos_1$Params {}
 
-export function obtenerMisPrestamos(
+export function obtenerMisPrestamos_1(
   http: HttpClient,
   rootUrl: string,
-  params?: ObtenerMisPrestamos$Params,
+  params?: ObtenerMisPrestamos_1$Params,
   context?: HttpContext,
 ): Observable<StrictHttpResponse<PanelLectorPrestamosDto>> {
-  const rb = new RequestBuilder(rootUrl, obtenerMisPrestamos.PATH, 'get');
+  const rb = new RequestBuilder(rootUrl, obtenerMisPrestamos_1.PATH, 'get');
   if (params) {
   }
 
@@ -29,4 +29,4 @@ export function obtenerMisPrestamos(
   );
 }
 
-obtenerMisPrestamos.PATH = '/prestamos/mis-prestamos';
+obtenerMisPrestamos_1.PATH = '/prestamos/mis-prestamos';

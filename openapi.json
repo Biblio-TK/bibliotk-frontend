@@ -306,6 +306,284 @@
         "tags": ["Libros"]
       }
     },
+    "/catalogo/libros": {
+      "get": {
+        "description": "Consulta paginada de libros con búsqueda por texto, filtros por categoría, formato, disponibilidad y ubicaciones físicas.",
+        "operationId": "buscarLibrosCatalogo",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Número de página a consultar (inicia en 1).",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Cantidad de libros por página (máximo 50).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 12,
+              "example": 12,
+              "type": "number"
+            }
+          },
+          {
+            "name": "busqueda",
+            "required": false,
+            "in": "query",
+            "description": "Texto para buscar por título, subtítulo, ISBN o nombre del autor.",
+            "schema": {
+              "maxLength": 150,
+              "example": "Clean Code",
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoriaId",
+            "required": false,
+            "in": "query",
+            "description": "ID de la categoría temática para filtrar los resultados.",
+            "schema": {
+              "minimum": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "formato",
+            "required": false,
+            "in": "query",
+            "description": "Formato del material ('FISICO' o 'DIGITAL').",
+            "schema": {
+              "example": "FISICO",
+              "type": "string",
+              "enum": ["FISICO", "DIGITAL"]
+            }
+          },
+          {
+            "name": "soloDisponibles",
+            "required": false,
+            "in": "query",
+            "description": "Si es true, muestra únicamente libros digitales o con ejemplares disponibles para préstamo.",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "orden",
+            "required": false,
+            "in": "query",
+            "description": "Criterio de ordenamiento de los resultados ('RELEVANCIA', 'TITULO_ASC', 'ANIO_DESC', 'MAS_RECIENTES').",
+            "schema": {
+              "default": "RELEVANCIA",
+              "example": "RELEVANCIA",
+              "type": "string",
+              "enum": ["RELEVANCIA", "TITULO_ASC", "ANIO_DESC", "MAS_RECIENTES"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado de libros del catálogo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedCatalogoLibrosDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros de búsqueda o paginación inválidos."
+          }
+        },
+        "summary": "Buscar libros en el catálogo",
+        "tags": ["Catalogo"]
+      }
+    },
+    "/catalogo/libros/{id}": {
+      "get": {
+        "description": "Devuelve la ficha bibliográfica completa, autores, disponibilidad actual y la ubicación exacta en pasillo y estante de cada ejemplar.",
+        "operationId": "obtenerDetalleLibroCatalogo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID único del libro a consultar.",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ficha detallada del libro.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FichaDetalladaLibroDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El ID del libro no tiene un formato UUID válido."
+          },
+          "404": {
+            "description": "Libro no encontrado en el catálogo."
+          }
+        },
+        "summary": "Ver detalle y ubicación de un libro",
+        "tags": ["Catalogo"]
+      }
+    },
+    "/catalogo/libros/{id}/recomendaciones": {
+      "get": {
+        "description": "Sugiere otros títulos del catálogo que comparten el mismo autor o categoría temática, dando prioridad a los ejemplares disponibles.",
+        "operationId": "obtenerRecomendacionesPorLibro",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID único del libro a consultar.",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Cantidad máxima de recomendaciones a devolver (entre 1 y 12).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 12,
+              "default": 6,
+              "example": 6,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de libros recomendados.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecomendacionPorLibroDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID de libro o límite inválido."
+          },
+          "404": {
+            "description": "Libro base no encontrado."
+          }
+        },
+        "summary": "Ver libros recomendados similares",
+        "tags": ["Catalogo"]
+      }
+    },
+    "/catalogo/recomendaciones/lector/{usuarioId}": {
+      "get": {
+        "description": "Sugiere libros disponibles que el lector aún no ha pedido, basándose en los autores y categorías de sus préstamos anteriores.",
+        "operationId": "obtenerRecomendacionesPorLector",
+        "parameters": [
+          {
+            "name": "usuarioId",
+            "required": true,
+            "in": "path",
+            "description": "ID único del lector para consultar sus recomendaciones.",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Cantidad máxima de recomendaciones a devolver (entre 1 y 12).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 12,
+              "default": 6,
+              "example": 6,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de recomendaciones para el lector.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecomendacionPorLectorDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID de lector o límite inválido."
+          },
+          "404": {
+            "description": "Lector no encontrado."
+          }
+        },
+        "summary": "Ver recomendaciones para un lector",
+        "tags": ["Catalogo"]
+      }
+    },
+    "/catalogo/categorias": {
+      "get": {
+        "description": "Devuelve todas las categorías ordenadas alfabéticamente junto con el total de libros registrados en cada una.",
+        "operationId": "listarCategoriasCatalogo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Lista de categorías con conteo de libros.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CategoriaCatalogoDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Listar categorías del catálogo",
+        "tags": ["Catalogo"]
+      }
+    },
     "/circulacion/mis-prestamos": {
       "get": {
         "description": "Devuelve los ejemplares en poder del lector autenticado con su fecha límite, días restantes y nivel de urgencia.",
@@ -1211,6 +1489,655 @@
         ],
         "summary": "Renovar plazo de un préstamo activo",
         "tags": ["Prestamos"]
+      }
+    },
+    "/auditoria/logs": {
+      "get": {
+        "description": "Consulta paginada de la bitácora del sistema con filtros por módulo, nivel, usuario, acción y fechas.",
+        "operationId": "consultarBitacoraAuditoria",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Número de página (inicia en 1).",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Cantidad de registros por página (máximo 100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "modulo",
+            "required": false,
+            "in": "query",
+            "description": "Módulo donde ocurrió la acción (AUTH, INVENTARIO, PRESTAMOS, MULTAS, USUARIOS).",
+            "schema": {
+              "maxLength": 50,
+              "example": "MULTAS",
+              "type": "string"
+            }
+          },
+          {
+            "name": "nivel",
+            "required": false,
+            "in": "query",
+            "description": "Nivel de importancia del evento.",
+            "schema": {
+              "example": "INFO",
+              "type": "string",
+              "enum": ["INFO", "WARNING", "CRITICO", "SEGURIDAD", "SYNC_OFFLINE"]
+            }
+          },
+          {
+            "name": "usuarioId",
+            "required": false,
+            "in": "query",
+            "description": "ID del usuario que realizó la acción.",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          },
+          {
+            "name": "entidadAfectada",
+            "required": false,
+            "in": "query",
+            "description": "Tabla o entidad afectada.",
+            "schema": {
+              "maxLength": 50,
+              "example": "multas",
+              "type": "string"
+            }
+          },
+          {
+            "name": "accion",
+            "required": false,
+            "in": "query",
+            "description": "Nombre de la acción realizada.",
+            "schema": {
+              "maxLength": 100,
+              "example": "PAGAR_MULTA_EFECTIVO",
+              "type": "string"
+            }
+          },
+          {
+            "name": "fechaDesde",
+            "required": false,
+            "in": "query",
+            "description": "Fecha inicial de búsqueda (ISO 8601).",
+            "schema": {
+              "example": "2026-01-01T00:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "fechaHasta",
+            "required": false,
+            "in": "query",
+            "description": "Fecha final de búsqueda (ISO 8601).",
+            "schema": {
+              "example": "2026-12-31T23:59:59.999Z",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado de auditoría.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedLogsAuditoriaResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtros o rango de fechas inválidos."
+          },
+          "401": {
+            "description": "Token inválido o expirado."
+          },
+          "403": {
+            "description": "Acceso exclusivo para administradores."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar eventos de auditoría",
+        "tags": ["Auditoria"]
+      }
+    },
+    "/auditoria/logs/{id}": {
+      "get": {
+        "description": "Devuelve toda la información de un evento registrado, incluyendo los datos anteriores y nuevos.",
+        "operationId": "obtenerDetalleLogAuditoria",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID numérico del registro de auditoría.",
+            "schema": {
+              "minimum": 1,
+              "example": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detalle del evento de auditoría.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogAuditoriaDetalleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID inválido."
+          },
+          "401": {
+            "description": "Token inválido o expirado."
+          },
+          "403": {
+            "description": "Acceso exclusivo para administradores."
+          },
+          "404": {
+            "description": "Registro de auditoría no encontrado."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Obtener detalle de un evento de auditoría",
+        "tags": ["Auditoria"]
+      }
+    },
+    "/multas/sincronizar-retrasos": {
+      "post": {
+        "description": "Busca préstamos no devueltos con fecha límite vencida, los marca como VENCIDO y crea o actualiza sus multas pendientes.",
+        "operationId": "sincronizarRetrasosMultas",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Cálculo de retrasos ejecutado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoSincronizacionRetrasosDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token inválido o expirado."
+          },
+          "403": {
+            "description": "Sin permisos para ejecutar esta acción."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Calcular multas de préstamos vencidos",
+        "tags": ["Multas"]
+      }
+    },
+    "/multas/sancion-material": {
+      "post": {
+        "description": "Crea una multa pendiente por daño o extravío de material y actualiza el estado del préstamo y del ejemplar.",
+        "operationId": "registrarSancionMaterial",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrearMultaMaterialDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Multa registrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MultaDetalladaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos o falta indicar el monto."
+          },
+          "401": {
+            "description": "Token inválido o expirado."
+          },
+          "403": {
+            "description": "Sin permisos para registrar multas."
+          },
+          "404": {
+            "description": "Préstamo no encontrado."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Registrar multa por daño o pérdida",
+        "tags": ["Multas"]
+      }
+    },
+    "/multas/{id}/pagar-efectivo": {
+      "patch": {
+        "description": "Marca una multa pendiente como pagada en efectivo y le asigna su folio de recibo.",
+        "operationId": "pagarMultaEfectivo",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID de la multa.",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PagarMultaEfectivoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pago registrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MultaDetalladaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos."
+          },
+          "401": {
+            "description": "Token inválido o expirado."
+          },
+          "403": {
+            "description": "Sin permisos para cobrar multas."
+          },
+          "404": {
+            "description": "Multa no encontrada."
+          },
+          "409": {
+            "description": "La multa ya fue pagada o condonada."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Pagar multa en efectivo",
+        "tags": ["Multas"]
+      }
+    },
+    "/multas/{id}/condonar": {
+      "patch": {
+        "description": "Cambia el estado de una multa pendiente a condonada guardando el motivo de autorización.",
+        "operationId": "condonarMulta",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "ID de la multa.",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CondonarMultaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Multa condonada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MultaDetalladaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "La justificación debe tener al menos 10 caracteres."
+          },
+          "401": {
+            "description": "Token inválido o expirado."
+          },
+          "403": {
+            "description": "Sin permisos para condonar multas."
+          },
+          "404": {
+            "description": "Multa no encontrada."
+          },
+          "409": {
+            "description": "La multa ya fue pagada o condonada."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Condonar multa",
+        "tags": ["Multas"]
+      }
+    },
+    "/multas": {
+      "get": {
+        "description": "Consulta paginada de multas con filtros por estado, motivo, usuario o búsqueda por nombre y matrícula.",
+        "operationId": "listarMultas",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Número de página (inicia en 1).",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Cantidad de registros por página (máximo 100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "estado",
+            "required": false,
+            "in": "query",
+            "description": "Estado de la multa (PENDIENTE, PAGADA_EFECTIVO, CONDONADA).",
+            "schema": {
+              "example": "PENDIENTE",
+              "type": "string",
+              "enum": ["PENDIENTE", "PAGADA_EFECTIVO", "CONDONADA"]
+            }
+          },
+          {
+            "name": "motivo",
+            "required": false,
+            "in": "query",
+            "description": "Motivo de la multa (RETRASO, DANO_MATERIAL, PERDIDA_MATERIAL).",
+            "schema": {
+              "example": "RETRASO",
+              "type": "string",
+              "enum": ["RETRASO", "DANO_MATERIAL", "PERDIDA_MATERIAL"]
+            }
+          },
+          {
+            "name": "usuarioId",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar por ID de usuario.",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          },
+          {
+            "name": "busqueda",
+            "required": false,
+            "in": "query",
+            "description": "Búsqueda por nombre, apellidos o matrícula del lector.",
+            "schema": {
+              "maxLength": 120,
+              "example": "20260001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado de multas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedMultasResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtros inválidos."
+          },
+          "401": {
+            "description": "Token inválido o expirado."
+          },
+          "403": {
+            "description": "Sin permisos para consultar el listado general."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar multas",
+        "tags": ["Multas"]
+      }
+    },
+    "/multas/configuracion": {
+      "get": {
+        "description": "Devuelve los parámetros actuales de tarifas, días de préstamo y límite de libros.",
+        "operationId": "listarConfiguracionMultas",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Lista de parámetros de configuración.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ParametroConfiguracionDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token inválido o expirado."
+          },
+          "403": {
+            "description": "Sin permisos para consultar la configuración."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar configuración de multas y préstamos",
+        "tags": ["Multas"]
+      }
+    },
+    "/multas/configuracion/{clave}": {
+      "patch": {
+        "description": "Modifica el valor de un parámetro operativo (como la tarifa diaria de multa) y guarda el cambio en auditoría.",
+        "operationId": "actualizarConfiguracionMultas",
+        "parameters": [
+          {
+            "name": "clave",
+            "required": true,
+            "in": "path",
+            "description": "Clave del parámetro a modificar.",
+            "schema": {
+              "maxLength": 60,
+              "example": "MONTO_MULTA_DIARIA",
+              "type": "string",
+              "enum": [
+                "MONTO_MULTA_DIARIA",
+                "DIAS_PRESTAMO_DEFAULT",
+                "LIMITE_LIBROS_DEFAULT",
+                "MAX_LIBROS_DEFAULT",
+                "MAX_RENOVACIONES"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActualizarConfiguracionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Parámetro actualizado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParametroConfiguracionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Clave no permitida o valor con formato inválido."
+          },
+          "401": {
+            "description": "Token inválido o expirado."
+          },
+          "403": {
+            "description": "Solo el administrador puede modificar la configuración."
+          },
+          "404": {
+            "description": "Parámetro no encontrado."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Actualizar parámetro de configuración",
+        "tags": ["Multas"]
+      }
+    },
+    "/multas/usuario/{usuarioId}": {
+      "get": {
+        "description": "Devuelve las multas del lector, el monto total pendiente y si tiene bloqueo por adeudo.",
+        "operationId": "obtenerAdeudosPorUsuario",
+        "parameters": [
+          {
+            "name": "usuarioId",
+            "required": true,
+            "in": "path",
+            "description": "ID del usuario a consultar.",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resumen de multas del usuario.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumenAdeudosUsuarioDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID de usuario inválido."
+          },
+          "401": {
+            "description": "Token inválido o expirado."
+          },
+          "403": {
+            "description": "No puedes consultar las multas de otro usuario."
+          },
+          "404": {
+            "description": "Usuario no encontrado."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar multas de un usuario",
+        "tags": ["Multas"]
       }
     }
   },
@@ -2188,6 +3115,848 @@
             "maxLength": 1000
           }
         }
+      },
+      "CategoriaResumenLibroDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "ID de la categoría.",
+            "example": 1
+          },
+          "nombre": {
+            "type": "string",
+            "description": "Nombre de la categoría.",
+            "example": "Ingeniería de Software"
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true,
+            "description": "Descripción de la categoría.",
+            "example": "Libros sobre desarrollo y arquitectura de software."
+          }
+        },
+        "required": ["id", "nombre", "descripcion"]
+      },
+      "AutorResumenCatalogoDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "ID del autor.",
+            "example": 1
+          },
+          "nombreCompleto": {
+            "type": "string",
+            "description": "Nombre completo del autor.",
+            "example": "Robert C. Martin"
+          },
+          "esAutorPrincipal": {
+            "type": "boolean",
+            "description": "Indica si es el autor principal de la obra.",
+            "example": true
+          }
+        },
+        "required": ["id", "nombreCompleto", "esAutorPrincipal"]
+      },
+      "DisponibilidadTiempoRealDto": {
+        "type": "object",
+        "properties": {
+          "copiasTotales": {
+            "type": "number",
+            "description": "Total de ejemplares operativos del libro (excluye bajas y extravíos).",
+            "example": 3
+          },
+          "copiasDisponibles": {
+            "type": "number",
+            "description": "Cantidad de ejemplares listos para préstamo a domicilio.",
+            "example": 2
+          },
+          "copiasSoloSala": {
+            "type": "number",
+            "description": "Cantidad de ejemplares reservados para lectura en sala.",
+            "example": 0
+          },
+          "copiasPrestadas": {
+            "type": "number",
+            "description": "Cantidad de ejemplares prestados actualmente.",
+            "example": 1
+          },
+          "copiasEnReparacion": {
+            "type": "number",
+            "description": "Cantidad de ejemplares en reparación o mantenimiento físico.",
+            "example": 0
+          },
+          "etiquetaDisponibilidad": {
+            "type": "string",
+            "description": "Etiqueta de disponibilidad para mostrar en pantalla ('DISPONIBLE_AHORA', 'PRESTAMO_EN_SALA', 'NO_DISPONIBLE').",
+            "example": "DISPONIBLE_AHORA",
+            "enum": ["DISPONIBLE_AHORA", "PRESTAMO_EN_SALA", "NO_DISPONIBLE"]
+          }
+        },
+        "required": [
+          "copiasTotales",
+          "copiasDisponibles",
+          "copiasSoloSala",
+          "copiasPrestadas",
+          "copiasEnReparacion",
+          "etiquetaDisponibilidad"
+        ]
+      },
+      "UbicacionTopograficaPublicaDto": {
+        "type": "object",
+        "properties": {
+          "pasillo": {
+            "type": "string",
+            "description": "Pasillo donde se encuentra el ejemplar.",
+            "example": "Pasillo A-1"
+          },
+          "estante": {
+            "type": "string",
+            "description": "Estante o mueble donde se ubica el ejemplar.",
+            "example": "Estante 2"
+          },
+          "nivelRepisa": {
+            "type": "string",
+            "nullable": true,
+            "description": "Nivel o fila de la repisa.",
+            "example": "Repisa 3"
+          },
+          "signaturaTopografica": {
+            "type": "string",
+            "description": "Código de clasificación topográfica.",
+            "example": "QA76.73.C153 M37"
+          }
+        },
+        "required": ["pasillo", "estante", "nivelRepisa", "signaturaTopografica"]
+      },
+      "TarjetaLibroCatalogoDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID único del libro.",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "isbn": {
+            "type": "string",
+            "nullable": true,
+            "description": "Código ISBN-10 o ISBN-13 del libro.",
+            "example": "9780132350884"
+          },
+          "titulo": {
+            "type": "string",
+            "description": "Título principal de la obra.",
+            "example": "Clean Code: Manual de desarrollo ágil de software"
+          },
+          "subtitulo": {
+            "type": "string",
+            "nullable": true,
+            "description": "Subtítulo complementario."
+          },
+          "editorial": {
+            "type": "string",
+            "nullable": true,
+            "description": "Editorial de publicación.",
+            "example": "Prentice Hall"
+          },
+          "anioPublicacion": {
+            "type": "number",
+            "nullable": true,
+            "description": "Año de publicación.",
+            "example": 2008
+          },
+          "edicion": {
+            "type": "string",
+            "nullable": true,
+            "description": "Edición de la obra.",
+            "example": "1ra Edición"
+          },
+          "idioma": {
+            "type": "string",
+            "nullable": true,
+            "description": "Idioma principal del libro.",
+            "example": "Español"
+          },
+          "numeroPaginas": {
+            "type": "number",
+            "nullable": true,
+            "description": "Cantidad total de páginas.",
+            "example": 464
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true,
+            "description": "Sinopsis o resumen del contenido.",
+            "example": "Guía práctica para escribir código limpio y mantenible."
+          },
+          "portadaUrl": {
+            "type": "string",
+            "description": "URL de la portada del libro (usa imagen por defecto si no tiene portada).",
+            "example": "https://covers.openlibrary.org/b/isbn/9780132350884-L.jpg"
+          },
+          "formato": {
+            "type": "string",
+            "description": "Formato del material ('FISICO' o 'DIGITAL').",
+            "example": "FISICO",
+            "enum": ["FISICO", "DIGITAL"]
+          },
+          "urlRecursoDigital": {
+            "type": "string",
+            "nullable": true,
+            "description": "Enlace de acceso cuando el libro es digital."
+          },
+          "categoriaId": {
+            "type": "number",
+            "nullable": true,
+            "description": "ID de la categoría asignada.",
+            "example": 1
+          },
+          "categoria": {
+            "nullable": true,
+            "description": "Información de la categoría del libro.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoriaResumenLibroDto"
+              }
+            ]
+          },
+          "autores": {
+            "description": "Lista de autores ordenados empezando por el autor principal.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutorResumenCatalogoDto"
+            }
+          },
+          "disponibilidad": {
+            "description": "Resumen de disponibilidad en tiempo real.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DisponibilidadTiempoRealDto"
+              }
+            ]
+          },
+          "ubicacionesDisponibles": {
+            "description": "Ubicaciones físicas disponibles en estantería.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UbicacionTopograficaPublicaDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "isbn",
+          "titulo",
+          "subtitulo",
+          "editorial",
+          "anioPublicacion",
+          "edicion",
+          "idioma",
+          "numeroPaginas",
+          "descripcion",
+          "portadaUrl",
+          "formato",
+          "urlRecursoDigital",
+          "categoriaId",
+          "categoria",
+          "autores",
+          "disponibilidad",
+          "ubicacionesDisponibles"
+        ]
+      },
+      "MetadatosPaginacionCatalogoDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "description": "Página actual.",
+            "example": 1
+          },
+          "limit": {
+            "type": "number",
+            "description": "Libros por página.",
+            "example": 12
+          },
+          "totalItems": {
+            "type": "number",
+            "description": "Total de libros encontrados.",
+            "example": 48
+          },
+          "totalPages": {
+            "type": "number",
+            "description": "Total de páginas disponibles.",
+            "example": 4
+          },
+          "hasPreviousPage": {
+            "type": "boolean",
+            "description": "Indica si existe una página anterior.",
+            "example": false
+          },
+          "hasNextPage": {
+            "type": "boolean",
+            "description": "Indica si existe una página siguiente.",
+            "example": true
+          }
+        },
+        "required": ["page", "limit", "totalItems", "totalPages", "hasPreviousPage", "hasNextPage"]
+      },
+      "PaginatedCatalogoLibrosDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Libros encontrados en la página solicitada.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TarjetaLibroCatalogoDto"
+            }
+          },
+          "meta": {
+            "description": "Información de paginación.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MetadatosPaginacionCatalogoDto"
+              }
+            ]
+          }
+        },
+        "required": ["items", "meta"]
+      },
+      "AutorDetalleCatalogoDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "ID del autor.",
+            "example": 1
+          },
+          "nombreCompleto": {
+            "type": "string",
+            "description": "Nombre completo del autor.",
+            "example": "Robert C. Martin"
+          },
+          "esAutorPrincipal": {
+            "type": "boolean",
+            "description": "Indica si es el autor principal de la obra.",
+            "example": true
+          },
+          "biografia": {
+            "type": "string",
+            "nullable": true,
+            "description": "Reseña biográfica del autor.",
+            "example": "Ingeniero de software y autor especializado en código limpio."
+          }
+        },
+        "required": ["id", "nombreCompleto", "esAutorPrincipal", "biografia"]
+      },
+      "EjemplarPublicoDetalleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID único del ejemplar físico.",
+            "example": "660e8400-e29b-41d4-a716-446655440001"
+          },
+          "codigoInventario": {
+            "type": "string",
+            "description": "Código de barras o número de inventario del ejemplar.",
+            "example": "BTK-2026-CC0001"
+          },
+          "signaturaTopografica": {
+            "type": "string",
+            "description": "Código de clasificación topográfica.",
+            "example": "QA76.73.C153 M37"
+          },
+          "pasillo": {
+            "type": "string",
+            "description": "Pasillo físico de ubicación.",
+            "example": "Pasillo A-1"
+          },
+          "estante": {
+            "type": "string",
+            "description": "Estante o anaquel físico.",
+            "example": "Estante 2"
+          },
+          "nivelRepisa": {
+            "type": "string",
+            "nullable": true,
+            "description": "Nivel o fila de repisa.",
+            "example": "Repisa 3"
+          },
+          "estado": {
+            "type": "string",
+            "description": "Estado actual del ejemplar ('DISPONIBLE', 'PRESTADO', 'SOLO_SALA', 'EN_REPARACION').",
+            "example": "DISPONIBLE",
+            "enum": ["DISPONIBLE", "PRESTADO", "SOLO_SALA", "EN_REPARACION"]
+          }
+        },
+        "required": [
+          "id",
+          "codigoInventario",
+          "signaturaTopografica",
+          "pasillo",
+          "estante",
+          "nivelRepisa",
+          "estado"
+        ]
+      },
+      "FichaDetalladaLibroDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID único del libro.",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "isbn": {
+            "type": "string",
+            "nullable": true,
+            "description": "Código ISBN del libro.",
+            "example": "9780132350884"
+          },
+          "titulo": {
+            "type": "string",
+            "description": "Título principal del libro.",
+            "example": "Clean Code: Manual de desarrollo ágil de software"
+          },
+          "subtitulo": {
+            "type": "string",
+            "nullable": true,
+            "description": "Subtítulo del libro."
+          },
+          "editorial": {
+            "type": "string",
+            "nullable": true,
+            "description": "Editorial de publicación.",
+            "example": "Prentice Hall"
+          },
+          "anioPublicacion": {
+            "type": "number",
+            "nullable": true,
+            "description": "Año de publicación.",
+            "example": 2008
+          },
+          "edicion": {
+            "type": "string",
+            "nullable": true,
+            "description": "Edición del libro.",
+            "example": "1ra Edición"
+          },
+          "idioma": {
+            "type": "string",
+            "nullable": true,
+            "description": "Idioma del libro.",
+            "example": "Español"
+          },
+          "numeroPaginas": {
+            "type": "number",
+            "nullable": true,
+            "description": "Número de páginas.",
+            "example": 464
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true,
+            "description": "Sinopsis del libro.",
+            "example": "Guía práctica para escribir código limpio y mantenible."
+          },
+          "portadaUrl": {
+            "type": "string",
+            "description": "URL de la portada del libro.",
+            "example": "https://covers.openlibrary.org/b/isbn/9780132350884-L.jpg"
+          },
+          "formato": {
+            "type": "string",
+            "description": "Formato del libro ('FISICO' o 'DIGITAL').",
+            "example": "FISICO",
+            "enum": ["FISICO", "DIGITAL"]
+          },
+          "urlRecursoDigital": {
+            "type": "string",
+            "nullable": true,
+            "description": "Enlace al recurso digital cuando aplica."
+          },
+          "categoriaId": {
+            "type": "number",
+            "nullable": true,
+            "description": "ID de la categoría asignada.",
+            "example": 1
+          },
+          "categoria": {
+            "nullable": true,
+            "description": "Datos de la categoría.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoriaResumenLibroDto"
+              }
+            ]
+          },
+          "autores": {
+            "description": "Autores del libro con su biografía.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutorDetalleCatalogoDto"
+            }
+          },
+          "disponibilidad": {
+            "description": "Resumen de disponibilidad en tiempo real.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DisponibilidadTiempoRealDto"
+              }
+            ]
+          },
+          "ubicacionesDisponibles": {
+            "description": "Ubicaciones físicas disponibles.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UbicacionTopograficaPublicaDto"
+            }
+          },
+          "ejemplares": {
+            "description": "Lista de ejemplares operativos con su ubicación exacta.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EjemplarPublicoDetalleDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "isbn",
+          "titulo",
+          "subtitulo",
+          "editorial",
+          "anioPublicacion",
+          "edicion",
+          "idioma",
+          "numeroPaginas",
+          "descripcion",
+          "portadaUrl",
+          "formato",
+          "urlRecursoDigital",
+          "categoriaId",
+          "categoria",
+          "autores",
+          "disponibilidad",
+          "ubicacionesDisponibles",
+          "ejemplares"
+        ]
+      },
+      "RecomendacionPorLibroDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID único del libro.",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "isbn": {
+            "type": "string",
+            "nullable": true,
+            "description": "Código ISBN-10 o ISBN-13 del libro.",
+            "example": "9780132350884"
+          },
+          "titulo": {
+            "type": "string",
+            "description": "Título principal de la obra.",
+            "example": "Clean Code: Manual de desarrollo ágil de software"
+          },
+          "subtitulo": {
+            "type": "string",
+            "nullable": true,
+            "description": "Subtítulo complementario."
+          },
+          "editorial": {
+            "type": "string",
+            "nullable": true,
+            "description": "Editorial de publicación.",
+            "example": "Prentice Hall"
+          },
+          "anioPublicacion": {
+            "type": "number",
+            "nullable": true,
+            "description": "Año de publicación.",
+            "example": 2008
+          },
+          "edicion": {
+            "type": "string",
+            "nullable": true,
+            "description": "Edición de la obra.",
+            "example": "1ra Edición"
+          },
+          "idioma": {
+            "type": "string",
+            "nullable": true,
+            "description": "Idioma principal del libro.",
+            "example": "Español"
+          },
+          "numeroPaginas": {
+            "type": "number",
+            "nullable": true,
+            "description": "Cantidad total de páginas.",
+            "example": 464
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true,
+            "description": "Sinopsis o resumen del contenido.",
+            "example": "Guía práctica para escribir código limpio y mantenible."
+          },
+          "portadaUrl": {
+            "type": "string",
+            "description": "URL de la portada del libro (usa imagen por defecto si no tiene portada).",
+            "example": "https://covers.openlibrary.org/b/isbn/9780132350884-L.jpg"
+          },
+          "formato": {
+            "description": "Formato del material ('FISICO' o 'DIGITAL').",
+            "example": "FISICO",
+            "enum": ["FISICO", "DIGITAL"],
+            "type": "string"
+          },
+          "urlRecursoDigital": {
+            "type": "string",
+            "nullable": true,
+            "description": "Enlace de acceso cuando el libro es digital."
+          },
+          "categoriaId": {
+            "type": "number",
+            "nullable": true,
+            "description": "ID de la categoría asignada.",
+            "example": 1
+          },
+          "categoria": {
+            "nullable": true,
+            "description": "Información de la categoría del libro.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoriaResumenLibroDto"
+              }
+            ]
+          },
+          "autores": {
+            "description": "Lista de autores ordenados empezando por el autor principal.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutorResumenCatalogoDto"
+            }
+          },
+          "disponibilidad": {
+            "description": "Resumen de disponibilidad en tiempo real.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DisponibilidadTiempoRealDto"
+              }
+            ]
+          },
+          "ubicacionesDisponibles": {
+            "description": "Ubicaciones físicas disponibles en estantería.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UbicacionTopograficaPublicaDto"
+            }
+          },
+          "motivoRecomendacion": {
+            "type": "string",
+            "description": "Razón por la que se recomienda el libro ('MISMO_AUTOR', 'MISMA_CATEGORIA', 'AUTOR_Y_CATEGORIA').",
+            "example": "MISMA_CATEGORIA",
+            "enum": ["MISMO_AUTOR", "MISMA_CATEGORIA", "AUTOR_Y_CATEGORIA"]
+          }
+        },
+        "required": [
+          "id",
+          "isbn",
+          "titulo",
+          "subtitulo",
+          "editorial",
+          "anioPublicacion",
+          "edicion",
+          "idioma",
+          "numeroPaginas",
+          "descripcion",
+          "portadaUrl",
+          "formato",
+          "urlRecursoDigital",
+          "categoriaId",
+          "categoria",
+          "autores",
+          "disponibilidad",
+          "ubicacionesDisponibles",
+          "motivoRecomendacion"
+        ]
+      },
+      "RecomendacionPorLectorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID único del libro.",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "isbn": {
+            "type": "string",
+            "nullable": true,
+            "description": "Código ISBN-10 o ISBN-13 del libro.",
+            "example": "9780132350884"
+          },
+          "titulo": {
+            "type": "string",
+            "description": "Título principal de la obra.",
+            "example": "Clean Code: Manual de desarrollo ágil de software"
+          },
+          "subtitulo": {
+            "type": "string",
+            "nullable": true,
+            "description": "Subtítulo complementario."
+          },
+          "editorial": {
+            "type": "string",
+            "nullable": true,
+            "description": "Editorial de publicación.",
+            "example": "Prentice Hall"
+          },
+          "anioPublicacion": {
+            "type": "number",
+            "nullable": true,
+            "description": "Año de publicación.",
+            "example": 2008
+          },
+          "edicion": {
+            "type": "string",
+            "nullable": true,
+            "description": "Edición de la obra.",
+            "example": "1ra Edición"
+          },
+          "idioma": {
+            "type": "string",
+            "nullable": true,
+            "description": "Idioma principal del libro.",
+            "example": "Español"
+          },
+          "numeroPaginas": {
+            "type": "number",
+            "nullable": true,
+            "description": "Cantidad total de páginas.",
+            "example": 464
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true,
+            "description": "Sinopsis o resumen del contenido.",
+            "example": "Guía práctica para escribir código limpio y mantenible."
+          },
+          "portadaUrl": {
+            "type": "string",
+            "description": "URL de la portada del libro (usa imagen por defecto si no tiene portada).",
+            "example": "https://covers.openlibrary.org/b/isbn/9780132350884-L.jpg"
+          },
+          "formato": {
+            "description": "Formato del material ('FISICO' o 'DIGITAL').",
+            "example": "FISICO",
+            "enum": ["FISICO", "DIGITAL"],
+            "type": "string"
+          },
+          "urlRecursoDigital": {
+            "type": "string",
+            "nullable": true,
+            "description": "Enlace de acceso cuando el libro es digital."
+          },
+          "categoriaId": {
+            "type": "number",
+            "nullable": true,
+            "description": "ID de la categoría asignada.",
+            "example": 1
+          },
+          "categoria": {
+            "nullable": true,
+            "description": "Información de la categoría del libro.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoriaResumenLibroDto"
+              }
+            ]
+          },
+          "autores": {
+            "description": "Lista de autores ordenados empezando por el autor principal.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutorResumenCatalogoDto"
+            }
+          },
+          "disponibilidad": {
+            "description": "Resumen de disponibilidad en tiempo real.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DisponibilidadTiempoRealDto"
+              }
+            ]
+          },
+          "ubicacionesDisponibles": {
+            "description": "Ubicaciones físicas disponibles en estantería.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UbicacionTopograficaPublicaDto"
+            }
+          },
+          "motivoRecomendacion": {
+            "type": "string",
+            "description": "Razón por la que se sugiere al lector ('MISMO_AUTOR', 'MISMA_CATEGORIA', 'AUTOR_Y_CATEGORIA', 'DESTACADO_CATALOGO').",
+            "example": "AUTOR_Y_CATEGORIA",
+            "enum": ["MISMO_AUTOR", "MISMA_CATEGORIA", "AUTOR_Y_CATEGORIA", "DESTACADO_CATALOGO"]
+          }
+        },
+        "required": [
+          "id",
+          "isbn",
+          "titulo",
+          "subtitulo",
+          "editorial",
+          "anioPublicacion",
+          "edicion",
+          "idioma",
+          "numeroPaginas",
+          "descripcion",
+          "portadaUrl",
+          "formato",
+          "urlRecursoDigital",
+          "categoriaId",
+          "categoria",
+          "autores",
+          "disponibilidad",
+          "ubicacionesDisponibles",
+          "motivoRecomendacion"
+        ]
+      },
+      "CategoriaCatalogoDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "ID de la categoría.",
+            "example": 1
+          },
+          "nombre": {
+            "type": "string",
+            "description": "Nombre de la categoría temática.",
+            "example": "Ingeniería de Software"
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true,
+            "description": "Descripción de los temas que abarca la categoría.",
+            "example": "Libros sobre desarrollo, arquitectura y calidad de software."
+          },
+          "totalLibros": {
+            "type": "number",
+            "description": "Cantidad total de libros registrados en esta categoría.",
+            "example": 14
+          }
+        },
+        "required": ["id", "nombre", "descripcion", "totalLibros"]
       },
       "PrestamoResumenLectorDto": {
         "type": "object",
@@ -3268,7 +5037,7 @@
           "estatusVigencia": {
             "description": "Etiqueta de seguimiento visual para la interfaz (\"EN_TIEMPO\", \"POR_VENCER\", \"VENCIDO\", \"DEVUELTO\").",
             "example": "EN_TIEMPO",
-            "enum": ["DEVUELTO", "VENCIDO", "EN_TIEMPO", "POR_VENCER"],
+            "enum": ["DEVUELTO", "VENCIDO", "POR_VENCER", "EN_TIEMPO"],
             "type": "string"
           },
           "fechaPrestamo": {
@@ -3597,6 +5366,734 @@
           }
         },
         "required": ["prestamo", "multasGeneradas", "mensajeResumen"]
+      },
+      "OperadorAuditoriaResumenDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID del usuario operador.",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "nombre": {
+            "type": "string",
+            "description": "Nombre del operador.",
+            "example": "Laura"
+          },
+          "apellidos": {
+            "type": "string",
+            "description": "Apellidos del operador.",
+            "example": "Méndez Ríos"
+          },
+          "nombreCompleto": {
+            "type": "string",
+            "description": "Nombre completo del operador.",
+            "example": "Laura Méndez Ríos"
+          },
+          "matriculaOIdentificador": {
+            "type": "string",
+            "description": "Matrícula o identificador del operador.",
+            "example": "BIB-2026-001"
+          },
+          "email": {
+            "type": "string",
+            "description": "Correo electrónico del operador.",
+            "example": "biblio@bibliotk.utt.edu.mx"
+          },
+          "rol": {
+            "type": "string",
+            "description": "Rol del usuario.",
+            "example": "BIBLIOTECARIO",
+            "enum": ["ADMIN", "BIBLIOTECARIO", "LECTOR"]
+          }
+        },
+        "required": [
+          "id",
+          "nombre",
+          "apellidos",
+          "nombreCompleto",
+          "matriculaOIdentificador",
+          "email",
+          "rol"
+        ]
+      },
+      "LogAuditoriaDetalleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "ID numérico del evento.",
+            "example": 42
+          },
+          "usuarioId": {
+            "type": "string",
+            "nullable": true,
+            "description": "ID del usuario que ejecutó la acción.",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "rolEnMomento": {
+            "nullable": true,
+            "description": "Rol del usuario al momento de la acción.",
+            "example": "BIBLIOTECARIO",
+            "enum": ["ADMIN", "BIBLIOTECARIO", "LECTOR"],
+            "type": "string"
+          },
+          "nivel": {
+            "description": "Nivel del evento.",
+            "example": "INFO",
+            "enum": ["INFO", "WARNING", "CRITICO", "SEGURIDAD", "SYNC_OFFLINE"],
+            "type": "string"
+          },
+          "modulo": {
+            "type": "string",
+            "description": "Módulo del sistema.",
+            "example": "MULTAS"
+          },
+          "accion": {
+            "type": "string",
+            "description": "Acción registrada.",
+            "example": "PAGAR_MULTA_EFECTIVO"
+          },
+          "entidadAfectada": {
+            "type": "string",
+            "nullable": true,
+            "description": "Tabla o entidad afectada.",
+            "example": "multas"
+          },
+          "entidadId": {
+            "type": "string",
+            "nullable": true,
+            "description": "ID del registro afectado.",
+            "example": "770e8400-e29b-41d4-a716-446655440002"
+          },
+          "datosAnteriores": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "Datos del registro antes del cambio.",
+            "example": {
+              "estado": "PENDIENTE",
+              "monto": "45.00"
+            }
+          },
+          "datosNuevos": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "Datos del registro después del cambio.",
+            "example": {
+              "estado": "PAGADA_EFECTIVO",
+              "folioReciboEfectivo": "EFEC-2026-000123"
+            }
+          },
+          "detallesAdicionales": {
+            "type": "string",
+            "nullable": true,
+            "description": "Descripción adicional del evento.",
+            "example": "Liquidación de multa en efectivo en mostrador."
+          },
+          "direccionIp": {
+            "type": "string",
+            "nullable": true,
+            "description": "Dirección IP de origen.",
+            "example": "192.168.1.25"
+          },
+          "userAgent": {
+            "type": "string",
+            "nullable": true,
+            "description": "Navegador o cliente desde donde se envió la petición.",
+            "example": "Mozilla/5.0"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Fecha y hora del evento.",
+            "example": "2026-11-17T22:15:00.000Z"
+          },
+          "operador": {
+            "nullable": true,
+            "description": "Datos del usuario que realizó la acción.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OperadorAuditoriaResumenDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "usuarioId",
+          "rolEnMomento",
+          "nivel",
+          "modulo",
+          "accion",
+          "entidadAfectada",
+          "entidadId",
+          "datosAnteriores",
+          "datosNuevos",
+          "detallesAdicionales",
+          "direccionIp",
+          "userAgent",
+          "createdAt",
+          "operador"
+        ]
+      },
+      "MetadatosPaginacionAuditoriaDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "description": "Página actual.",
+            "example": 1
+          },
+          "limit": {
+            "type": "number",
+            "description": "Registros por página.",
+            "example": 20
+          },
+          "totalItems": {
+            "type": "number",
+            "description": "Total de registros encontrados.",
+            "example": 125
+          },
+          "totalPages": {
+            "type": "number",
+            "description": "Total de páginas.",
+            "example": 7
+          },
+          "hasPreviousPage": {
+            "type": "boolean",
+            "description": "Indica si hay página anterior.",
+            "example": false
+          },
+          "hasNextPage": {
+            "type": "boolean",
+            "description": "Indica si hay página siguiente.",
+            "example": true
+          }
+        },
+        "required": ["page", "limit", "totalItems", "totalPages", "hasPreviousPage", "hasNextPage"]
+      },
+      "PaginatedLogsAuditoriaResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Lista de registros de auditoría de la página actual.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogAuditoriaDetalleDto"
+            }
+          },
+          "meta": {
+            "description": "Información de paginación.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MetadatosPaginacionAuditoriaDto"
+              }
+            ]
+          }
+        },
+        "required": ["items", "meta"]
+      },
+      "ResultadoSincronizacionRetrasosDto": {
+        "type": "object",
+        "properties": {
+          "fechaEjecucion": {
+            "type": "string",
+            "description": "Fecha y hora de ejecución.",
+            "example": "2026-11-17T22:25:00.000Z"
+          },
+          "tarifaDiariaAplicada": {
+            "type": "number",
+            "description": "Tarifa por día de retraso aplicada en MXN.",
+            "example": 15
+          },
+          "prestamosVencidosProcesados": {
+            "type": "number",
+            "description": "Total de préstamos vencidos revisados.",
+            "example": 2
+          },
+          "prestamosMarcadosVencidos": {
+            "type": "number",
+            "description": "Préstamos que cambiaron de ACTIVO a VENCIDO.",
+            "example": 1
+          },
+          "multasCreadas": {
+            "type": "number",
+            "description": "Multas nuevas creadas.",
+            "example": 1
+          },
+          "multasActualizadas": {
+            "type": "number",
+            "description": "Multas pendientes actualizadas.",
+            "example": 1
+          }
+        },
+        "required": [
+          "fechaEjecucion",
+          "tarifaDiariaAplicada",
+          "prestamosVencidosProcesados",
+          "prestamosMarcadosVencidos",
+          "multasCreadas",
+          "multasActualizadas"
+        ]
+      },
+      "CrearMultaMaterialDto": {
+        "type": "object",
+        "properties": {
+          "prestamoId": {
+            "type": "string",
+            "description": "ID del préstamo asociado al incidente.",
+            "example": "550e8400-e29b-41d4-a716-446655440000",
+            "format": "uuid"
+          },
+          "motivo": {
+            "type": "string",
+            "description": "Motivo de la sanción ('DANO_MATERIAL' o 'PERDIDA_MATERIAL').",
+            "example": "DANO_MATERIAL",
+            "enum": ["DANO_MATERIAL", "PERDIDA_MATERIAL"]
+          },
+          "monto": {
+            "type": "number",
+            "description": "Monto a cobrar en MXN (opcional si es pérdida y el ejemplar tiene costo estimado).",
+            "example": 250,
+            "minimum": 0.01
+          },
+          "gestionadaPorId": {
+            "type": "string",
+            "description": "ID del bibliotecario o administrador que registra la multa.",
+            "example": "660e8400-e29b-41d4-a716-446655440001",
+            "format": "uuid"
+          },
+          "detallesAdicionales": {
+            "type": "string",
+            "description": "Descripción del daño o del extravío del ejemplar.",
+            "example": "Páginas desprendidas y humedad en la cubierta trasera.",
+            "maxLength": 500
+          }
+        },
+        "required": ["prestamoId", "motivo"]
+      },
+      "MultaLectorPublicoDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID del lector.",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "nombre": {
+            "type": "string",
+            "description": "Nombre del lector.",
+            "example": "Carlos Eduardo"
+          },
+          "apellidos": {
+            "type": "string",
+            "description": "Apellidos del lector.",
+            "example": "Ramírez Treviño"
+          },
+          "nombreCompleto": {
+            "type": "string",
+            "description": "Nombre completo del lector.",
+            "example": "Carlos Eduardo Ramírez Treviño"
+          },
+          "matriculaOIdentificador": {
+            "type": "string",
+            "description": "Matrícula o identificador del lector.",
+            "example": "20260001"
+          },
+          "email": {
+            "type": "string",
+            "description": "Correo electrónico del lector.",
+            "example": "lector@bibliotk.utt.edu.mx"
+          }
+        },
+        "required": [
+          "id",
+          "nombre",
+          "apellidos",
+          "nombreCompleto",
+          "matriculaOIdentificador",
+          "email"
+        ]
+      },
+      "MultaPrestamoResumenDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID del préstamo asociado.",
+            "example": "770e8400-e29b-41d4-a716-446655440002"
+          },
+          "estado": {
+            "type": "string",
+            "description": "Estado del préstamo.",
+            "example": "VENCIDO",
+            "enum": ["ACTIVO", "DEVUELTO", "VENCIDO", "PERDIDO"]
+          },
+          "fechaPrestamo": {
+            "type": "string",
+            "description": "Fecha de préstamo.",
+            "example": "2026-11-01T18:00:00.000Z"
+          },
+          "fechaLimite": {
+            "type": "string",
+            "description": "Fecha límite de devolución.",
+            "example": "2026-11-15T18:00:00.000Z"
+          },
+          "fechaDevolucionReal": {
+            "type": "string",
+            "nullable": true,
+            "description": "Fecha real de devolución (null si no se ha devuelto)."
+          }
+        },
+        "required": ["id", "estado", "fechaPrestamo", "fechaLimite", "fechaDevolucionReal"]
+      },
+      "MultaMaterialResumenDto": {
+        "type": "object",
+        "properties": {
+          "ejemplarId": {
+            "type": "string",
+            "description": "ID del ejemplar físico.",
+            "example": "880e8400-e29b-41d4-a716-446655440003"
+          },
+          "codigoInventario": {
+            "type": "string",
+            "description": "Código de inventario del ejemplar.",
+            "example": "BTK-2026-CC0003"
+          },
+          "signaturaTopografica": {
+            "type": "string",
+            "description": "Signatura topográfica del ejemplar.",
+            "example": "GENERAL"
+          },
+          "libroId": {
+            "type": "string",
+            "description": "ID del libro.",
+            "example": "990e8400-e29b-41d4-a716-446655440004"
+          },
+          "titulo": {
+            "type": "string",
+            "description": "Título del libro.",
+            "example": "Clean Code: Manual de desarrollo ágil de software"
+          },
+          "isbn": {
+            "type": "string",
+            "nullable": true,
+            "description": "Código ISBN del libro.",
+            "example": "9780132350884"
+          }
+        },
+        "required": [
+          "ejemplarId",
+          "codigoInventario",
+          "signaturaTopografica",
+          "libroId",
+          "titulo",
+          "isbn"
+        ]
+      },
+      "MultaDetalladaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID de la multa.",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "prestamoId": {
+            "type": "string",
+            "description": "ID del préstamo asociado.",
+            "example": "770e8400-e29b-41d4-a716-446655440002"
+          },
+          "usuarioId": {
+            "type": "string",
+            "description": "ID del usuario sancionado.",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "motivo": {
+            "description": "Motivo de la multa (RETRASO, DANO_MATERIAL, PERDIDA_MATERIAL).",
+            "example": "RETRASO",
+            "enum": ["RETRASO", "DANO_MATERIAL", "PERDIDA_MATERIAL"],
+            "type": "string"
+          },
+          "diasRetraso": {
+            "type": "number",
+            "description": "Días de retraso contabilizados.",
+            "example": 3
+          },
+          "monto": {
+            "type": "number",
+            "description": "Monto de la multa en MXN.",
+            "example": 45
+          },
+          "estado": {
+            "description": "Estado de la multa (PENDIENTE, PAGADA_EFECTIVO, CONDONADA).",
+            "example": "PENDIENTE",
+            "enum": ["PENDIENTE", "PAGADA_EFECTIVO", "CONDONADA"],
+            "type": "string"
+          },
+          "gestionadaPorId": {
+            "type": "string",
+            "nullable": true,
+            "description": "ID del operador que gestionó el pago o la condonación."
+          },
+          "folioReciboEfectivo": {
+            "type": "string",
+            "nullable": true,
+            "description": "Folio del recibo de pago en efectivo.",
+            "example": "EFEC-2026-000145"
+          },
+          "justificacionCondonacion": {
+            "type": "string",
+            "nullable": true,
+            "description": "Motivo registrado en caso de condonación."
+          },
+          "fechaResolucion": {
+            "type": "string",
+            "nullable": true,
+            "description": "Fecha de pago o condonación."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Fecha de creación de la multa.",
+            "example": "2026-11-17T06:00:00.000Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Fecha de última actualización.",
+            "example": "2026-11-17T06:00:00.000Z"
+          },
+          "lector": {
+            "description": "Datos del lector.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MultaLectorPublicoDto"
+              }
+            ]
+          },
+          "prestamo": {
+            "description": "Datos del préstamo.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MultaPrestamoResumenDto"
+              }
+            ]
+          },
+          "material": {
+            "description": "Datos del ejemplar y libro.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MultaMaterialResumenDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "prestamoId",
+          "usuarioId",
+          "motivo",
+          "diasRetraso",
+          "monto",
+          "estado",
+          "gestionadaPorId",
+          "folioReciboEfectivo",
+          "justificacionCondonacion",
+          "fechaResolucion",
+          "createdAt",
+          "updatedAt",
+          "lector",
+          "prestamo",
+          "material"
+        ]
+      },
+      "PagarMultaEfectivoDto": {
+        "type": "object",
+        "properties": {
+          "gestionadaPorId": {
+            "type": "string",
+            "description": "ID del bibliotecario o administrador que recibe el pago.",
+            "example": "660e8400-e29b-41d4-a716-446655440001",
+            "format": "uuid"
+          },
+          "folioReciboEfectivo": {
+            "type": "string",
+            "description": "Folio del recibo de pago en efectivo (se genera automáticamente si no se envía).",
+            "example": "EFEC-2026-000145",
+            "maxLength": 50
+          }
+        }
+      },
+      "CondonarMultaDto": {
+        "type": "object",
+        "properties": {
+          "gestionadaPorId": {
+            "type": "string",
+            "description": "ID del administrador o bibliotecario que autoriza la condonación.",
+            "example": "660e8400-e29b-41d4-a716-446655440001",
+            "format": "uuid"
+          },
+          "justificacionCondonacion": {
+            "type": "string",
+            "description": "Motivo de la condonación (mínimo 10 caracteres).",
+            "example": "Condonación autorizada por justificante médico oficial.",
+            "minLength": 10,
+            "maxLength": 500
+          }
+        },
+        "required": ["justificacionCondonacion"]
+      },
+      "MetadatosPaginacionMultasDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "description": "Página actual.",
+            "example": 1
+          },
+          "limit": {
+            "type": "number",
+            "description": "Registros por página.",
+            "example": 10
+          },
+          "totalItems": {
+            "type": "number",
+            "description": "Total de registros encontrados.",
+            "example": 15
+          },
+          "totalPages": {
+            "type": "number",
+            "description": "Total de páginas.",
+            "example": 2
+          },
+          "hasPreviousPage": {
+            "type": "boolean",
+            "description": "Indica si hay página anterior.",
+            "example": false
+          },
+          "hasNextPage": {
+            "type": "boolean",
+            "description": "Indica si hay página siguiente.",
+            "example": true
+          }
+        },
+        "required": ["page", "limit", "totalItems", "totalPages", "hasPreviousPage", "hasNextPage"]
+      },
+      "PaginatedMultasResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Lista de multas de la página actual.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MultaDetalladaDto"
+            }
+          },
+          "meta": {
+            "description": "Información de paginación.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MetadatosPaginacionMultasDto"
+              }
+            ]
+          }
+        },
+        "required": ["items", "meta"]
+      },
+      "ParametroConfiguracionDto": {
+        "type": "object",
+        "properties": {
+          "clave": {
+            "type": "string",
+            "description": "Clave del parámetro.",
+            "example": "MONTO_MULTA_DIARIA"
+          },
+          "valor": {
+            "type": "string",
+            "description": "Valor actual del parámetro.",
+            "example": "15.00"
+          },
+          "tipoDato": {
+            "description": "Tipo de dato del parámetro (STRING, NUMBER, BOOLEAN, JSON).",
+            "example": "NUMBER",
+            "enum": ["STRING", "NUMBER", "BOOLEAN", "JSON"],
+            "type": "string"
+          },
+          "descripcion": {
+            "type": "string",
+            "description": "Descripción del parámetro.",
+            "example": "Tarifa económica en MXN cobrada por cada día natural de retraso."
+          },
+          "actualizadoPorId": {
+            "type": "string",
+            "nullable": true,
+            "description": "ID del último administrador que lo modificó."
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Fecha de última modificación.",
+            "example": "2026-11-17T22:00:00.000Z"
+          }
+        },
+        "required": ["clave", "valor", "tipoDato", "descripcion", "actualizadoPorId", "updatedAt"]
+      },
+      "ActualizarConfiguracionDto": {
+        "type": "object",
+        "properties": {
+          "valor": {
+            "type": "string",
+            "description": "Nuevo valor del parámetro.",
+            "example": "20.00",
+            "maxLength": 255
+          },
+          "actualizadoPorId": {
+            "type": "string",
+            "description": "ID del administrador que actualiza el valor.",
+            "example": "660e8400-e29b-41d4-a716-446655440001",
+            "format": "uuid"
+          }
+        },
+        "required": ["valor"]
+      },
+      "ResumenAdeudosUsuarioDto": {
+        "type": "object",
+        "properties": {
+          "usuarioId": {
+            "type": "string",
+            "description": "ID del usuario consultado.",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "multasPendientesCount": {
+            "type": "number",
+            "description": "Cantidad de multas pendientes.",
+            "example": 1
+          },
+          "montoTotalPendiente": {
+            "type": "number",
+            "description": "Monto total pendiente de pago en MXN.",
+            "example": 45
+          },
+          "tieneBloqueoPorAdeudo": {
+            "type": "boolean",
+            "description": "Indica si el usuario tiene bloqueo para nuevos préstamos por multas pendientes.",
+            "example": true
+          },
+          "multas": {
+            "description": "Lista de multas del usuario.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MultaDetalladaDto"
+            }
+          }
+        },
+        "required": [
+          "usuarioId",
+          "multasPendientesCount",
+          "montoTotalPendiente",
+          "tieneBloqueoPorAdeudo",
+          "multas"
+        ]
       }
     }
   }
