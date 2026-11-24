@@ -166,10 +166,22 @@
             <input
               type="text"
               [(ngModel)]="searchInput"
+              (input)="onSearchInput($event)"
               (keyup.enter)="onSearch()"
               placeholder="Buscar por título, autor, editorial o ISBN..."
               class="w-full px-3 py-2.5 bg-transparent text-sm text-slate-900 placeholder-slate-400 focus:outline-hidden font-medium"
             />
+            @if (searchInput()) {
+              <button
+                type="button"
+                (click)="clearSearch()"
+                aria-label="Limpiar búsqueda"
+                title="Limpiar búsqueda"
+                class="mr-2 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700"
+              >
+                <i class="pi pi-times text-[10px]"></i>
+              </button>
+            }
           </div>
 
           <button
@@ -204,6 +216,67 @@
               {{ topic }}
             </button>
           }
+        </div>
+
+        <!-- Categorías y disponibilidad (spec 5.2 / 5.3) -->
+        <div class="mt-5 space-y-3">
+          <div class="flex items-center gap-2 overflow-x-auto pb-1 cat-chip-scroll">
+            <span
+              class="shrink-0 text-[11px] uppercase font-mono tracking-wider text-slate-400 font-semibold mr-1"
+            >
+              Categorías:
+            </span>
+            <button
+              type="button"
+              (click)="catalogService.setCategory(null)"
+              class="shrink-0 px-3 py-1 rounded-full border text-[11px] font-semibold transition-all cursor-pointer"
+              [class.bg-indigo-600]="!catalogService.selectedCategory()"
+              [class.text-white]="!catalogService.selectedCategory()"
+              [class.border-indigo-600]="!catalogService.selectedCategory()"
+              [class.bg-slate-100]="catalogService.selectedCategory()"
+              [class.text-slate-700]="catalogService.selectedCategory()"
+              [class.border-slate-200]="catalogService.selectedCategory()"
+            >
+              Todas
+            </button>
+            @for (cat of categories(); track cat.name) {
+              <button
+                type="button"
+                (click)="onSelectCategory(cat.name)"
+                class="shrink-0 px-3 py-1 rounded-full border text-[11px] font-semibold transition-all cursor-pointer"
+                [class.bg-indigo-600]="catalogService.selectedCategory() === cat.name"
+                [class.text-white]="catalogService.selectedCategory() === cat.name"
+                [class.border-indigo-600]="catalogService.selectedCategory() === cat.name"
+                [class.bg-slate-100]="catalogService.selectedCategory() !== cat.name"
+                [class.text-slate-700]="catalogService.selectedCategory() !== cat.name"
+                [class.border-slate-200]="catalogService.selectedCategory() !== cat.name"
+              >
+                {{ cat.name }}
+              </button>
+            }
+          </div>
+
+          <label
+            class="inline-flex items-center gap-2.5 cursor-pointer select-none text-xs font-semibold text-slate-700"
+          >
+            <span
+              class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors"
+              [class.bg-emerald-500]="catalogService.onlyAvailable()"
+              [class.bg-slate-300]="!catalogService.onlyAvailable()"
+            >
+              <input
+                type="checkbox"
+                class="peer sr-only"
+                [checked]="catalogService.onlyAvailable()"
+                (change)="onOnlyAvailableChange($event)"
+              />
+              <span
+                class="inline-block h-4 w-4 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-[18px]"
+              ></span>
+            </span>
+            <i class="pi pi-book text-emerald-600 text-xs"></i>
+            Solo libros disponibles
+          </label>
         </div>
       </div>
     </div>
@@ -362,14 +435,14 @@
           <div class="flex items-center gap-3">
             <span class="text-xs text-slate-500 font-medium">
               Mostrando
-              <strong class="text-slate-900 font-semibold">{{
-                catalogService.paginatedBooks().length
-              }}</strong>
+              <strong class="text-slate-900 font-semibold">{{ firstResult() }}</strong>
+              a
+              <strong class="text-slate-900 font-semibold">{{ lastResult() }}</strong>
               de
               <strong class="text-slate-900 font-semibold">{{
-                catalogService.filteredBooks().length
+                catalogService.totalItems()
               }}</strong>
-              libros disponibles
+              títulos registrados
             </span>
 
             @if (
@@ -444,25 +517,55 @@
         </div>
 
         <!-- Book Cards Grid / Empty State -->
-        @if (catalogService.loading()) {
-          <div class="bg-white rounded-2xl p-16 border border-slate-200/90 text-center space-y-3">
-            <i class="pi pi-spin pi-spinner text-3xl text-indigo-600"></i>
-            <p class="text-xs text-slate-500 font-mono">Consultando acervo institucional...</p>
+        @if (catalogService.error()) {
+          <div
+            class="rounded-2xl border border-rose-200 bg-rose-50 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+          >
+            <div class="flex items-start gap-3">
+              <i class="pi pi-exclamation-triangle text-rose-600 mt-0.5"></i>
+              <div>
+                <p class="text-sm font-bold text-rose-800">
+                  No fue posible conectar con el catálogo central de la biblioteca.
+                </p>
+                <p class="mt-1 text-xs text-rose-700">{{ catalogService.error() }}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              (click)="retryLoad()"
+              class="shrink-0 inline-flex items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-rose-700 cursor-pointer"
+            >
+              <i class="pi pi-refresh text-xs"></i>
+              Reintentar
+            </button>
           </div>
-        } @else if (catalogService.filteredBooks().length === 0) {
+        }
+
+        @if (catalogService.loading()) {
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            @for (i of skeletonItems; track i) {
+              <div
+                class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs animate-pulse space-y-3"
+              >
+                <div class="w-full h-52 bg-slate-200 rounded-xl"></div>
+                <div class="h-4 bg-slate-200 rounded w-3/4"></div>
+                <div class="h-3 bg-slate-200 rounded w-1/2"></div>
+                <div class="h-6 bg-slate-100 rounded-full w-1/3"></div>
+              </div>
+            }
+          </div>
+        } @else if (catalogService.filteredBooks().length === 0 && !catalogService.error()) {
           <div class="bg-white rounded-2xl p-16 border border-slate-200/90 text-center space-y-4">
             <div
-              class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto text-2xl shadow-xs"
+              class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-2xl"
             >
-              <i class="pi pi-book"></i>
+              <i class="pi pi-search"></i>
             </div>
             <div>
-              <h3 class="text-base font-bold text-slate-900">
-                No se encontraron libros en el catálogo
-              </h3>
+              <h3 class="text-base font-bold text-slate-900">No se encontraron libros</h3>
               <p class="text-xs text-slate-500 max-w-md mx-auto mt-1">
-                Actualmente no hay libros registrados en el inventario o no coinciden con los
-                criterios de búsqueda.
+                No hay coincidencias para tu búsqueda o los filtros seleccionados. Intenta con otros
+                términos o limpia los filtros.
               </p>
             </div>
             <button
@@ -470,17 +573,20 @@
               (click)="onResetFilters()"
               class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
             >
-              Restablecer Filtros
+              Limpiar Filtros
             </button>
           </div>
         } @else {
           @if (viewMode() === 'GRID') {
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div
+              class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6"
+            >
               @for (book of catalogService.paginatedBooks(); track book.id) {
                 <app-book-card
                   [book]="book"
                   [isFavorite]="favorites().has(book.id)"
-                  (selected)="openBookDetails($event)"
+                  [showFavoriteButton]="isAuthenticated()"
+                  (selected)="onBookSelected($event)"
                   (favoriteToggled)="onBookCardFavorite($event)"
                 />
               }
@@ -490,8 +596,8 @@
             <div class="space-y-4">
               @for (book of catalogService.paginatedBooks(); track book.id) {
                 <article
-                  (click)="openBookDetails(book)"
-                  (keyup.enter)="openBookDetails(book)"
+                  (click)="onBookSelected(book)"
+                  (keyup.enter)="onBookSelected(book)"
                   tabindex="0"
                   role="button"
                   class="bg-white rounded-2xl p-4 border border-slate-200/90 hover:border-indigo-300 hover:shadow-md transition-all flex flex-col sm:flex-row items-center gap-4 cursor-pointer"
@@ -550,11 +656,16 @@
           class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-4"
         >
           <div class="text-xs text-slate-500">
-            Página
+            Mostrando
+            <strong class="text-slate-900 font-semibold">{{ firstResult() }}</strong>
+            a
+            <strong class="text-slate-900 font-semibold">{{ lastResult() }}</strong>
+            de
+            <strong class="text-slate-900 font-semibold">{{ catalogService.totalItems() }}</strong>
+            títulos registrados · Página
             <strong class="text-slate-900 font-semibold">{{ catalogService.currentPage() }}</strong>
             de
             <strong class="text-slate-900 font-semibold">{{ catalogService.totalPages() }}</strong>
-            ({{ catalogService.filteredBooks().length }} resultados)
           </div>
 
           <div class="flex items-center gap-1">
@@ -568,21 +679,19 @@
               Anterior
             </button>
 
-            @for (p of [1, 2, 3]; track p) {
-              @if (p <= catalogService.totalPages()) {
-                <button
-                  type="button"
-                  (click)="catalogService.setPage(p)"
-                  [class.bg-slate-900]="catalogService.currentPage() === p"
-                  [class.text-white]="catalogService.currentPage() === p"
-                  [class.border-slate-900]="catalogService.currentPage() === p"
-                  [class.border-slate-200]="catalogService.currentPage() !== p"
-                  [class.text-slate-700]="catalogService.currentPage() !== p"
-                  class="w-8 h-8 rounded-lg border text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  {{ p }}
-                </button>
-              }
+            @for (p of pageNumbers(); track p) {
+              <button
+                type="button"
+                (click)="catalogService.setPage(p)"
+                [class.bg-slate-900]="catalogService.currentPage() === p"
+                [class.text-white]="catalogService.currentPage() === p"
+                [class.border-slate-900]="catalogService.currentPage() === p"
+                [class.border-slate-200]="catalogService.currentPage() !== p"
+                [class.text-slate-700]="catalogService.currentPage() !== p"
+                class="w-8 h-8 rounded-lg border text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer"
+              >
+                {{ p }}
+              </button>
             }
 
             <button
@@ -930,5 +1039,61 @@
         </div>
       }
     </div>
+  </div>
+</p-dialog>
+
+<!-- ==================== MODAL: AUTENTICACIÓN REQUERIDA ==================== -->
+<p-dialog
+  [(visible)]="showLoginRequiredDialog"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '92vw', maxWidth: '440px' }"
+  [showHeader]="false"
+  styleClass="rounded-3xl overflow-hidden p-0 border-0 shadow-2xl"
+>
+  <div class="p-6 sm:p-8 text-center space-y-5 bg-white">
+    <div
+      class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto shadow-inner"
+    >
+      <i class="pi pi-lock text-2xl"></i>
+    </div>
+
+    <div class="space-y-2">
+      <h3 class="text-xl font-bold font-serif text-slate-900 tracking-tight">
+        Inicia sesión para continuar
+      </h3>
+      <p class="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
+        Para consultar la ficha completa de
+        <strong class="text-slate-800">{{ pendingBookSelected()?.titulo }}</strong
+        >, verificar copias en sala o solicitar un préstamo, ingresa con tu cuenta institucional.
+      </p>
+    </div>
+
+    <div class="space-y-2.5 pt-2">
+      <button
+        type="button"
+        (click)="goToLogin()"
+        class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold transition-all shadow-md shadow-indigo-600/20 cursor-pointer flex items-center justify-center gap-2"
+      >
+        <i class="pi pi-sign-in text-xs"></i>
+        <span>Iniciar Sesión con Matrícula</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="showLoginRequiredDialog.set(false)"
+        class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+      >
+        Continuar explorando el catálogo
+      </button>
+    </div>
+
+    <p class="text-[11px] text-slate-400 pt-1">
+      ¿Aún no tienes cuenta?
+      <a routerLink="/login" class="text-indigo-600 font-semibold hover:underline cursor-pointer">
+        Inscríbete en biblioteca
+      </a>
+    </p>
   </div>
 </p-dialog>
