@@ -16,3 +16,13 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Fila de categorías con scroll táctil en móvil (Sin desbordamiento horizontal) */
+.cat-chip-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.cat-chip-scroll::-webkit-scrollbar {
+  display: none;
+}

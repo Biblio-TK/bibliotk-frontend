@@ -51,7 +51,7 @@ export class BookCatalogService {
   readonly books = signal<BookExtendedItem[]>([]);
   readonly totalItems = signal<number>(0);
   readonly currentPage = signal<number>(1);
-  readonly pageSize = signal<number>(9);
+  readonly pageSize = signal<number>(12);
   readonly totalPages = computed(() => Math.max(1, Math.ceil(this.totalItems() / this.pageSize())));
   readonly loading = signal<boolean>(false);
   readonly error = signal<string | null>(null);
@@ -61,6 +61,8 @@ export class BookCatalogService {
   readonly selectedCategory = signal<string | null>(null);
   readonly selectedTopic = signal<string | null>(null);
   readonly selectedAvailability = signal<string | null>(null);
+  readonly onlyAvailable = signal<boolean>(false);
+  readonly knownCategories = signal<string[]>([]);
   readonly selectedFormat = signal<'TODOS' | 'FISICO' | 'DIGITAL'>('TODOS');
   readonly selectedAisle = signal<string | null>(null);
 
@@ -80,29 +82,13 @@ export class BookCatalogService {
     };
   });
 
-  // Libros filtrados reactivamente
+  // La búsqueda, categoría, disponibilidad y formato se resuelven en el servidor.
+  // Aquí solo se aplican filtros locales que no tienen parámetro en la API.
   readonly filteredBooks = computed<BookExtendedItem[]>(() => {
     let result = this.books();
-    const search = this.searchTerm().trim().toLowerCase();
-    const cat = this.selectedCategory();
     const topic = this.selectedTopic();
     const avail = this.selectedAvailability();
-    const fmt = this.selectedFormat();
     const aisle = this.selectedAisle();
-
-    if (search) {
-      result = result.filter(
-        (b) =>
-          b.titulo.toLowerCase().includes(search) ||
-          b.autor.toLowerCase().includes(search) ||
-          (b.isbn && b.isbn.toLowerCase().includes(search)) ||
-          (b.editorial && b.editorial.toLowerCase().includes(search)),
-      );
-    }
-
-    if (cat) {
-      result = result.filter((b) => b.categoria?.toLowerCase().includes(cat.toLowerCase()));
-    }
 
     if (topic) {
       result = result.filter(
@@ -112,18 +98,8 @@ export class BookCatalogService {
       );
     }
 
-    if (avail === 'DISPONIBLE') {
-      result = result.filter((b) => b.availableCopies > 0);
-    } else if (avail === 'PRESTAMO') {
-      result = result.filter((b) => b.loanedCopies > 0);
-    } else if (avail === 'STOCK_BAJO') {
+    if (avail === 'STOCK_BAJO') {
       result = result.filter((b) => b.availableCopies === 1);
-    }
-
-    if (fmt === 'FISICO') {
-      result = result.filter((b) => b.formato === 'FISICO');
-    } else if (fmt === 'DIGITAL') {
-      result = result.filter((b) => b.formato === 'DIGITAL');
     }
 
     if (aisle) {
@@ -135,72 +111,156 @@ export class BookCatalogService {
     return result;
   });
 
-  // Paginación de libros visibles
-  readonly paginatedBooks = computed<BookExtendedItem[]>(() => {
-    const all = this.filteredBooks();
-    const page = this.currentPage();
-    const size = this.pageSize();
-    const start = (page - 1) * size;
-    return all.slice(start, start + size);
-  });
+  // El backend ya devuelve la página solicitada; no se vuelve a cortar en cliente.
+  readonly paginatedBooks = computed<BookExtendedItem[]>(() => this.filteredBooks());
+
+  private loadSequence = 0;
 
   constructor() {
     void this.loadFromApi();
+    void this.loadKnownCategories();
   }
 
-  async loadFromApi(): Promise<void> {
-    this.loading.set(true);
-    this.error.set(null);
+  /** Carga el catálogo completo en segundo plano para alimentar el selector de categorías. */
+  private async loadKnownCategories(): Promise<void> {
+    const resultados = await this.loadFromApi({
+      page: 1,
+      limit: 100,
+      search: '',
+      categoria: null,
+      estado: undefined,
+      formato: undefined,
+      silent: true,
+    });
+
+    const categorias = new Set<string>();
+    for (const libro of resultados) {
+      if (libro.categoria?.trim()) {
+        categorias.add(libro.categoria.trim());
+      }
+    }
+
+    if (categorias.size > 0) {
+      this.knownCategories.set([...categorias].sort((a, b) => a.localeCompare(b, 'es')));
+    }
+  }
+
+  /**
+   * Consulta `GET /libros/inventario` con paginación y filtros en servidor.
+   * `silent` permite búsquedas puntuales (p. ej. ficha de detalle) sin alterar la vista.
+   */
+  async loadFromApi(overrides?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    categoria?: string | null;
+    estado?: 'DISPONIBLE' | 'PRESTADO' | undefined;
+    formato?: 'FISICO' | 'DIGITAL' | undefined;
+    silent?: boolean;
+  }): Promise<BookExtendedItem[]> {
+    const silent = overrides?.silent ?? false;
+    const sequence = silent ? this.loadSequence : ++this.loadSequence;
+
+    if (!silent) {
+      this.loading.set(true);
+      this.error.set(null);
+    }
+
+    const params = {
+      page: overrides?.page ?? this.currentPage(),
+      limit: overrides?.limit ?? this.pageSize(),
+      search: overrides?.search !== undefined ? overrides.search : this.searchTerm() || undefined,
+      categoria:
+        overrides?.categoria !== undefined
+          ? (overrides.categoria ?? undefined)
+          : this.selectedCategory() || undefined,
+      estado: overrides?.estado !== undefined ? overrides.estado : this.resolverEstadoParam(),
+      formato: overrides?.formato !== undefined ? overrides.formato : this.resolverFormatoParam(),
+    };
 
     try {
-      const response = await this.api.invoke(getBooksInventory, {
-        page: this.currentPage(),
-        limit: 100,
-        search: this.searchTerm() || undefined,
-        categoria: this.selectedCategory() || undefined,
-      });
+      const response = await this.api.invoke(getBooksInventory, params);
 
-      if (response && response.data && response.data.length > 0) {
-        const ubicacionesGuardadas = this.cargarUbicacionesLocales();
-        const mapped: BookExtendedItem[] = response.data.map((item) => {
-          const ubicacion = this.resolverUbicacionTopografica(item, ubicacionesGuardadas);
-          return {
-            ...item,
-            portadaUrl: item.portadaUrl || DEFAULT_COVER,
-            dewey: ubicacion.dewey,
-            salaBiblioteca: ubicacion.salaBiblioteca,
-            ubicacionPasillo: ubicacion.ubicacionPasillo,
-            ubicacionEstante: ubicacion.ubicacionEstante,
-            ubicacionNivel: ubicacion.ubicacionNivel,
-            rating: 5.0,
-            reviewCount: 0,
-            formato: item.formato,
-            estadoEtiqueta:
-              item.availableCopies > 1
-                ? 'DISPONIBLE'
-                : item.availableCopies === 1
-                  ? 'STOCK_BAJO'
-                  : item.loanedCopies > 0
-                    ? 'EN_PRESTAMO'
-                    : 'RESTRINGIDO',
-            sinopsis:
-              item.descripcion?.trim() ||
-              `Obra catalogada dentro de ${item.categoria ?? 'acervo general'}. Disponible para consulta académica en biblioteca.`,
-          };
-        });
-
-        this.books.set(mapped);
-        this.totalItems.set(response.meta?.totalItems ?? mapped.length);
-      } else {
-        this.books.set([]);
-        this.totalItems.set(0);
+      if (sequence !== this.loadSequence) {
+        return [];
       }
+
+      const mapped: BookExtendedItem[] =
+        response && response.data && response.data.length > 0 ? this.mapBooks(response.data) : [];
+
+      if (!silent) {
+        this.books.set(mapped);
+        this.totalItems.set(response?.meta?.totalItems ?? mapped.length);
+      }
+
+      return mapped;
     } catch (error: unknown) {
-      this.error.set(this.describeApiError(error));
-      // Conserva los libros ya cargados para no vaciar el inventario ante un fallo transitorio.
+      if (!silent && sequence === this.loadSequence) {
+        this.error.set(this.describeApiError(error));
+        // Conserva los libros ya cargados para no vaciar el inventario ante un fallo transitorio.
+      }
+      return [];
     } finally {
-      this.loading.set(false);
+      if (!silent && sequence === this.loadSequence) {
+        this.loading.set(false);
+      }
     }
+  }
+
+  private resolverEstadoParam(): 'DISPONIBLE' | 'PRESTADO' | undefined {
+    if (this.onlyAvailable()) {
+      return 'DISPONIBLE';
+    }
+
+    const avail = this.selectedAvailability();
+    if (avail === 'DISPONIBLE') {
+      return 'DISPONIBLE';
+    }
+    if (avail === 'PRESTAMO') {
+      return 'PRESTADO';
+    }
+
+    return undefined;
+  }
+
+  private resolverFormatoParam(): 'FISICO' | 'DIGITAL' | undefined {
+    const formato = this.selectedFormat();
+    return formato === 'TODOS' ? undefined : formato;
+  }
+
+  private mapBooks(items: InventoryBookItemDto[]): BookExtendedItem[] {
+    const ubicacionesGuardadas = this.cargarUbicacionesLocales();
+    return items.map((item) => {
+      const ubicacion = this.resolverUbicacionTopografica(item, ubicacionesGuardadas);
+      return {
+        ...item,
+        portadaUrl: item.portadaUrl || DEFAULT_COVER,
+        dewey: ubicacion.dewey,
+        salaBiblioteca: ubicacion.salaBiblioteca,
+        ubicacionPasillo: ubicacion.ubicacionPasillo,
+        ubicacionEstante: ubicacion.ubicacionEstante,
+        ubicacionNivel: ubicacion.ubicacionNivel,
+        rating: 5.0,
+        reviewCount: 0,
+        formato: item.formato,
+        estadoEtiqueta:
+          item.availableCopies > 1
+            ? 'DISPONIBLE'
+            : item.availableCopies === 1
+              ? 'STOCK_BAJO'
+              : item.loanedCopies > 0
+                ? 'EN_PRESTAMO'
+                : 'RESTRINGIDO',
+        sinopsis:
+          item.descripcion?.trim() ||
+          `Obra catalogada dentro de ${item.categoria ?? 'acervo general'}. Disponible para consulta académica en biblioteca.`,
+      };
+    });
+  }
+
+  /** Alias público requerido por la especificación del catálogo. */
+  loadBooks(): void {
+    void this.loadFromApi();
   }
 
   async lookupIsbn(isbn: string): Promise<IsbnLookupResponseDto | null> {
@@ -283,31 +343,43 @@ export class BookCatalogService {
   setSearch(query: string): void {
     this.searchTerm.set(query);
     this.currentPage.set(1);
+    void this.loadFromApi();
   }
 
   setCategory(cat: string | null): void {
-    this.selectedCategory.set(this.selectedCategory() === cat ? null : cat);
+    this.selectedCategory.set(cat === null ? null : this.selectedCategory() === cat ? null : cat);
     this.currentPage.set(1);
+    void this.loadFromApi();
   }
 
   setTopic(topic: string | null): void {
     this.selectedTopic.set(this.selectedTopic() === topic ? null : topic);
     this.currentPage.set(1);
+    void this.loadFromApi();
   }
 
   setAvailability(avail: string | null): void {
     this.selectedAvailability.set(this.selectedAvailability() === avail ? null : avail);
     this.currentPage.set(1);
+    void this.loadFromApi();
+  }
+
+  setOnlyAvailable(onlyAvailable: boolean): void {
+    this.onlyAvailable.set(onlyAvailable);
+    this.currentPage.set(1);
+    void this.loadFromApi();
   }
 
   setFormat(fmt: 'TODOS' | 'FISICO' | 'DIGITAL'): void {
     this.selectedFormat.set(fmt);
     this.currentPage.set(1);
+    void this.loadFromApi();
   }
 
   setPage(page: number): void {
     if (page >= 1 && page <= this.totalPages()) {
       this.currentPage.set(page);
+      void this.loadFromApi();
     }
   }
 
@@ -318,8 +390,16 @@ export class BookCatalogService {
     const existente = this.books().find((b) => b.id === idLimpio);
     if (existente) return existente;
 
-    await this.loadFromApi();
-    return this.books().find((b) => b.id === idLimpio) ?? null;
+    const resultados = await this.loadFromApi({
+      page: 1,
+      limit: 100,
+      search: '',
+      categoria: null,
+      estado: undefined,
+      formato: undefined,
+      silent: true,
+    });
+    return resultados.find((b) => b.id === idLimpio) ?? null;
   }
 
   getRecommendationsForBook(
@@ -489,9 +569,11 @@ export class BookCatalogService {
     this.selectedCategory.set(null);
     this.selectedTopic.set(null);
     this.selectedAvailability.set(null);
+    this.onlyAvailable.set(false);
     this.selectedFormat.set('TODOS');
     this.selectedAisle.set(null);
     this.currentPage.set(1);
+    void this.loadFromApi();
   }
 
   private describeApiError(error: unknown): string {
@@ -514,6 +596,6 @@ export class BookCatalogService {
       }
     }
 
-    return 'No fue posible registrar el libro en el inventario.';
+    return 'No fue posible conectar con el catálogo central de la biblioteca.';
   }
 }

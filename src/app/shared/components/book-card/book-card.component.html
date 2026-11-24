@@ -17,6 +17,24 @@
         {{ book().categoria ?? 'Acervo' }}
       </span>
 
+      <span
+        class="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"
+        [class.border-sky-200]="book().formato === 'FISICO'"
+        [class.bg-sky-50]="book().formato === 'FISICO'"
+        [class.text-sky-700]="book().formato === 'FISICO'"
+        [class.border-fuchsia-200]="book().formato === 'DIGITAL'"
+        [class.bg-fuchsia-50]="book().formato === 'DIGITAL'"
+        [class.text-fuchsia-700]="book().formato === 'DIGITAL'"
+      >
+        <i
+          class="pi text-[10px]"
+          [class.pi-book]="book().formato === 'FISICO'"
+          [class.pi-desktop]="book().formato === 'DIGITAL'"
+          aria-hidden="true"
+        ></i>
+        {{ book().formato === 'DIGITAL' ? 'Digital' : 'Físico' }}
+      </span>
+
       @if (recommendationReason(); as reason) {
         <span
           class="inline-flex items-center rounded-md border border-indigo-200/70 bg-indigo-50/70 px-2 py-0.5 text-[10px] font-semibold text-indigo-700"
