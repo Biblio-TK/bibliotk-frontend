@@ -47,7 +47,7 @@ export interface PrestamoDetalladoDto {
   /**
    * Etiqueta de seguimiento visual para la interfaz ("EN_TIEMPO", "POR_VENCER", "VENCIDO", "DEVUELTO").
    */
-  estatusVigencia: 'DEVUELTO' | 'VENCIDO' | 'EN_TIEMPO' | 'POR_VENCER';
+  estatusVigencia: 'DEVUELTO' | 'VENCIDO' | 'POR_VENCER' | 'EN_TIEMPO';
 
   /**
    * Fecha y hora real de devolución en mostrador (ISO 8601) o null si continúa en préstamo.

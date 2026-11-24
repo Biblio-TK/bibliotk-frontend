@@ -1,30 +1,23 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
-  HostListener,
   OnInit,
   computed,
   inject,
   signal,
-  viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { DialogModule } from 'primeng/dialog';
 import { ToastModule } from 'primeng/toast';
 import type { PrestamoResumenLectorDto } from '../../../../core/api/models/prestamo-resumen-lector-dto';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CarnetPdfService } from '../../../usuarios/services/carnet-pdf.service';
+import { TERMINOS_CARNET } from '../../../usuarios/services/terminos-carnet';
+import { LectorNavbarComponent } from '../../components/lector-navbar/lector-navbar.component';
 import { MiCredencialService } from '../../services/mi-credencial.service';
 
 const MESES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
-
-interface BarraCodigo {
-  x: number;
-  ancho: number;
-}
 
 /**
  * Vista oficial de autogestión de la credencial digital del alumno.
@@ -33,7 +26,7 @@ interface BarraCodigo {
 @Component({
   selector: 'app-credencial-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, DialogModule, ToastModule],
+  imports: [LectorNavbarComponent, RouterLink, DialogModule, ToastModule],
   templateUrl: './credencial-page.component.html',
   styleUrl: './credencial-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,17 +35,15 @@ export class CredencialPageComponent implements OnInit {
   private readonly credencialService = inject(MiCredencialService);
   private readonly carnetPdf = inject(CarnetPdfService);
   private readonly messageService = inject(MessageService);
-  private readonly router = inject(Router);
 
   protected readonly authUser = inject(AuthService).currentUser;
-  private readonly buscador = viewChild<ElementRef<HTMLInputElement>>('buscador');
 
   protected readonly data = this.credencialService.credencial;
   protected readonly prestamos = this.credencialService.prestamos;
   protected readonly loading = this.credencialService.loading;
   protected readonly error = this.credencialService.error;
 
-  protected readonly terminoBusqueda = signal<string>('');
+  protected readonly terminos = TERMINOS_CARNET;
   protected readonly qrModalVisible = signal<boolean>(false);
   protected readonly qrCardDataUrl = signal<string | null>(null);
   protected readonly qrModalDataUrl = signal<string | null>(null);
@@ -123,7 +114,7 @@ export class CredencialPageComponent implements OnInit {
     return `${String(fecha.getDate()).padStart(2, '0')} ${MESES[fecha.getMonth()]} ${fecha.getFullYear()}`;
   });
 
-  protected readonly codigoBarras = computed(() => {
+  protected readonly idCredencial = computed(() => {
     const digitesMatricula = this.matricula().replace(/\D/g, '');
     if (digitesMatricula.length >= 6) {
       return digitesMatricula.slice(-12).padStart(12, '0');
@@ -131,29 +122,6 @@ export class CredencialPageComponent implements OnInit {
 
     const digitosUuid = (this.usuario()?.id ?? '').replace(/\D/g, '');
     return digitosUuid.slice(-12).padStart(12, '0') || '000000000000';
-  });
-
-  protected readonly barcode = computed(() => {
-    const codigo = this.codigoBarras();
-    const barras: BarraCodigo[] = [];
-    let x = 0;
-
-    barras.push({ x, ancho: 2 });
-    x += 4;
-
-    for (let indice = 0; indice < codigo.length; indice += 1) {
-      const valor = codigo.charCodeAt(indice);
-      const ancho = 1 + (valor % 3);
-      const espacio = 1 + ((valor >> 1) % 3);
-
-      barras.push({ x, ancho });
-      x += ancho + espacio;
-    }
-
-    barras.push({ x, ancho: 2 });
-    x += 4;
-
-    return { barras, ancho: Math.max(x, 1) };
   });
 
   protected readonly prestamosActivos = computed(
@@ -187,6 +155,12 @@ export class CredencialPageComponent implements OnInit {
     () => this.circulacion()?.tieneMultasPendientes ?? false,
   );
 
+  protected readonly tieneVencidos = computed(() =>
+    this.prestamos().some((prestamo) => prestamo.urgencia === 'VENCIDO'),
+  );
+
+  protected readonly bloqueado = computed(() => this.tieneMultas() || this.tieneVencidos());
+
   protected readonly montoMultas = computed(() =>
     new Intl.NumberFormat('es-MX', {
       style: 'currency',
@@ -194,28 +168,8 @@ export class CredencialPageComponent implements OnInit {
     }).format(this.circulacion()?.montoMultasTotal ?? 0),
   );
 
-  protected readonly shortcutLabel = computed(() => {
-    if (typeof navigator === 'undefined') {
-      return 'Ctrl+K';
-    }
-
-    return /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent) ? '⌘K' : 'Ctrl+K';
-  });
-
   ngOnInit(): void {
     void this.cargar();
-  }
-
-  @HostListener('document:keydown', ['$event'])
-  protected onAtajoBusqueda(event: KeyboardEvent): void {
-    if (this.qrModalVisible()) {
-      return;
-    }
-
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-      event.preventDefault();
-      this.buscador()?.nativeElement.focus();
-    }
   }
 
   protected async cargar(): Promise<void> {
@@ -249,6 +203,10 @@ export class CredencialPageComponent implements OnInit {
 
   protected abrirQr(): void {
     this.qrModalVisible.set(true);
+  }
+
+  protected imprimir(): void {
+    window.print();
   }
 
   protected async descargarPdf(): Promise<void> {
@@ -296,12 +254,5 @@ export class CredencialPageComponent implements OnInit {
     }
 
     return `${prestamo.diasRestantes} día(s) restante(s)`;
-  }
-
-  protected irAlCatalogo(): void {
-    const termino = this.terminoBusqueda().trim();
-    void this.router.navigate(['/catalogo'], {
-      queryParams: termino ? { q: termino } : {},
-    });
   }
 }

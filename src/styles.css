@@ -325,12 +325,16 @@ button:focus-visible {
 /* IMPRESIÓN: solo la credencial digital                                     */
 /* ========================================================================= */
 @media print {
-  body * {
+  body:has(#credencial-impresion) {
+    page: credencial;
+  }
+
+  body:has(#credencial-impresion) * {
     visibility: hidden !important;
   }
 
-  #credencial-card-print,
-  #credencial-card-print * {
+  body #credencial-impresion,
+  body #credencial-impresion * {
     visibility: visible !important;
   }
 
@@ -339,15 +343,18 @@ button:focus-visible {
     position: static !important;
   }
 
-  #credencial-card-print {
+  #credencial-impresion {
     position: absolute;
     left: 0;
     top: 0;
     width: 100%;
+  }
+
+  #credencial-card-print {
     box-shadow: none !important;
   }
 
-  @page {
+  @page credencial {
     size: landscape;
     margin: 12mm;
   }

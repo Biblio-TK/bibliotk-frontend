@@ -21,17 +21,7 @@ import { BookCatalogService, BookExtendedItem } from '../../core/services/book-c
 import { AvailabilityBadgeComponent } from '../../shared/components/availability-badge/availability-badge.component';
 import { BookCardComponent } from '../../shared/components/book-card/book-card.component';
 import { BookCoverFallbackDirective } from '../../shared/directives/book-cover-fallback.directive';
-
-interface UserActiveLoan {
-  id: string;
-  titulo: string;
-  autor: string;
-  isbn: string;
-  fechaPrestamo: string;
-  fechaDevolucion: string;
-  diasRestantes: number;
-  renovacionesDisponibles: number;
-}
+import { MisPrestamosService } from '../lector/services/mis-prestamos.service';
 
 @Component({
   selector: 'app-catalogo',
@@ -54,6 +44,7 @@ interface UserActiveLoan {
 export class CatalogoComponent implements OnInit {
   protected readonly catalogService = inject(BookCatalogService);
   protected readonly authService = inject(AuthService);
+  private readonly misPrestamos = inject(MisPrestamosService);
   private readonly messageService = inject(MessageService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -69,17 +60,20 @@ export class CatalogoComponent implements OnInit {
   protected readonly favorites = signal<Set<string>>(new Set());
   protected readonly selectedBook = signal<BookExtendedItem | null>(null);
   protected readonly showBookDialog = signal<boolean>(false);
-  protected readonly showCredentialDialog = signal<boolean>(false);
-  protected readonly showLoansDialog = signal<boolean>(false);
   protected readonly showLoginRequiredDialog = signal<boolean>(false);
   protected readonly pendingBookSelected = signal<BookExtendedItem | null>(null);
-  protected readonly activeTab = signal<'CATALOGO' | 'CREDENCIAL' | 'PRESTAMOS'>('CATALOGO');
 
   // Input de búsqueda rápida
   protected searchInput = signal<string>('');
 
-  // Préstamos activos del estudiante
-  protected readonly studentLoans = signal<UserActiveLoan[]>([]);
+  // Datos reales del lector autenticado
+  protected readonly lector = computed(() => {
+    const usuario = this.user();
+    return usuario?.rol === 'LECTOR' ? usuario : null;
+  });
+  protected readonly prestamosActivos = computed(
+    () => this.misPrestamos.panel()?.prestamosActivosCount ?? null,
+  );
 
   // Temas populares alineados a los géneros del acervo
   protected readonly popularTopics = [
@@ -135,6 +129,10 @@ export class CatalogoComponent implements OnInit {
   protected readonly skeletonItems = [1, 2, 3, 4, 5, 6, 7, 8];
 
   ngOnInit(): void {
+    if (this.lector()) {
+      void this.misPrestamos.cargar();
+    }
+
     this.searchSubject
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe((termino) => {
@@ -235,54 +233,6 @@ export class CatalogoComponent implements OnInit {
 
   protected onBookCardFavorite(payload: { bookId: string; event: Event }): void {
     this.toggleFavorite(payload.bookId, payload.event);
-  }
-
-  protected openCredentialModal(): void {
-    if (!this.isAuthenticated()) {
-      this.messageService.add({
-        severity: 'info',
-        summary: 'Inicio de Sesión Requerido',
-        detail: 'Inicia sesión con tu matrícula institucional para ver tu credencial digital.',
-      });
-      void this.router.navigate(['/login']);
-      return;
-    }
-    this.showCredentialDialog.set(true);
-  }
-
-  protected openLoansModal(): void {
-    if (!this.isAuthenticated()) {
-      this.messageService.add({
-        severity: 'info',
-        summary: 'Inicio de Sesión Requerido',
-        detail: 'Inicia sesión para consultar tus préstamos activos.',
-      });
-      void this.router.navigate(['/login']);
-      return;
-    }
-    this.showLoansDialog.set(true);
-  }
-
-  protected renewStudentLoan(loanId: string): void {
-    this.studentLoans.update((loans) =>
-      loans.map((l) => {
-        if (l.id === loanId && l.renovacionesDisponibles > 0) {
-          return {
-            ...l,
-            diasRestantes: l.diasRestantes + 7,
-            fechaDevolucion: 'Renovado (+7 días)',
-            renovacionesDisponibles: l.renovacionesDisponibles - 1,
-          };
-        }
-        return l;
-      }),
-    );
-
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Préstamo Renovado',
-      detail: 'Tu préstamo ha sido extendido por 7 días naturales.',
-    });
   }
 
   protected onLogout(): void {
