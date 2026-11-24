@@ -19,11 +19,6 @@ import { MiCredencialService } from '../../services/mi-credencial.service';
 
 const MESES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
 
-interface BarraCodigo {
-  x: number;
-  ancho: number;
-}
-
 /**
  * Vista oficial de autogestión de la credencial digital del alumno.
  * Toda la información mostrada proviene de los endpoints generados desde OpenAPI.
@@ -119,7 +114,7 @@ export class CredencialPageComponent implements OnInit {
     return `${String(fecha.getDate()).padStart(2, '0')} ${MESES[fecha.getMonth()]} ${fecha.getFullYear()}`;
   });
 
-  protected readonly codigoBarras = computed(() => {
+  protected readonly idCredencial = computed(() => {
     const digitesMatricula = this.matricula().replace(/\D/g, '');
     if (digitesMatricula.length >= 6) {
       return digitesMatricula.slice(-12).padStart(12, '0');
@@ -127,29 +122,6 @@ export class CredencialPageComponent implements OnInit {
 
     const digitosUuid = (this.usuario()?.id ?? '').replace(/\D/g, '');
     return digitosUuid.slice(-12).padStart(12, '0') || '000000000000';
-  });
-
-  protected readonly barcode = computed(() => {
-    const codigo = this.codigoBarras();
-    const barras: BarraCodigo[] = [];
-    let x = 0;
-
-    barras.push({ x, ancho: 2 });
-    x += 4;
-
-    for (let indice = 0; indice < codigo.length; indice += 1) {
-      const valor = codigo.charCodeAt(indice);
-      const ancho = 1 + (valor % 3);
-      const espacio = 1 + ((valor >> 1) % 3);
-
-      barras.push({ x, ancho });
-      x += ancho + espacio;
-    }
-
-    barras.push({ x, ancho: 2 });
-    x += 4;
-
-    return { barras, ancho: Math.max(x, 1) };
   });
 
   protected readonly prestamosActivos = computed(
@@ -188,10 +160,6 @@ export class CredencialPageComponent implements OnInit {
   );
 
   protected readonly bloqueado = computed(() => this.tieneMultas() || this.tieneVencidos());
-
-  protected readonly listaParaKiosco = computed(
-    () => !this.bloqueado() && (this.credencialQr()?.estaActiva ?? false),
-  );
 
   protected readonly montoMultas = computed(() =>
     new Intl.NumberFormat('es-MX', {

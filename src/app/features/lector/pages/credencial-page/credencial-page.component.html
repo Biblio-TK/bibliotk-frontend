@@ -94,8 +94,8 @@
           Mi Credencial Digital Universitaria
         </h1>
         <p class="mt-2 max-w-3xl text-sm leading-relaxed text-slate-500">
-          Identificación oficial para préstamo en sala, terminales de autoservicio y acceso al
-          acervo bibliotecario físico.
+          Identificación oficial para préstamo en sala, mostrador y acceso al acervo bibliotecario
+          físico.
         </p>
       </section>
 
@@ -156,7 +156,7 @@
                       </span>
                     </div>
                     <span class="mt-2 font-mono text-[10px] font-bold text-slate-500">
-                      ID: {{ codigoBarras() }}
+                      ID: {{ idCredencial() }}
                     </span>
                   </div>
 
@@ -215,13 +215,6 @@
                     <span class="font-mono text-[10px] font-bold tracking-widest uppercase">
                       Llave digital
                     </span>
-                    @if (listaParaKiosco()) {
-                      <span
-                        class="ml-auto rounded-full bg-emerald-50 px-2 py-0.5 font-mono text-[9px] font-bold text-emerald-700"
-                      >
-                        Kiosk Ready
-                      </span>
-                    }
                   </div>
 
                   <button
@@ -250,33 +243,6 @@
                       Tocar para ampliar QR
                     </span>
                   </button>
-
-                  <div class="mt-4 w-full">
-                    <svg
-                      [attr.viewBox]="'0 0 ' + barcode().ancho + ' 40'"
-                      preserveAspectRatio="none"
-                      class="h-10 w-full"
-                      aria-hidden="true"
-                    >
-                      @for (barra of barcode().barras; track $index) {
-                        <rect
-                          [attr.x]="barra.x"
-                          [attr.width]="barra.ancho"
-                          y="0"
-                          height="40"
-                          fill="#0f172a"
-                        ></rect>
-                      }
-                    </svg>
-                    <p
-                      class="mt-1 text-center font-mono text-[10px] tracking-[0.25em] text-slate-500"
-                    >
-                      {{ codigoBarras() }}
-                    </p>
-                  </div>
-                  <p class="mt-2 text-center text-[10px] text-slate-400">
-                    El código se actualiza periódicamente
-                  </p>
                 </div>
               </div>
             </article>
@@ -562,12 +528,11 @@
             <h3
               class="mt-4 font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase"
             >
-              Terminales y kioscos
+              Horario de mostrador
             </h3>
             <p class="mt-1 text-base font-extrabold text-slate-900">07:00 a 21:00 hrs</p>
             <p class="mt-2 text-[11px] leading-relaxed text-slate-500">
-              Atención continua en terminales automatizadas Kiosk-01 y Kiosk-02 en vestíbulo
-              principal.
+              Atención del personal de biblioteca para préstamos y devoluciones.
             </p>
           </article>
         </div>
@@ -598,7 +563,7 @@
 
       <div class="text-center">
         <p class="font-mono text-[10px] font-bold tracking-[0.2em] text-indigo-600 uppercase">
-          Llave digital{{ listaParaKiosco() ? ' · Kiosk Ready' : '' }}
+          Llave digital
         </p>
         <h3 class="mt-1 text-lg font-extrabold text-slate-900">Código QR de acceso</h3>
 
@@ -619,8 +584,7 @@
         <p class="mt-4 text-sm font-bold text-slate-900">{{ nombreCompleto() }}</p>
         <p class="mt-0.5 font-mono text-xs text-slate-500">Matrícula: {{ matricula() }}</p>
         <p class="mt-4 text-[11px] leading-relaxed text-slate-400">
-          Acerca este código al lector óptico del mostrador o a la cámara del quiosco de
-          autoservicio.
+          Acerca este código al lector óptico del mostrador.
         </p>
 
         <button

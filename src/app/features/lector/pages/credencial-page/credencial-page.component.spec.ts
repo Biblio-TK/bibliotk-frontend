@@ -102,7 +102,6 @@ describe('CredencialPageComponent', () => {
 
     expect(texto()).toContain('Circulación bloqueada por adeudo');
     expect(texto()).toContain('$1,500.00');
-    expect(texto()).not.toContain('Kiosk Ready');
     expect(texto()).not.toContain('Alumno activo / regular');
   });
 
@@ -123,17 +122,21 @@ describe('CredencialPageComponent', () => {
     await montar();
 
     expect(texto()).toContain('Circulación bloqueada por préstamos vencidos');
-    expect(texto()).not.toContain('Kiosk Ready');
     expect(texto()).not.toContain('Alumno activo / regular');
   });
 
-  it('no declara lista para kiosco una credencial inactiva', async () => {
-    const credencial = crearCredencial();
-    credencial.credencialQr.estaActiva = false;
-    invoke.mockResolvedValue(credencial);
+  it('no muestra kioscos, código de barras decorativo ni leyenda de actualización', async () => {
+    invoke.mockResolvedValue(crearCredencial());
     await montar();
 
-    expect(texto()).not.toContain('Kiosk Ready');
+    const tarjeta = (fixture.nativeElement as HTMLElement).querySelector('#credencial-card-print');
+    expect(texto()).not.toMatch(/kios[ck]|quiosco|autoservicio|terminales/i);
+    expect(texto()).not.toContain('se actualiza periódicamente');
+    expect(tarjeta?.querySelector('svg rect')).toBeNull();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(tarjeta?.querySelector('img[alt*="QR"]')).not.toBeNull();
+    });
   });
 
   it('no muestra bloqueo sin adeudo ni un ciclo escolar fijo', async () => {
@@ -141,7 +144,6 @@ describe('CredencialPageComponent', () => {
     await montar();
 
     expect(texto()).not.toContain('Circulación bloqueada');
-    expect(texto()).toContain('Kiosk Ready');
     expect(texto()).not.toContain('2026-II');
   });
 
