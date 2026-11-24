@@ -5,6 +5,7 @@ import type { CredencialQrDto } from '../../../core/api/models/credencial-qr-dto
 import type { CredencialQrLectorDto } from '../../../core/api/models/credencial-qr-lector-dto';
 import type { UsuarioCredencialLectorDto } from '../../../core/api/models/usuario-credencial-lector-dto';
 import type { UsuarioPublicoDto } from '../../../core/api/models/usuario-publico-dto';
+import { TERMINOS_CARNET } from './terminos-carnet';
 
 const CARD_WIDTH_MM = 85.6;
 const CARD_HEIGHT_MM = 53.98;
@@ -63,6 +64,8 @@ export class CarnetPdfService {
     pdf.setDrawColor(COLOR_LINE);
     pdf.setLineWidth(0.3);
     pdf.rect(origenX, origenY, CARD_WIDTH_MM, CARD_HEIGHT_MM);
+
+    this.dibujarTerminos(pdf, origenX, origenY);
 
     pdf.save(`carnet-bibliotk-${this.sanitizarNombre(this.matricula(usuario))}.pdf`);
   }
@@ -324,6 +327,23 @@ export class CarnetPdfService {
 
     pdf.setFillColor(COLOR_ACCENT);
     pdf.rect(origenX, origenY + CARD_HEIGHT_MM - 0.7, CARD_WIDTH_MM, 0.7, 'F');
+  }
+
+  /** Se dibujan debajo del carnet, fuera de las guías de corte. */
+  private dibujarTerminos(pdf: jsPDF, origenX: number, origenY: number): void {
+    const inicioY = origenY + CARD_HEIGHT_MM + 16;
+
+    pdf.setTextColor(COLOR_INK);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(9);
+    pdf.text('Términos de uso', origenX, inicioY);
+
+    pdf.setTextColor(COLOR_MUTED);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(7.5);
+    TERMINOS_CARNET.forEach((termino, indice) => {
+      pdf.text(`${indice + 1}. ${termino}`, origenX, inicioY + 5 + indice * 4.5);
+    });
   }
 
   private async imagenADataUrl(url: string): Promise<string | null> {

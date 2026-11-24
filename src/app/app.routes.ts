@@ -83,17 +83,16 @@ export const routes: Routes = [
   },
   {
     path: 'lector/prestamos',
-    canActivate: [authGuard, roleGuard('LECTOR')],
-    loadComponent: () =>
-      import('./features/lector/lector-dashboard.component').then(
-        (m) => m.LectorDashboardComponent,
-      ),
+    redirectTo: 'lector',
+    pathMatch: 'full',
   },
   {
     path: 'lector',
     canActivate: [authGuard, roleGuard('LECTOR')],
     loadComponent: () =>
-      import('./features/catalogo/catalogo.component').then((m) => m.CatalogoComponent),
+      import('./features/lector/lector-dashboard.component').then(
+        (m) => m.LectorDashboardComponent,
+      ),
   },
   {
     path: 'dashboard',

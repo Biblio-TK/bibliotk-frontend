@@ -1,0 +1,54 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { AuthService } from '../../../core/auth/auth.service';
+import { LoginComponent } from './login.component';
+
+describe('LoginComponent: estado de la cuenta', () => {
+  let fixture: ComponentFixture<LoginComponent>;
+
+  it('muestra el motivo del backend cuando la cuenta está pendiente', async () => {
+    const mensaje = 'Su solicitud de registro aún se encuentra pendiente de revisión.';
+    TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [
+        provideRouter([]),
+        MessageService,
+        {
+          provide: AuthService,
+          useValue: {
+            isAuthenticated: () => false,
+            currentUser: () => null,
+            login: () =>
+              Promise.reject(
+                new HttpErrorResponse({
+                  status: 403,
+                  error: { statusCode: 403, message: mensaje },
+                }),
+              ),
+          },
+        },
+      ],
+    });
+    fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const escribir = (input: HTMLInputElement | null, valor: string): void => {
+      if (!input) {
+        throw new Error('Falta un campo del formulario');
+      }
+      input.value = valor;
+      input.dispatchEvent(new Event('input'));
+    };
+    escribir(el.querySelector('input:not([type="password"]):not([type="checkbox"])'), '20260001');
+    escribir(el.querySelector('input[type="password"]'), 'ClaveDePrueba1!');
+    fixture.detectChanges();
+    el.querySelector('form')?.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain(mensaje);
+  });
+});

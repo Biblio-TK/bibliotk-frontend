@@ -1,11 +1,14 @@
-<p-toast position="top-right" />
+<p-toast position="top-right" class="print:hidden" />
 
 <div
   id="credencial-page-root"
   class="relative min-h-screen bg-[#f8fafc] pb-20 font-sans text-slate-800 selection:bg-indigo-500 selection:text-white"
 >
   <!-- Mesh decorativo de fondo -->
-  <div class="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+  <div
+    class="pointer-events-none fixed inset-0 z-0 overflow-hidden print:hidden"
+    aria-hidden="true"
+  >
     <div
       class="absolute -top-24 left-1/4 h-[420px] w-[620px] rounded-full bg-indigo-100/60 blur-[130px]"
     ></div>
@@ -14,137 +17,11 @@
     ></div>
   </div>
 
-  <!-- ==================== HEADER INSTITUCIONAL ==================== -->
-  <header
-    class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 shadow-2xs backdrop-blur-xl"
-  >
-    <div
-      class="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8"
-    >
-      <a routerLink="/" class="group flex shrink-0 items-center gap-3 focus:outline-hidden">
-        <div
-          class="h-10 w-10 rounded-xl bg-linear-to-tr from-blue-700 to-indigo-600 p-0.5 shadow-sm transition-all group-hover:shadow-md"
-        >
-          <img
-            src="/logo.png"
-            alt="Biblio-TK"
-            class="h-full w-full object-contain drop-shadow-xs"
-          />
-        </div>
-        <div class="hidden flex-col sm:flex">
-          <span class="font-serif text-2xl leading-none font-bold tracking-tight text-slate-900">
-            Biblio<span class="text-indigo-600">-TK</span>
-          </span>
-          <span
-            class="mt-0.5 font-mono text-[10px] font-semibold tracking-widest text-slate-400 uppercase"
-          >
-            Portal del Alumno
-          </span>
-        </div>
-      </a>
-
-      <!-- Búsqueda global con atajo -->
-      <div class="relative hidden max-w-md flex-1 md:block">
-        <i
-          class="pi pi-search absolute top-1/2 left-3.5 -translate-y-1/2 text-sm text-slate-400"
-        ></i>
-        <input
-          #buscador
-          type="text"
-          [(ngModel)]="terminoBusqueda"
-          (keyup.enter)="irAlCatalogo()"
-          placeholder="Buscar en biblioteca, catálogos, autores..."
-          aria-label="Buscar en la biblioteca"
-          class="w-full rounded-full border border-slate-200 bg-slate-100 py-2 pr-20 pl-9 text-xs text-slate-800 shadow-inner transition-all placeholder:text-slate-400 hover:bg-slate-50 focus:border-indigo-500 focus:bg-white focus:outline-hidden"
-        />
-        <kbd
-          class="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-400 shadow-xs"
-        >
-          {{ shortcutLabel() }}
-        </kbd>
-      </div>
-
-      <!-- Tabs de navegación -->
-      <nav
-        class="hidden items-center gap-1.5 rounded-full border border-slate-200/60 bg-slate-100/90 p-1 lg:flex"
-        aria-label="Navegación del portal"
-      >
-        <a
-          routerLink="/catalogo"
-          class="flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs text-slate-600 transition-all hover:bg-white/60 hover:text-slate-900"
-        >
-          <i class="pi pi-book text-xs text-indigo-600"></i>
-          <span>Catálogo de Libros</span>
-        </a>
-        <a
-          routerLink="/lector/credencial"
-          class="flex items-center gap-2 rounded-full bg-indigo-50 px-3.5 py-1.5 text-xs font-semibold text-indigo-700 shadow-2xs"
-          aria-current="page"
-        >
-          <i class="pi pi-id-card text-xs text-indigo-600"></i>
-          <span>Mi Credencial Digital</span>
-        </a>
-        <a
-          routerLink="/lector/prestamos"
-          class="flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs text-slate-600 transition-all hover:bg-white/60 hover:text-slate-900"
-        >
-          <i class="pi pi-arrow-right-arrow-left text-xs text-purple-600"></i>
-          <span>Mis Préstamos</span>
-          <span
-            class="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700"
-          >
-            {{ prestamosActivos() }}
-          </span>
-        </a>
-      </nav>
-
-      <!-- Perfil -->
-      <div class="flex shrink-0 items-center gap-2.5 pl-1 sm:border-l sm:border-slate-200 sm:pl-3">
-        <div
-          class="flex h-9 w-9 items-center justify-center rounded-full bg-linear-to-tr from-indigo-500 to-purple-600 text-xs font-bold text-white shadow-xs ring-2 ring-white"
-        >
-          {{ iniciales() }}
-        </div>
-        <div class="hidden flex-col text-left sm:flex">
-          <span class="text-xs leading-tight font-bold text-slate-900">
-            {{ nombreCompleto() }}
-          </span>
-          <span class="font-mono text-[10px] text-slate-500">Estudiante</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Tabs compactos en móvil / tablet -->
-    <div class="border-t border-slate-200/70 lg:hidden">
-      <div class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 py-2 sm:px-6">
-        <a
-          routerLink="/catalogo"
-          class="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100"
-        >
-          <i class="pi pi-book text-[10px]"></i>
-          Catálogo
-        </a>
-        <a
-          routerLink="/lector/credencial"
-          class="flex shrink-0 items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1.5 text-[11px] font-semibold text-indigo-700"
-          aria-current="page"
-        >
-          <i class="pi pi-id-card text-[10px]"></i>
-          Mi Credencial
-        </a>
-        <a
-          routerLink="/lector/prestamos"
-          class="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100"
-        >
-          <i class="pi pi-arrow-right-arrow-left text-[10px]"></i>
-          Mis Préstamos
-          <span class="rounded-full bg-indigo-100 px-1.5 text-[10px] font-bold text-indigo-700">
-            {{ prestamosActivos() }}
-          </span>
-        </a>
-      </div>
-    </div>
-  </header>
+  <app-lector-navbar
+    activa="CREDENCIAL"
+    [prestamos]="prestamosActivos()"
+    [atajoActivo]="!qrModalVisible()"
+  />
 
   <!-- ==================== CONTENIDO ==================== -->
   <main id="credencial-main" class="relative z-10 mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
@@ -179,20 +56,23 @@
       </section>
     } @else if (data()) {
       <!-- Encabezado y badges de estado -->
-      <section>
+      <section class="print:hidden">
         <div class="flex flex-wrap items-center gap-2">
-          <span
-            class="inline-flex items-center gap-2 rounded-full border border-emerald-200/60 bg-emerald-50 px-3 py-1.5 text-[10px] font-bold tracking-wide text-emerald-700 uppercase"
-          >
-            <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-            Estatus: Alumno activo / regular
-          </span>
-          <span
-            class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-3 py-1.5 font-mono text-[10px] font-semibold tracking-wide text-slate-500 uppercase"
-          >
-            <i class="pi pi-calendar text-[10px] text-indigo-500"></i>
-            Ciclo: 2026-II Otoño
-          </span>
+          @if (bloqueado()) {
+            <span
+              class="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-[10px] font-bold tracking-wide text-rose-700 uppercase"
+            >
+              <i class="pi pi-ban text-[10px]"></i>
+              {{ tieneMultas() ? 'Con adeudo' : 'Con préstamos vencidos' }}
+            </span>
+          } @else {
+            <span
+              class="inline-flex items-center gap-2 rounded-full border border-emerald-200/60 bg-emerald-50 px-3 py-1.5 text-[10px] font-bold tracking-wide text-emerald-700 uppercase"
+            >
+              <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+              Estatus: Alumno activo / regular
+            </span>
+          }
           @if (credencialQr()?.estaActiva) {
             <span
               class="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 font-mono text-[10px] font-bold tracking-wide text-blue-700 uppercase"
@@ -219,165 +99,203 @@
         </p>
       </section>
 
+      @if (bloqueado()) {
+        <div
+          role="alert"
+          class="mt-6 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 print:hidden"
+        >
+          @if (tieneMultas()) {
+            <p class="font-bold">Circulación bloqueada por adeudo: {{ montoMultas() }} MXN</p>
+            <p class="mt-1">
+              No puedes pedir ni renovar libros hasta liquidarlo en el mostrador de biblioteca.
+            </p>
+          }
+          @if (tieneVencidos()) {
+            <p class="font-bold">Circulación bloqueada por préstamos vencidos</p>
+            <p class="mt-1">
+              Devuelve los ejemplares vencidos en mostrador para volver a pedir libros.
+            </p>
+          }
+        </div>
+      }
+
       <!-- ==================== TARJETA + ESTADO DEL LECTOR ==================== -->
-      <div class="mt-8 grid items-start gap-6 lg:grid-cols-12">
+      <div class="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <!-- ---------- Columna izquierda: credencial ---------- -->
         <div class="lg:col-span-7">
-          <article
-            id="credencial-card-print"
-            class="credencial-card relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-5 shadow-md sm:p-7"
-          >
-            <div class="grid gap-6 sm:grid-cols-[minmax(0,1fr)_190px] sm:gap-5">
-              <!-- Datos del estudiante -->
-              <div class="flex min-w-0 flex-col gap-5 sm:flex-row sm:gap-5">
-                <div class="flex shrink-0 flex-col items-center">
-                  <div
-                    class="relative h-36 w-28 overflow-hidden rounded-xl border-4 border-white bg-slate-100 shadow-md ring-1 ring-slate-200"
-                  >
-                    @if (fotoUrl(); as foto) {
-                      <img
-                        [src]="foto"
-                        [alt]="'Fotografía de ' + nombreCompleto()"
-                        class="h-full w-full object-cover"
-                        (error)="fotoFallida.set(true)"
-                      />
-                    } @else {
-                      <div
-                        class="flex h-full w-full items-center justify-center bg-linear-to-br from-slate-200 to-slate-300 text-2xl font-extrabold text-slate-600"
-                      >
-                        {{ iniciales() }}
-                      </div>
-                    }
-                    <span
-                      class="absolute bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-emerald-600 px-2 py-0.5 font-mono text-[9px] font-bold tracking-wide text-white shadow-sm"
+          <div id="credencial-impresion">
+            <article
+              id="credencial-card-print"
+              class="credencial-card relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-5 shadow-md sm:p-7"
+            >
+              <div class="grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,1fr)_190px] sm:gap-5">
+                <!-- Datos del estudiante -->
+                <div class="flex min-w-0 flex-col gap-5 sm:flex-row sm:gap-5">
+                  <div class="flex shrink-0 flex-col items-center">
+                    <div
+                      class="relative h-36 w-28 overflow-hidden rounded-xl border-4 border-white bg-slate-100 shadow-md ring-1 ring-slate-200"
                     >
-                      VALIDADO
+                      @if (fotoUrl(); as foto) {
+                        <img
+                          [src]="foto"
+                          [alt]="'Fotografía de ' + nombreCompleto()"
+                          class="h-full w-full object-cover"
+                          (error)="fotoFallida.set(true)"
+                        />
+                      } @else {
+                        <div
+                          class="flex h-full w-full items-center justify-center bg-linear-to-br from-slate-200 to-slate-300 text-2xl font-extrabold text-slate-600"
+                        >
+                          {{ iniciales() }}
+                        </div>
+                      }
+                      <span
+                        class="absolute bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-emerald-600 px-2 py-0.5 font-mono text-[9px] font-bold tracking-wide text-white shadow-sm"
+                      >
+                        VALIDADO
+                      </span>
+                    </div>
+                    <span class="mt-2 font-mono text-[10px] font-bold text-slate-500">
+                      ID: {{ codigoBarras() }}
                     </span>
                   </div>
-                  <span class="mt-2 font-mono text-[10px] font-bold text-slate-500">
-                    ID: {{ codigoBarras() }}
-                  </span>
-                </div>
 
-                <div class="min-w-0 flex-1">
-                  <p class="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase">
-                    {{ nivelAcademico() }}
-                  </p>
-                  <h2 class="mt-1 truncate text-xl font-extrabold text-slate-900">
-                    {{ nombreCompleto() }}
-                  </h2>
-                  <p class="mt-0.5 font-mono text-xs text-slate-500">
-                    Matrícula: {{ matricula() }}
-                  </p>
+                  <div class="min-w-0 flex-1">
+                    <p class="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase">
+                      {{ nivelAcademico() }}
+                    </p>
+                    <h2 class="mt-1 truncate text-xl font-extrabold text-slate-900">
+                      {{ nombreCompleto() }}
+                    </h2>
+                    <p class="mt-0.5 font-mono text-xs text-slate-500">
+                      Matrícula: {{ matricula() }}
+                    </p>
 
-                  <div class="mt-5 space-y-3">
-                    <div>
-                      <p
-                        class="font-mono text-[9px] font-bold tracking-wider text-slate-400 uppercase"
-                      >
-                        Programa académico
-                      </p>
-                      <p class="mt-0.5 text-sm leading-snug font-semibold text-slate-700">
-                        {{ programa() }}
-                      </p>
-                    </div>
-                    <div>
-                      <p
-                        class="font-mono text-[9px] font-bold tracking-wider text-slate-400 uppercase"
-                      >
-                        Facultad / Instituto
-                      </p>
-                      <p class="mt-0.5 text-sm leading-snug font-semibold text-slate-700">
-                        {{ facultad() }}
-                      </p>
-                    </div>
-                    <div>
-                      <p
-                        class="font-mono text-[9px] font-bold tracking-wider text-slate-400 uppercase"
-                      >
-                        Vigencia
-                      </p>
-                      <p class="mt-0.5 font-mono text-xs font-bold text-slate-800">
-                        {{ vigencia() }}
-                      </p>
+                    <div class="mt-5 space-y-3">
+                      <div>
+                        <p
+                          class="font-mono text-[9px] font-bold tracking-wider text-slate-400 uppercase"
+                        >
+                          Programa académico
+                        </p>
+                        <p class="mt-0.5 text-sm leading-snug font-semibold text-slate-700">
+                          {{ programa() }}
+                        </p>
+                      </div>
+                      <div>
+                        <p
+                          class="font-mono text-[9px] font-bold tracking-wider text-slate-400 uppercase"
+                        >
+                          Facultad / Instituto
+                        </p>
+                        <p class="mt-0.5 text-sm leading-snug font-semibold text-slate-700">
+                          {{ facultad() }}
+                        </p>
+                      </div>
+                      <div>
+                        <p
+                          class="font-mono text-[9px] font-bold tracking-wider text-slate-400 uppercase"
+                        >
+                          Vigencia
+                        </p>
+                        <p class="mt-0.5 font-mono text-xs font-bold text-slate-800">
+                          {{ vigencia() }}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              <!-- Llave digital y QR -->
-              <div
-                class="flex flex-col items-center justify-center border-t border-slate-200 pt-5 sm:border-l sm:border-t-0 sm:pr-0 sm:pl-5 sm:pt-0"
-              >
-                <div class="mb-2 flex w-full items-center justify-center gap-2 text-indigo-600">
-                  <i class="pi pi-shield text-xs"></i>
-                  <span class="font-mono text-[10px] font-bold tracking-widest uppercase">
-                    Llave digital
-                  </span>
-                  <span
-                    class="ml-auto rounded-full bg-emerald-50 px-2 py-0.5 font-mono text-[9px] font-bold text-emerald-700"
-                  >
-                    Kiosk Ready
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  (click)="abrirQr()"
-                  class="group flex cursor-pointer flex-col items-center gap-2 rounded-2xl focus:outline-hidden"
-                  aria-label="Tocar para ampliar el código QR"
+                <!-- Llave digital y QR -->
+                <div
+                  class="flex flex-col items-center justify-center border-t border-slate-200 pt-5 sm:border-l sm:border-t-0 sm:pr-0 sm:pl-5 sm:pt-0"
                 >
-                  <span
-                    class="flex h-[170px] w-[170px] items-center justify-center rounded-2xl border border-slate-200 bg-white p-2 shadow-sm transition-all group-hover:border-indigo-300 group-hover:shadow-md"
-                  >
-                    @if (qrCardDataUrl(); as qr) {
-                      <img
-                        [src]="qr"
-                        alt="Código QR de la credencial digital"
-                        class="h-full w-full object-contain"
-                      />
-                    } @else {
-                      <i class="pi pi-spin pi-spinner text-2xl text-indigo-400"></i>
+                  <div class="mb-2 flex w-full items-center justify-center gap-2 text-indigo-600">
+                    <i class="pi pi-shield text-xs"></i>
+                    <span class="font-mono text-[10px] font-bold tracking-widest uppercase">
+                      Llave digital
+                    </span>
+                    @if (listaParaKiosco()) {
+                      <span
+                        class="ml-auto rounded-full bg-emerald-50 px-2 py-0.5 font-mono text-[9px] font-bold text-emerald-700"
+                      >
+                        Kiosk Ready
+                      </span>
                     }
-                  </span>
-                  <span class="text-[11px] font-semibold text-indigo-600 group-hover:underline">
-                    <i class="pi pi-search mr-1 text-[10px]"></i>
-                    Tocar para ampliar QR
-                  </span>
-                </button>
+                  </div>
 
-                <div class="mt-4 w-full">
-                  <svg
-                    [attr.viewBox]="'0 0 ' + barcode().ancho + ' 40'"
-                    preserveAspectRatio="none"
-                    class="h-10 w-full"
-                    aria-hidden="true"
+                  <button
+                    type="button"
+                    (click)="abrirQr()"
+                    class="group flex cursor-pointer flex-col items-center gap-2 rounded-2xl focus:outline-hidden"
+                    aria-label="Tocar para ampliar el código QR"
                   >
-                    @for (barra of barcode().barras; track $index) {
-                      <rect
-                        [attr.x]="barra.x"
-                        [attr.width]="barra.ancho"
-                        y="0"
-                        height="40"
-                        fill="#0f172a"
-                      ></rect>
-                    }
-                  </svg>
-                  <p
-                    class="mt-1 text-center font-mono text-[10px] tracking-[0.25em] text-slate-500"
-                  >
-                    {{ codigoBarras() }}
+                    <span
+                      class="flex h-[170px] w-[170px] items-center justify-center rounded-2xl border border-slate-200 bg-white p-2 shadow-sm transition-all group-hover:border-indigo-300 group-hover:shadow-md"
+                    >
+                      @if (qrCardDataUrl(); as qr) {
+                        <img
+                          [src]="qr"
+                          alt="Código QR de la credencial digital"
+                          class="h-full w-full object-contain"
+                        />
+                      } @else {
+                        <i class="pi pi-spin pi-spinner text-2xl text-indigo-400"></i>
+                      }
+                    </span>
+                    <span
+                      class="text-[11px] font-semibold text-indigo-600 group-hover:underline print:hidden"
+                    >
+                      <i class="pi pi-search mr-1 text-[10px]"></i>
+                      Tocar para ampliar QR
+                    </span>
+                  </button>
+
+                  <div class="mt-4 w-full">
+                    <svg
+                      [attr.viewBox]="'0 0 ' + barcode().ancho + ' 40'"
+                      preserveAspectRatio="none"
+                      class="h-10 w-full"
+                      aria-hidden="true"
+                    >
+                      @for (barra of barcode().barras; track $index) {
+                        <rect
+                          [attr.x]="barra.x"
+                          [attr.width]="barra.ancho"
+                          y="0"
+                          height="40"
+                          fill="#0f172a"
+                        ></rect>
+                      }
+                    </svg>
+                    <p
+                      class="mt-1 text-center font-mono text-[10px] tracking-[0.25em] text-slate-500"
+                    >
+                      {{ codigoBarras() }}
+                    </p>
+                  </div>
+                  <p class="mt-2 text-center text-[10px] text-slate-400">
+                    El código se actualiza periódicamente
                   </p>
                 </div>
-                <p class="mt-2 text-center text-[10px] text-slate-400">
-                  El código se actualiza periódicamente
-                </p>
               </div>
-            </div>
-          </article>
+            </article>
+
+            <section
+              class="mt-4 rounded-2xl border border-slate-200 bg-white p-4"
+              aria-labelledby="terminos-carnet"
+            >
+              <h3 id="terminos-carnet" class="text-xs font-bold text-slate-900">Términos de uso</h3>
+              <ol class="mt-2 list-decimal space-y-1 pl-4 text-xs text-slate-600">
+                @for (termino of terminos; track termino) {
+                  <li>{{ termino }}</li>
+                }
+              </ol>
+            </section>
+          </div>
 
           <!-- Botones de acción -->
-          <div class="mt-5 flex flex-col gap-3 sm:flex-row">
+          <div class="mt-5 flex flex-col gap-3 sm:flex-row print:hidden">
             <button
               type="button"
               (click)="descargarPdf()"
@@ -391,12 +309,20 @@
               }
               Descargar PDF Oficial
             </button>
+            <button
+              type="button"
+              (click)="imprimir()"
+              class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-xs font-semibold text-slate-800 shadow-sm transition-colors hover:bg-slate-50"
+            >
+              <i class="pi pi-print text-xs"></i>
+              Imprimir
+            </button>
           </div>
         </div>
 
         <!-- ---------- Columna derecha: estado del lector ---------- -->
         <section
-          class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs lg:col-span-5"
+          class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs lg:col-span-5 print:hidden"
         >
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-3">
@@ -510,7 +436,7 @@
                             <span
                               class="rounded-full bg-emerald-50 px-2 py-0.5 font-mono text-[9px] font-bold text-emerald-700"
                             >
-                              En término
+                              En tiempo
                             </span>
                           }
                         }
@@ -538,7 +464,7 @@
           </div>
 
           <a
-            routerLink="/lector/prestamos"
+            routerLink="/lector"
             class="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100"
           >
             <i class="pi pi-arrow-right-arrow-left text-xs"></i>
@@ -548,7 +474,7 @@
       </div>
 
       <!-- ==================== POLÍTICAS Y TÉRMINOS ==================== -->
-      <section class="mt-12">
+      <section id="politicas" class="mt-12 print:hidden">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <h2 class="text-xl font-bold tracking-tight text-slate-900">
             ⚖️ Políticas y Términos de Servicio
@@ -672,7 +598,7 @@
 
       <div class="text-center">
         <p class="font-mono text-[10px] font-bold tracking-[0.2em] text-indigo-600 uppercase">
-          Llave digital · Kiosk Ready
+          Llave digital{{ listaParaKiosco() ? ' · Kiosk Ready' : '' }}
         </p>
         <h3 class="mt-1 text-lg font-extrabold text-slate-900">Código QR de acceso</h3>
 

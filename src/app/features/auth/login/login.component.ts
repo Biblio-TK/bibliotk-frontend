@@ -13,6 +13,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
 import { Ripple } from 'primeng/ripple';
 import { AuthService } from '../../../core/auth/auth.service';
+import { mensajeDeError } from '../../../core/services/api-error.util';
 import { ThemeService } from '../../../core/theme/theme.service';
 import { environment } from '../../../../environments/environment';
 
@@ -101,10 +102,10 @@ export class LoginComponent implements OnInit {
       const targetRoute = this.authService.getRedirectUrlForRole(response.user.rol);
       await this.router.navigate([targetRoute]);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Credenciales inválidas. Verifica tu correo o contraseña.';
+      const message = mensajeDeError(
+        err,
+        'Credenciales inválidas. Verifica tu correo o contraseña.',
+      );
       this.errorMessage.set(message);
     } finally {
       this.isLoading.set(false);
