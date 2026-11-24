@@ -16,16 +16,24 @@ import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { BookExtendedItem } from '../../../../core/services/book-catalog.service';
-import { BookCardComponent } from '../../components/book-card/book-card.component';
+import { AvailabilityBadgeComponent } from '../../../../shared/components/availability-badge/availability-badge.component';
+import { BookCardComponent } from '../../../../shared/components/book-card/book-card.component';
+import {
+  BookCoverFallbackDirective,
+  OFFICIAL_BOOK_COVER_PLACEHOLDER,
+} from '../../../../shared/directives/book-cover-fallback.directive';
 import { CatalogDetailService } from '../../services/catalog-detail.service';
-
-const FALLBACK_COVER =
-  'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=600&auto=format&fit=crop';
 
 @Component({
   selector: 'app-book-detail-page',
   standalone: true,
-  imports: [RouterLink, ToastModule, BookCardComponent],
+  imports: [
+    RouterLink,
+    ToastModule,
+    BookCardComponent,
+    AvailabilityBadgeComponent,
+    BookCoverFallbackDirective,
+  ],
   templateUrl: './book-detail-page.component.html',
   styles: [
     `
@@ -69,7 +77,6 @@ export class BookDetailPageComponent implements OnInit {
   protected readonly user = this.authService.currentUser;
   protected readonly isAuthenticated = this.authService.isAuthenticated;
 
-  protected readonly coverError = signal<boolean>(false);
   protected readonly favorites = signal<Set<string>>(new Set());
   protected readonly fromInventory = signal<boolean>(false);
 
@@ -86,7 +93,6 @@ export class BookDetailPageComponent implements OnInit {
       if (!this.embedded()) return;
       const id = this.bookId();
       if (!id) return;
-      this.coverError.set(false);
       void this.detailService.loadBookDetail(id);
       if (typeof window !== 'undefined') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -96,8 +102,7 @@ export class BookDetailPageComponent implements OnInit {
 
   protected readonly coverSrc = computed(() => {
     const current = this.detailService.book();
-    if (!current || this.coverError()) return FALLBACK_COVER;
-    return current.portadaUrl || FALLBACK_COVER;
+    return current?.portadaUrl?.trim() || OFFICIAL_BOOK_COVER_PLACEHOLDER;
   });
 
   protected readonly disponibilidadPorcentaje = computed(() => {
@@ -115,7 +120,6 @@ export class BookDetailPageComponent implements OnInit {
 
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const id = params.get('id') ?? '';
-      this.coverError.set(false);
       void this.detailService.loadBookDetail(id);
       if (typeof window !== 'undefined') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -189,10 +193,6 @@ export class BookDetailPageComponent implements OnInit {
         life: 3000,
       });
     }
-  }
-
-  protected onImageError(): void {
-    this.coverError.set(true);
   }
 
   protected onLogout(): void {

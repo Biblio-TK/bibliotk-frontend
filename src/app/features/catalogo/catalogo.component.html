@@ -501,12 +501,14 @@
                   >
                     <img
                       [src]="book.portadaUrl"
-                      [alt]="book.titulo"
+                      appBookCoverFallback
+                      [alt]="'Portada de ' + book.titulo"
+                      loading="lazy"
                       class="w-full h-full object-cover"
                     />
                   </div>
                   <div class="flex-1 min-w-0">
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                       <span
                         class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-bold"
                       >
@@ -515,8 +517,13 @@
                       <span class="text-xs text-slate-500">
                         {{ book.editorial }} · {{ book.anioPublicacion }}
                       </span>
+                      @if (book.isbn) {
+                        <span class="font-mono text-[10px] text-slate-400">
+                          ISBN {{ book.isbn }}
+                        </span>
+                      }
                     </div>
-                    <h3 class="text-base font-bold text-slate-900 mt-1 truncate">
+                    <h3 class="text-base font-bold text-slate-900 mt-1 line-clamp-2">
                       {{ book.titulo }}
                     </h3>
                     <p class="text-xs text-slate-500 mt-0.5">
@@ -525,19 +532,23 @@
                     <p class="text-xs text-slate-600 mt-2 line-clamp-1">
                       {{ book.sinopsis }}
                     </p>
+                    <div
+                      class="mt-2 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-slate-600"
+                    >
+                      <span class="rounded border border-slate-200 bg-slate-50 px-2 py-0.5">
+                        {{ book.ubicacionPasillo ?? 'Pasillo A-01' }}
+                      </span>
+                      <span class="rounded border border-slate-200 bg-slate-50 px-2 py-0.5">
+                        {{ book.ubicacionEstante ?? 'Estante 01' }}
+                      </span>
+                    </div>
                   </div>
                   <div class="flex sm:flex-col items-center sm:items-end gap-2 shrink-0">
-                    <span
-                      class="text-xs font-semibold px-2.5 py-1 rounded-full"
-                      [class.bg-emerald-100]="book.availableCopies > 0"
-                      [class.text-emerald-800]="book.availableCopies > 0"
-                      [class.bg-purple-100]="book.availableCopies === 0"
-                      [class.text-purple-800]="book.availableCopies === 0"
-                    >
-                      {{
-                        book.availableCopies > 0 ? book.availableCopies + ' disp.' : 'En préstamo'
-                      }}
-                    </span>
+                    <app-availability-badge
+                      [availableCopies]="book.availableCopies"
+                      [loanedCopies]="book.loanedCopies"
+                      [formato]="book.formato"
+                    />
                   </div>
                 </article>
               }
@@ -690,7 +701,12 @@
         <div
           class="w-36 h-52 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shadow-md shrink-0"
         >
-          <img [src]="book.portadaUrl" [alt]="book.titulo" class="w-full h-full object-cover" />
+          <img
+            [src]="book.portadaUrl"
+            appBookCoverFallback
+            [alt]="book.titulo"
+            class="w-full h-full object-cover"
+          />
         </div>
 
         <div class="flex-1 space-y-3">
