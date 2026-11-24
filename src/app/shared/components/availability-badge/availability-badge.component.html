@@ -1,0 +1,17 @@
+<span
+  role="status"
+  [attr.aria-label]="presentation().ariaLabel"
+  [attr.data-availability-state]="presentation().variant"
+  class="inline-flex items-center gap-1.5 rounded-full border font-semibold leading-tight"
+  [class]="sizeClasses() + ' ' + presentation().badgeClasses"
+>
+  <span
+    class="h-1.5 w-1.5 shrink-0 rounded-full"
+    [class]="presentation().dotClasses"
+    aria-hidden="true"
+  ></span>
+  <span>{{ presentation().label }}</span>
+  @if (presentation().countDetail; as detail) {
+    <span class="font-mono text-[10px] font-bold opacity-80">({{ detail }})</span>
+  }
+</span>
