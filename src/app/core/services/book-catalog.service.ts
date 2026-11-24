@@ -9,6 +9,7 @@ import { CreatedBookBatchResponseDto } from '../api/models/created-book-batch-re
 import { InventoryBookItemDto } from '../api/models/inventory-book-item-dto';
 import { IsbnLookupResponseDto } from '../api/models/isbn-lookup-response-dto';
 import { UpdateCopyStatusDto } from '../api/models/update-copy-status-dto';
+import { OFFICIAL_BOOK_COVER_PLACEHOLDER } from '../../shared/directives/book-cover-fallback.directive';
 
 export interface BookExtendedItem extends InventoryBookItemDto {
   dewey?: string;
@@ -39,8 +40,7 @@ export interface CatalogStats {
   enRestauracion: number;
 }
 
-const DEFAULT_COVER =
-  'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=600&auto=format&fit=crop';
+const DEFAULT_COVER = OFFICIAL_BOOK_COVER_PLACEHOLDER;
 
 @Injectable({
   providedIn: 'root',

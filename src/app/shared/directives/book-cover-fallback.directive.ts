@@ -1,0 +1,83 @@
+import { Directive, ElementRef, effect, inject, input } from '@angular/core';
+
+/**
+ * Recurso placeholder oficial de Biblio-TK para libros sin portada remota
+ * o cuya carga de imagen falle (RF-12 / Sección 16.3).
+ */
+export const OFFICIAL_BOOK_COVER_PLACEHOLDER = '/images/book-placeholder.svg';
+
+/**
+ * Directiva reutilizable para garantizar que ninguna portada de libro muestre
+ * un ícono de imagen rota. Reemplaza automáticamente el `src` por el recurso
+ * placeholder oficial de Biblio-TK cuando la URL viene vacía, apunta al
+ * marcador genérico sin archivo o dispara el evento `(error)`.
+ */
+@Directive({
+  selector: 'img[appBookCoverFallback]',
+  standalone: true,
+  host: {
+    '(error)': 'onImageError()',
+  },
+})
+export class BookCoverFallbackDirective {
+  private readonly elementRef = inject<ElementRef<HTMLImageElement>>(ElementRef);
+
+  /**
+   * URL de respaldo opcional. Si se omite o viene vacía, se utiliza
+   * `OFFICIAL_BOOK_COVER_PLACEHOLDER`.
+   */
+  readonly appBookCoverFallback = input<string>('');
+
+  /**
+   * Enlace reactivo al atributo `[src]` de la imagen para reiniciar el estado
+   * de respaldo cuando cambie el libro renderizado.
+   */
+  readonly src = input<string | null | undefined>(undefined);
+
+  private fallbackApplied = false;
+
+  constructor() {
+    effect(() => {
+      const candidateSrc = this.src()?.trim() ?? '';
+      const fallbackUrl = this.resolveFallbackUrl();
+      const img = this.elementRef.nativeElement;
+
+      this.fallbackApplied = false;
+      delete img.dataset['fallbackApplied'];
+
+      if (this.shouldUsePlaceholderImmediately(candidateSrc)) {
+        this.applyFallback(img, fallbackUrl);
+        return;
+      }
+
+      img.src = candidateSrc;
+    });
+  }
+
+  protected onImageError(): void {
+    if (this.fallbackApplied) {
+      return;
+    }
+
+    this.applyFallback(this.elementRef.nativeElement, this.resolveFallbackUrl());
+  }
+
+  private resolveFallbackUrl(): string {
+    const customFallback = this.appBookCoverFallback().trim();
+    return customFallback.length > 0 ? customFallback : OFFICIAL_BOOK_COVER_PLACEHOLDER;
+  }
+
+  private shouldUsePlaceholderImmediately(candidateSrc: string): boolean {
+    if (!candidateSrc) {
+      return true;
+    }
+
+    return candidateSrc.includes('book-placeholder.webp');
+  }
+
+  private applyFallback(img: HTMLImageElement, fallbackUrl: string): void {
+    this.fallbackApplied = true;
+    img.src = fallbackUrl;
+    img.dataset['fallbackApplied'] = 'true';
+  }
+}

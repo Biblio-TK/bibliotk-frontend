@@ -220,9 +220,9 @@
             >
               <img
                 [src]="coverSrc()"
+                appBookCoverFallback
                 [alt]="'Portada en alta resolución de ' + book.titulo"
                 class="h-full w-full object-cover"
-                (error)="onImageError()"
               />
               <div
                 class="pointer-events-none absolute inset-y-0 left-0 w-3.5 bg-linear-to-r from-black/35 via-black/10 to-transparent"
@@ -281,21 +281,13 @@
                   </button>
                 }
 
-                @if (book.availableCopies > 0) {
-                  <span
-                    class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700"
-                  >
-                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                    {{ book.availableCopies }} de {{ book.totalCopies }} ejemplar(es) disponible(s)
-                  </span>
-                } @else {
-                  <span
-                    class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-600"
-                  >
-                    <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
-                    Sin ejemplares disponibles por el momento
-                  </span>
-                }
+                <app-availability-badge
+                  [availableCopies]="book.availableCopies"
+                  [loanedCopies]="book.loanedCopies"
+                  [totalCopies]="book.totalCopies"
+                  [formato]="book.formato"
+                  size="md"
+                />
               </div>
 
               <h1

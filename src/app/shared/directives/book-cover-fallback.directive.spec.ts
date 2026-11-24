@@ -1,0 +1,79 @@
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import {
+  BookCoverFallbackDirective,
+  OFFICIAL_BOOK_COVER_PLACEHOLDER,
+} from './book-cover-fallback.directive';
+
+@Component({
+  standalone: true,
+  imports: [BookCoverFallbackDirective],
+  template: `<img [src]="coverUrl()" appBookCoverFallback alt="Portada de prueba" />`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class TestHostComponent {
+  readonly coverUrl = signal<string | null | undefined>('https://example.com/portada.jpg');
+}
+
+describe('BookCoverFallbackDirective', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [TestHostComponent],
+    }).compileComponents();
+  });
+
+  it('mantiene la portada remota cuando es válida', () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.detectChanges();
+
+    const img = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe('https://example.com/portada.jpg');
+    expect(img.dataset['fallbackApplied']).toBeUndefined();
+  });
+
+  it('carga automáticamente el placeholder oficial cuando la portada está vacía o nula', () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.componentInstance.coverUrl.set('');
+    fixture.detectChanges();
+
+    const img = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe(OFFICIAL_BOOK_COVER_PLACEHOLDER);
+    expect(img.dataset['fallbackApplied']).toBe('true');
+  });
+
+  it('sustituye el marcador genérico del backend por el placeholder oficial SVG', () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.componentInstance.coverUrl.set('/assets/images/book-placeholder.webp');
+    fixture.detectChanges();
+
+    const img = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe(OFFICIAL_BOOK_COVER_PLACEHOLDER);
+  });
+
+  it('sustituye la imagen por el placeholder oficial cuando ocurre un evento error', () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.detectChanges();
+
+    const img = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+    img.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+
+    expect(img.getAttribute('src')).toBe(OFFICIAL_BOOK_COVER_PLACEHOLDER);
+    expect(img.dataset['fallbackApplied']).toBe('true');
+  });
+
+  it('restablece el estado de fallback cuando cambia el src a otra portada válida', () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.detectChanges();
+
+    const img = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+    img.dispatchEvent(new Event('error'));
+    expect(img.getAttribute('src')).toBe(OFFICIAL_BOOK_COVER_PLACEHOLDER);
+
+    fixture.componentInstance.coverUrl.set('https://example.com/otra-portada.jpg');
+    fixture.detectChanges();
+
+    expect(img.getAttribute('src')).toBe('https://example.com/otra-portada.jpg');
+    expect(img.dataset['fallbackApplied']).toBeUndefined();
+  });
+});

@@ -18,7 +18,9 @@ import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { AuthService } from '../../core/auth/auth.service';
 import { BookCatalogService, BookExtendedItem } from '../../core/services/book-catalog.service';
-import { BookCardComponent } from './components/book-card/book-card.component';
+import { AvailabilityBadgeComponent } from '../../shared/components/availability-badge/availability-badge.component';
+import { BookCardComponent } from '../../shared/components/book-card/book-card.component';
+import { BookCoverFallbackDirective } from '../../shared/directives/book-cover-fallback.directive';
 
 interface UserActiveLoan {
   id: string;
@@ -42,6 +44,8 @@ interface UserActiveLoan {
     DialogModule,
     ToastModule,
     BookCardComponent,
+    AvailabilityBadgeComponent,
+    BookCoverFallbackDirective,
   ],
   templateUrl: './catalogo.component.html',
   styleUrl: './catalogo.component.css',

@@ -1,7 +1,7 @@
 <article
   (click)="onSelect()"
-  (keyup.enter)="onSelect()"
-  (keyup.space)="onSelect()"
+  (keydown.enter)="onSelect()"
+  (keydown.space)="onSpaceSelect($event)"
   tabindex="0"
   role="button"
   [attr.aria-label]="'Ver detalle del libro ' + book().titulo + ' de ' + book().autor"
@@ -13,7 +13,7 @@
       <span
         class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600"
       >
-        <i class="pi pi-book text-[10px] text-indigo-600"></i>
+        <i class="pi pi-book text-[10px] text-indigo-600" aria-hidden="true"></i>
         {{ book().categoria ?? 'Acervo' }}
       </span>
 
@@ -30,6 +30,7 @@
           class="pi text-[10px]"
           [class.pi-book]="book().formato === 'FISICO'"
           [class.pi-desktop]="book().formato === 'DIGITAL'"
+          aria-hidden="true"
         ></i>
         {{ book().formato === 'DIGITAL' ? 'Digital' : 'Físico' }}
       </span>
@@ -57,22 +58,23 @@
           class="pi text-xs"
           [class.pi-heart-fill]="isFavorite()"
           [class.pi-heart]="!isFavorite()"
+          aria-hidden="true"
         ></i>
       </button>
     }
   </div>
 
-  <!-- Portada -->
+  <!-- Portada protegida con directiva de respaldo oficial Biblio-TK -->
   <div class="relative flex items-center justify-center px-6 pt-3 pb-4">
     <div
       class="relative h-48 w-36 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 shadow-md transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-xl"
     >
       <img
-        [src]="coverSrc"
+        [src]="coverUrl()"
+        appBookCoverFallback
         [alt]="'Portada de ' + book().titulo"
         loading="lazy"
         class="h-full w-full object-cover"
-        (error)="onImageError()"
       />
       <div
         class="pointer-events-none absolute inset-y-0 left-0 w-2.5 bg-linear-to-r from-black/35 via-black/10 to-transparent"
@@ -83,28 +85,12 @@
   <!-- Información del libro -->
   <div class="flex flex-1 flex-col justify-between space-y-3 p-5 pt-0">
     <div>
-      @if (book().availableCopies > 1) {
-        <span
-          class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700"
-        >
-          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-          Disponible en Sala · {{ book().availableCopies }} copias
-        </span>
-      } @else if (book().availableCopies === 1) {
-        <span
-          class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800"
-        >
-          <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
-          Stock Bajo · Última copia
-        </span>
-      } @else {
-        <span
-          class="inline-flex items-center gap-1.5 rounded-full bg-purple-50 px-2.5 py-0.5 text-[11px] font-semibold text-purple-700"
-        >
-          <span class="h-1.5 w-1.5 rounded-full bg-purple-500"></span>
-          En Préstamo
-        </span>
-      }
+      <!-- Indicador visual de disponibilidad (RF-12) -->
+      <app-availability-badge
+        [availableCopies]="book().availableCopies"
+        [loanedCopies]="book().loanedCopies ?? 0"
+        [formato]="book().formato ?? 'FISICO'"
+      />
 
       <div class="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
         <span class="truncate">
@@ -115,38 +101,51 @@
         </span>
       </div>
 
+      <!-- Título truncado a máximo 2 líneas -->
       <h3
         class="mt-1.5 line-clamp-2 text-sm font-bold leading-snug text-slate-900 transition-colors group-hover:text-indigo-600"
+        [title]="book().titulo"
       >
         {{ book().titulo }}
       </h3>
 
+      <!-- Autor -->
       <p class="mt-0.5 line-clamp-1 text-xs text-slate-500">
         {{ book().autor }}
       </p>
+
+      <!-- Código ISBN en tipografía monoespaciada (Sec. 16.4) -->
+      <p
+        class="mt-1.5 truncate font-mono text-[10px] font-medium tracking-tight text-slate-400"
+        [title]="formattedIsbn()"
+      >
+        {{ formattedIsbn() }}
+      </p>
     </div>
 
-    <!-- Ubicación Topográfica resumida + acción -->
+    <!-- Ubicación Topográfica rápida (Pasillo / Estante en monoespaciada) + acción de detalle -->
     <div class="space-y-2.5 border-t border-slate-100 pt-2.5">
       <div class="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-slate-600">
         <span
-          class="rounded border border-slate-200 bg-slate-50 px-2 py-0.5"
+          class="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5"
           title="Pasillo físico"
         >
-          {{ book().ubicacionPasillo ?? 'Pasillo A-01' }}
+          <i class="pi pi-map-marker text-[9px] text-indigo-500" aria-hidden="true"></i>
+          {{ pasilloLabel() }}
         </span>
         <span
           class="rounded border border-slate-200 bg-slate-50 px-2 py-0.5"
           title="Estante físico"
         >
-          {{ book().ubicacionEstante ?? 'Estante 01' }}
+          {{ estanteLabel() }}
         </span>
       </div>
 
       <div class="flex items-center justify-between text-[11px] font-semibold text-indigo-600">
-        <span>Ver detalle y ubicación</span>
+        <span>{{ actionLabel() }}</span>
         <i
           class="pi pi-arrow-right text-[10px] transition-transform group-hover:translate-x-0.5"
+          aria-hidden="true"
         ></i>
       </div>
     </div>
