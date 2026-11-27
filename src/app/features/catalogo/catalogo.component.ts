@@ -39,6 +39,9 @@ import { MisPrestamosService } from '../lector/services/mis-prestamos.service';
   ],
   templateUrl: './catalogo.component.html',
   styleUrl: './catalogo.component.css',
+  host: {
+    '(document:keydown.escape)': 'closeMobileMenu()',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CatalogoComponent implements OnInit {
@@ -57,6 +60,7 @@ export class CatalogoComponent implements OnInit {
 
   // Estado visual
   protected readonly viewMode = signal<'GRID' | 'LIST'>('GRID');
+  protected readonly isMobileMenuOpen = signal<boolean>(false);
   protected readonly favorites = signal<Set<string>>(new Set());
   protected readonly selectedBook = signal<BookExtendedItem | null>(null);
   protected readonly showBookDialog = signal<boolean>(false);
@@ -235,7 +239,18 @@ export class CatalogoComponent implements OnInit {
     this.toggleFavorite(payload.bookId, payload.event);
   }
 
+  protected toggleMobileMenu(): void {
+    this.isMobileMenuOpen.update((open) => !open);
+  }
+
+  protected closeMobileMenu(): void {
+    if (this.isMobileMenuOpen()) {
+      this.isMobileMenuOpen.set(false);
+    }
+  }
+
   protected onLogout(): void {
+    this.closeMobileMenu();
     this.authService.logout();
     this.messageService.add({
       severity: 'info',

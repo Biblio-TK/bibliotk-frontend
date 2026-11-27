@@ -82,4 +82,37 @@ describe('CatalogoComponent: accesos del lector', () => {
     );
     expect(guia?.getAttribute('href')).toBe('/lector/credencial');
   });
+
+  it('abre y cierra el menú hamburguesa móvil con atributos ARIA y cierra al seleccionar opción', async () => {
+    await montar('LECTOR');
+
+    const toggle = el().querySelector<HTMLButtonElement>(
+      'button[aria-controls="catalogo-mobile-menu"]',
+    );
+    expect(toggle).not.toBeNull();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(el().querySelector('#catalogo-mobile-menu')).toBeNull();
+
+    toggle?.click();
+    fixture.detectChanges();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+    const menu = el().querySelector('#catalogo-mobile-menu');
+    expect(menu).not.toBeNull();
+
+    const link = menu?.querySelector<HTMLAnchorElement>('a[href="/lector/credencial"]');
+    expect(link).not.toBeNull();
+    link?.click();
+    fixture.detectChanges();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(el().querySelector('#catalogo-mobile-menu')).toBeNull();
+  });
+
+  it('renderiza la barra inferior móvil con acceso a catálogo, credencial QR y préstamos', async () => {
+    await montar(null);
+
+    const bottomLinks = [
+      ...el().querySelectorAll('nav[aria-label="Navegación inferior móvil"] a'),
+    ].map((a) => a.getAttribute('href'));
+    expect(bottomLinks).toEqual(['/catalogo', '/lector/credencial', '/lector']);
+  });
 });
