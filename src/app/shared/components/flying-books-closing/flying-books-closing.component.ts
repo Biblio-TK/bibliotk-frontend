@@ -180,7 +180,7 @@ import { RouterLink } from '@angular/router';
           </g>
         </g>
 
-        <!-- Libro 4: Cuaderno / Tesis planeando (centro-derecha) -->
+        <!-- Libro 4: Cuaderno / Ensayo planeando (centro-derecha) -->
         <g class="soar-1">
           <g transform="translate(1015, 78) rotate(-13) scale(0.95)">
             <path
