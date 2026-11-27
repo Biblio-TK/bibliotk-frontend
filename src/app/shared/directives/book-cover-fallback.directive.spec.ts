@@ -41,7 +41,7 @@ describe('BookCoverFallbackDirective', () => {
     expect(img.dataset['fallbackApplied']).toBe('true');
   });
 
-  it('sustituye el marcador genérico del backend por el placeholder oficial SVG', () => {
+  it('mantiene el recurso local book-placeholder.webp oficial cuando proviene del backend', () => {
     const fixture = TestBed.createComponent(TestHostComponent);
     fixture.componentInstance.coverUrl.set('/assets/images/book-placeholder.webp');
     fixture.detectChanges();
