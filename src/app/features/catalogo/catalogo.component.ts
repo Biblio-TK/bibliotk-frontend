@@ -17,7 +17,11 @@ import { DialogModule } from 'primeng/dialog';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { AuthService } from '../../core/auth/auth.service';
-import { BookCatalogService, BookExtendedItem } from '../../core/services/book-catalog.service';
+import {
+  BookCatalogService,
+  BookExtendedItem,
+  type CatalogSortOption,
+} from '../../core/services/book-catalog.service';
 import { AvailabilityBadgeComponent } from '../../shared/components/availability-badge/availability-badge.component';
 import { BookCardComponent } from '../../shared/components/book-card/book-card.component';
 import { BookCoverFallbackDirective } from '../../shared/directives/book-cover-fallback.directive';
@@ -111,16 +115,19 @@ export class CatalogoComponent implements OnInit {
 
   protected readonly firstResult = computed(() => {
     const total = this.catalogService.totalItems();
-    if (total === 0) return 0;
+    const visible = this.catalogService.paginatedBooks().length;
+    if (total === 0 || visible === 0) return 0;
     return (this.catalogService.currentPage() - 1) * this.catalogService.pageSize() + 1;
   });
 
-  protected readonly lastResult = computed(() =>
-    Math.min(
-      this.catalogService.currentPage() * this.catalogService.pageSize(),
+  protected readonly lastResult = computed(() => {
+    const first = this.firstResult();
+    if (first === 0) return 0;
+    return Math.min(
+      first + this.catalogService.paginatedBooks().length - 1,
       this.catalogService.totalItems(),
-    ),
-  );
+    );
+  });
 
   protected readonly pageNumbers = computed(() =>
     Array.from({ length: this.catalogService.totalPages() }, (_, index) => index + 1),
@@ -183,6 +190,10 @@ export class CatalogoComponent implements OnInit {
 
   protected onOnlyAvailableChange(event: Event): void {
     this.catalogService.setOnlyAvailable((event.target as HTMLInputElement).checked);
+  }
+
+  protected onSortChange(sort: CatalogSortOption): void {
+    this.catalogService.setSortBy(sort);
   }
 
   protected onResetFilters(): void {

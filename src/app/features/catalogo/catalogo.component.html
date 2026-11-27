@@ -500,13 +500,23 @@
           <!-- Controls: Sort & View Mode -->
           <div class="flex items-center gap-3">
             <div class="flex items-center gap-2 text-xs text-slate-500">
-              <span class="font-mono text-[11px] uppercase tracking-wider">Ordenar:</span>
+              <label
+                for="catalogo-sort-select"
+                class="font-mono text-[11px] uppercase tracking-wider"
+              >
+                Ordenar:
+              </label>
               <select
-                class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-medium focus:outline-hidden"
+                id="catalogo-sort-select"
+                aria-label="Ordenar títulos del catálogo"
+                [ngModel]="catalogService.sortBy()"
+                (ngModelChange)="onSortChange($event)"
+                class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-medium focus:border-indigo-500 focus:outline-hidden cursor-pointer"
               >
                 <option value="relevance">Más relevantes</option>
                 <option value="year">Más recientes</option>
                 <option value="title">Título (A-Z)</option>
+                <option value="availability">Mayor disponibilidad</option>
               </select>
             </div>
 

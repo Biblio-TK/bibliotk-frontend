@@ -82,4 +82,85 @@ describe('CatalogoComponent: accesos del lector', () => {
     );
     expect(guia?.getAttribute('href')).toBe('/lector/credencial');
   });
+
+  it('ordena los resultados al cambiar el selector de ordenamiento', async () => {
+    await montar(null);
+
+    const select = el().querySelector<HTMLSelectElement>('#catalogo-sort-select');
+    expect(select).not.toBeNull();
+
+    const catalogService = fixture.componentInstance['catalogService'];
+    catalogService.books.set([
+      {
+        id: 'b2',
+        titulo: 'Zeta Algoritmos',
+        autor: 'Autor B',
+        isbn: '9780000000002',
+        editorial: 'Ed B',
+        anioPublicacion: 2024,
+        categoria: 'Software',
+        categoriaId: 1,
+        formato: 'FISICO',
+        portadaUrl: '/assets/images/book-placeholder.webp',
+        availableCopies: 1,
+        loanedCopies: 0,
+        unavailableCopies: 0,
+        totalCopies: 1,
+        createdAt: '2026-01-01',
+        updatedAt: '2026-01-01',
+        descripcion: null,
+        edicion: null,
+        extraidoDeApi: false,
+        idioma: 'es',
+        numeroPaginas: 200,
+        registradoPorId: null,
+        subtitulo: null,
+        urlRecursoDigital: null,
+      },
+      {
+        id: 'b1',
+        titulo: 'Alfa Estructuras',
+        autor: 'Autor A',
+        isbn: '9780000000001',
+        editorial: 'Ed A',
+        anioPublicacion: 2019,
+        categoria: 'Software',
+        categoriaId: 1,
+        formato: 'FISICO',
+        portadaUrl: '/assets/images/book-placeholder.webp',
+        availableCopies: 5,
+        loanedCopies: 0,
+        unavailableCopies: 0,
+        totalCopies: 5,
+        createdAt: '2026-01-01',
+        updatedAt: '2026-01-01',
+        descripcion: null,
+        edicion: null,
+        extraidoDeApi: false,
+        idioma: 'es',
+        numeroPaginas: 300,
+        registradoPorId: null,
+        subtitulo: null,
+        urlRecursoDigital: null,
+      },
+    ]);
+    catalogService.totalItems.set(25);
+    fixture.detectChanges();
+
+    catalogService.setSortBy('title');
+    fixture.detectChanges();
+    expect(catalogService.paginatedBooks().map((b) => b.id)).toEqual(['b1', 'b2']);
+
+    catalogService.setSortBy('year');
+    fixture.detectChanges();
+    expect(catalogService.paginatedBooks().map((b) => b.id)).toEqual(['b2', 'b1']);
+
+    catalogService.setSortBy('availability');
+    fixture.detectChanges();
+    expect(catalogService.paginatedBooks().map((b) => b.id)).toEqual(['b1', 'b2']);
+
+    // Valida el total real del servidor (25) y las páginas dinámicas (ceil(25/12) = 3)
+    expect(el().textContent).toContain('25');
+    expect(catalogService.totalPages()).toBe(3);
+  });
 });

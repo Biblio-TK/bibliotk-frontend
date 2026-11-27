@@ -165,10 +165,10 @@
         class="bg-slate-800/60 rounded-xl p-3 border border-slate-700/60 flex items-center justify-between"
       >
         <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span class="text-[11px] text-slate-300 font-mono">En Línea (3001)</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span class="text-[11px] text-slate-300 font-mono">Sistema Activo</span>
         </div>
-        <span class="text-[10px] font-mono text-slate-500">v2.4</span>
+        <span class="text-[10px] font-mono text-slate-400">Biblio-TK</span>
       </div>
     </div>
   </aside>
@@ -229,10 +229,10 @@
           </div>
           <div class="hidden sm:flex flex-col text-left">
             <span class="text-xs font-bold text-slate-900 leading-tight">
-              {{ user()?.nombre ?? 'Lic. Roberto Méndez' }}
+              {{ user()?.nombre ?? 'Personal Bibliotecario' }}
             </span>
             <span class="text-[10px] text-slate-500 font-mono">
-              Bibliotecario Jefe · Matutino
+              {{ user()?.carreraOArea ?? 'Mostrador y Circulación' }}
             </span>
           </div>
           <button
@@ -320,9 +320,7 @@
                   <span class="text-2xl font-bold font-mono text-slate-900">
                     {{ catalogService.stats().totalTitulos }}
                   </span>
-                  <span class="text-[11px] font-mono font-semibold text-emerald-600">
-                    +18 este mes
-                  </span>
+                  <span class="text-xs text-slate-400 font-mono">títulos</span>
                 </div>
               </div>
               <div
@@ -335,7 +333,9 @@
               class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500"
             >
               <span>Catálogo Maestro Activo</span>
-              <span class="font-mono font-semibold text-slate-700">99.2% indexado</span>
+              <span class="font-mono font-semibold text-slate-700">
+                Pág. {{ catalogService.currentPage() }}/{{ catalogService.totalPages() }}
+              </span>
             </div>
           </div>
 
@@ -366,8 +366,10 @@
             <div
               class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500"
             >
-              <span>Distribuidos en 4 sedes</span>
-              <span class="font-mono font-semibold text-slate-700">Promedio 3.4 / título</span>
+              <span>En vista actual</span>
+              <span class="font-mono font-semibold text-slate-700">
+                Promedio {{ promedioEjemplaresPorTitulo() }} / título
+              </span>
             </div>
           </div>
 
@@ -387,7 +389,7 @@
                     {{ catalogService.stats().prestamosActivos }}
                   </span>
                   <span class="text-[11px] font-mono font-semibold text-purple-600">
-                    8.4% del acervo
+                    {{ porcentajeEnPrestamo() }}% en circulación
                   </span>
                 </div>
               </div>
@@ -400,11 +402,16 @@
             <!-- Progress Bar -->
             <div class="mt-4 pt-3 border-t border-slate-100 space-y-1.5">
               <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                <div class="bg-purple-600 h-full rounded-full" style="width: 32%"></div>
+                <div
+                  class="bg-purple-600 h-full rounded-full transition-all"
+                  [style.width.%]="porcentajeEnPrestamo()"
+                ></div>
               </div>
               <div class="flex items-center justify-between text-[11px] text-slate-500">
-                <span>38 por vencer hoy</span>
-                <span class="font-mono font-semibold text-slate-700">32% del cupo</span>
+                <span>{{ ejemplaresDisponibles() }} disponibles en sala</span>
+                <span class="font-mono font-semibold text-slate-700">
+                  {{ porcentajeEnPrestamo() }}% prestado
+                </span>
               </div>
             </div>
           </div>
@@ -436,8 +443,10 @@
             <div
               class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500"
             >
-              <span>Taller de Encuadernación</span>
-              <span class="font-mono font-semibold text-red-600">3 en estado crítico</span>
+              <span>Taller / Sala / Baja</span>
+              <span class="font-mono font-semibold text-amber-700">
+                {{ catalogService.stats().enRestauracion }} no prestables
+              </span>
             </div>
           </div>
         </div>
@@ -546,6 +555,7 @@
                         >
                           <img
                             [src]="book.portadaUrl"
+                            appBookCoverFallback
                             [alt]="book.titulo"
                             class="w-full h-full object-cover"
                           />
@@ -690,6 +700,66 @@
                 }
               </tbody>
             </table>
+          </div>
+
+          <!-- Paginador dinámico del Inventario General -->
+          <div
+            class="border-t border-slate-200/80 bg-slate-50/70 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div class="text-xs text-slate-500">
+              Mostrando
+              <strong class="font-mono text-slate-900">{{ inventoryFirstItem() }}</strong>
+              a
+              <strong class="font-mono text-slate-900">{{ inventoryLastItem() }}</strong>
+              de
+              <strong class="font-mono text-slate-900">{{ catalogService.totalItems() }}</strong>
+              títulos · Página
+              <strong class="font-mono text-slate-900">{{ catalogService.currentPage() }}</strong>
+              de
+              <strong class="font-mono text-slate-900">{{ catalogService.totalPages() }}</strong>
+            </div>
+
+            <div
+              class="flex items-center gap-1"
+              role="navigation"
+              aria-label="Paginación inventario"
+            >
+              <button
+                type="button"
+                (click)="catalogService.setPage(catalogService.currentPage() - 1)"
+                [disabled]="catalogService.currentPage() <= 1"
+                class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                <i class="pi pi-chevron-left text-[10px] mr-1" aria-hidden="true"></i>
+                Anterior
+              </button>
+
+              @for (p of inventoryPageNumbers(); track p) {
+                <button
+                  type="button"
+                  (click)="catalogService.setPage(p)"
+                  [class.bg-slate-900]="catalogService.currentPage() === p"
+                  [class.text-white]="catalogService.currentPage() === p"
+                  [class.border-slate-900]="catalogService.currentPage() === p"
+                  [class.bg-white]="catalogService.currentPage() !== p"
+                  [class.border-slate-200]="catalogService.currentPage() !== p"
+                  [class.text-slate-700]="catalogService.currentPage() !== p"
+                  class="w-8 h-8 rounded-lg border font-mono text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  {{ p }}
+                </button>
+              }
+
+              <button
+                type="button"
+                (click)="catalogService.setPage(catalogService.currentPage() + 1)"
+                [disabled]="catalogService.currentPage() >= catalogService.totalPages()"
+                class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                Siguiente
+                <i class="pi pi-chevron-right text-[10px] ml-1" aria-hidden="true"></i>
+              </button>
+            </div>
           </div>
         </div>
       }
