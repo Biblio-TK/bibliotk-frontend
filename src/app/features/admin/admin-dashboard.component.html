@@ -322,51 +322,8 @@
       </div>
     </div>
 
-    <!-- Registro de Auditoría Reciente (Logs del Sistema) -->
-    <div class="bg-white/90 rounded-3xl p-6 border border-slate-200/80 shadow-xs">
-      <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
-        <div>
-          <h2 class="text-lg font-bold text-slate-900 tracking-tight">
-            Bitácora de Auditoría del Sistema
-          </h2>
-          <p class="text-xs text-slate-500">
-            Trazabilidad de seguridad en tiempo real (`logs_sistema`)
-          </p>
-        </div>
-        <span
-          class="font-mono text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold"
-        >
-          ISO 27001
-        </span>
-      </div>
-
-      <div class="overflow-x-auto">
-        <table class="w-full text-left font-sans text-xs">
-          <thead>
-            <tr
-              class="border-b border-slate-200 text-slate-400 font-mono text-[10px] uppercase tracking-wider"
-            >
-              <th class="pb-3">MÓDULO</th>
-              <th class="pb-3">ACCIÓN</th>
-              <th class="pb-3">USUARIO / ENTIDAD</th>
-              <th class="pb-3">DIRECCIÓN IP</th>
-              <th class="pb-3 text-right">HORA</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100 text-slate-700 font-medium">
-            @for (log of auditLogs(); track log.id) {
-              <tr class="hover:bg-slate-50/80 transition-colors">
-                <td class="py-3 font-mono font-bold text-indigo-700">{{ log.modulo }}</td>
-                <td class="py-3 font-mono text-slate-800">{{ log.accion }}</td>
-                <td class="py-3">{{ log.usuario }}</td>
-                <td class="py-3 font-mono text-slate-500">{{ log.ip }}</td>
-                <td class="py-3 text-right text-slate-400">{{ log.fecha }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <!-- Consola de Bitácora de Auditoría Real (RF-17) -->
+    <app-auditoria-logs />
   </main>
 
   <!-- Footer -->

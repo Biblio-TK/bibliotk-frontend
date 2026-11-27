@@ -4,6 +4,7 @@ import { ButtonModule } from 'primeng/button';
 import { Ripple } from 'primeng/ripple';
 import { TagModule } from 'primeng/tag';
 import { AuthService } from '../../core/auth/auth.service';
+import { AuditoriaLogsComponent } from './components/auditoria-logs/auditoria-logs.component';
 
 interface PendingUser {
   id: string;
@@ -20,19 +21,10 @@ interface SystemConfig {
   descripcion: string;
 }
 
-interface AuditLog {
-  id: string;
-  modulo: string;
-  accion: string;
-  usuario: string;
-  ip: string;
-  fecha: string;
-}
-
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [RouterLink, ButtonModule, Ripple, TagModule],
+  imports: [RouterLink, ButtonModule, Ripple, TagModule, AuditoriaLogsComponent],
   templateUrl: './admin-dashboard.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -89,33 +81,6 @@ export class AdminDashboardComponent {
       clave: 'MAX_RENOVACIONES',
       valor: '2 renovaciones',
       descripcion: 'Límite máximo permitido en línea sin sanción.',
-    },
-  ]);
-
-  protected readonly auditLogs = signal<AuditLog[]>([
-    {
-      id: 'log-1',
-      modulo: 'AUTH',
-      accion: 'INICIO_SESION_EXITOSO',
-      usuario: 'admin@bibliotk.utt.edu.mx',
-      ip: '127.0.0.1',
-      fecha: 'Hace unos momentos',
-    },
-    {
-      id: 'log-2',
-      modulo: 'CIRCULACION',
-      accion: 'PRESTAMO_REGISTRADO',
-      usuario: 'bibliotecario@bibliotk.utt.edu.mx',
-      ip: '192.168.1.45',
-      fecha: 'Hace 24 minutos',
-    },
-    {
-      id: 'log-3',
-      modulo: 'SISTEMA',
-      accion: 'INICIALIZACION_BD',
-      usuario: 'SISTEMA_FLYWAY',
-      ip: '127.0.0.1',
-      fecha: 'Hoy, 08:00 AM',
     },
   ]);
 
