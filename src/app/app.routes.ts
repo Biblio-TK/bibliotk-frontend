@@ -25,6 +25,18 @@ export const routes: Routes = [
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
   },
   {
+    path: 'solicitar-acceso',
+    loadComponent: () =>
+      import('./features/auth/registro-solicitud/registro-solicitud.component').then(
+        (m) => m.RegistroSolicitudComponent,
+      ),
+  },
+  {
+    path: 'registro',
+    redirectTo: 'solicitar-acceso',
+    pathMatch: 'full',
+  },
+  {
     path: 'admin',
     canActivate: [authGuard, roleGuard('ADMIN')],
     loadComponent: () =>
