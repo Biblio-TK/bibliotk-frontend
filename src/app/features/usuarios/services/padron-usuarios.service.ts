@@ -14,6 +14,8 @@ import type { KpisUsuariosDto } from '../../../core/api/models/kpis-usuarios-dto
 import type { UsuarioConCredencialDto } from '../../../core/api/models/usuario-con-credencial-dto';
 import type { UsuarioPublicoDto } from '../../../core/api/models/usuario-publico-dto';
 
+export type EstadoCuenta = UsuarioPublicoDto['estado'];
+
 const PAGINA_INICIAL = 1;
 const REGISTROS_POR_PAGINA = 10;
 const LIMITE_EXPORTACION = 100;
@@ -33,6 +35,9 @@ export class PadronUsuariosService {
   readonly limite = signal<number>(REGISTROS_POR_PAGINA);
   readonly totalItems = signal<number>(0);
   readonly terminoBusqueda = signal<string>('');
+  readonly estado = signal<EstadoCuenta | null>(null);
+
+  private solicitud = 0;
 
   readonly totalPaginas = computed(() => Math.max(1, Math.ceil(this.totalItems() / this.limite())));
 
@@ -59,6 +64,7 @@ export class PadronUsuariosService {
   }
 
   async cargarPagina(): Promise<void> {
+    const solicitud = ++this.solicitud;
     this.cargando.set(true);
     this.error.set(null);
 
@@ -67,8 +73,12 @@ export class PadronUsuariosService {
         page: this.pagina(),
         limit: this.limite(),
         rol: 'LECTOR',
+        estado: this.estado() ?? undefined,
         search: this.terminoBusqueda().trim() || undefined,
       });
+      if (solicitud !== this.solicitud) {
+        return;
+      }
 
       this.usuarios.set(respuesta.data);
       this.totalItems.set(respuesta.meta.totalItems);
@@ -77,16 +87,27 @@ export class PadronUsuariosService {
         this.pagina.set(respuesta.meta.page);
       }
     } catch (error: unknown) {
+      if (solicitud !== this.solicitud) {
+        return;
+      }
       this.error.set(this.mensajeDeError(error));
       this.usuarios.set([]);
       this.totalItems.set(0);
     } finally {
-      this.cargando.set(false);
+      if (solicitud === this.solicitud) {
+        this.cargando.set(false);
+      }
     }
   }
 
   async buscar(termino: string): Promise<void> {
     this.terminoBusqueda.set(termino);
+    this.pagina.set(PAGINA_INICIAL);
+    await this.cargarPagina();
+  }
+
+  async filtrarPorEstado(estado: EstadoCuenta | null): Promise<void> {
+    this.estado.set(estado);
     this.pagina.set(PAGINA_INICIAL);
     await this.cargarPagina();
   }
@@ -130,6 +151,7 @@ export class PadronUsuariosService {
           page: pagina,
           limit: LIMITE_EXPORTACION,
           rol: 'LECTOR',
+          estado: this.estado() ?? undefined,
           search: this.terminoBusqueda().trim() || undefined,
         });
 
@@ -199,7 +221,7 @@ export class PadronUsuariosService {
         fila.credencialQr?.estaActiva ? 'SÍ' : 'NO',
         fila.credencialQr?.fechaExpiracion ?? 'SIN VENCIMIENTO',
       ]
-        .map((valor) => `"${String(valor).replace(/"/g, '""')}"`)
+        .map((valor) => `"${neutralizarFormula(String(valor)).replace(/"/g, '""')}"`)
         .join(','),
     );
 
@@ -219,4 +241,9 @@ export class PadronUsuariosService {
     const mes = String(hoy.getMonth() + 1).padStart(2, '0');
     return `${hoy.getFullYear()}-${mes}-${dia}`;
   }
+}
+
+/** Evita que una hoja de cálculo interprete como fórmula un dato escrito por un solicitante. */
+function neutralizarFormula(valor: string): string {
+  return /^[=+\-@\t\r]/.test(valor) ? `'${valor}` : valor;
 }

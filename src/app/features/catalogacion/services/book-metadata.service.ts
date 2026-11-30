@@ -3,7 +3,7 @@ import { Observable, catchError, defer, from, map, of } from 'rxjs';
 import { Api } from '../../../core/api/api';
 import { lookupBookByIsbn } from '../../../core/api/fn/libros/lookup-book-by-isbn';
 import { BookMetadataDto } from '../../../core/api/models/book-metadata-dto';
-import { CategoriaDTO, LibroMetadatosDTO } from '../models/libro.model';
+import { CategoriaDTO, EjemplarInduccionDTO, LibroMetadatosDTO } from '../models/libro.model';
 
 export interface MetadataSearchResult {
   data: LibroMetadatosDTO | null;
@@ -11,6 +11,16 @@ export interface MetadataSearchResult {
   latencyMs: number;
   error?: string;
 }
+
+export interface BookDraft {
+  libro: Partial<LibroMetadatosDTO>;
+  ejemplar: Partial<EjemplarInduccionDTO>;
+  isbnInput: string;
+  isManualMode: boolean;
+  cantidadCopias?: number;
+}
+
+const DRAFT_STORAGE_KEY = 'bibliotk_alta_material_draft';
 
 @Injectable({ providedIn: 'root' })
 export class BookMetadataService {
@@ -39,6 +49,53 @@ export class BookMetadataService {
    */
   public cleanIsbn(raw: string): string {
     return raw.replace(/[-\s]/g, '').trim().toUpperCase();
+  }
+
+  /** Genera un código de inventario único para el lote que se está capturando. */
+  public generateInventoryCode(): string {
+    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+    return `INV-${new Date().getFullYear()}-${randomSuffix}`;
+  }
+
+  /** Sugiere una signatura topográfica Dewey / Cutter. */
+  public generateSuggestedSignatura(
+    deweyCode: string,
+    primaryAuthor: string,
+    title: string,
+  ): string {
+    const authorUpper = primaryAuthor.trim().toUpperCase() || 'AUT';
+    const authorCutter = authorUpper.substring(0, 3);
+    const titleFirstChar = (title.trim().toUpperCase() || 'A').charAt(0);
+    return `${deweyCode || '000'} ${authorCutter}.${titleFirstChar} ${new Date().getFullYear()}`;
+  }
+
+  /** Guarda el borrador del alta en almacenamiento local del navegador. */
+  public saveDraft(draft: BookDraft): boolean {
+    try {
+      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Recupera el borrador pendiente, si existe. */
+  public loadDraft(): BookDraft | null {
+    try {
+      const stored = localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (!stored) return null;
+
+      const parsed: unknown = JSON.parse(stored);
+      if (typeof parsed !== 'object' || parsed === null) return null;
+      return parsed as BookDraft;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Elimina el borrador del alta. */
+  public clearDraft(): void {
+    localStorage.removeItem(DRAFT_STORAGE_KEY);
   }
 
   /**

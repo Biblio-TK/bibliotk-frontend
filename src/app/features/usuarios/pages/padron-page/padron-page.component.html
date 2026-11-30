@@ -237,6 +237,30 @@
     </kbd>
   </div>
 
+  <!-- ==================== FILTRO POR ESTADO ==================== -->
+  <div
+    class="flex flex-wrap items-center gap-2 text-xs"
+    role="group"
+    aria-label="Filtrar por estado"
+  >
+    <span class="font-bold text-slate-500 uppercase">Estado:</span>
+    @for (filtro of filtrosEstado; track filtro.texto) {
+      <button
+        type="button"
+        (click)="filtrarPorEstado(filtro.valor)"
+        [attr.aria-pressed]="padron.estado() === filtro.valor"
+        class="cursor-pointer rounded-full border px-3 py-1.5 font-semibold transition-colors"
+        [class.bg-slate-900]="padron.estado() === filtro.valor"
+        [class.text-white]="padron.estado() === filtro.valor"
+        [class.border-slate-900]="padron.estado() === filtro.valor"
+        [class.border-slate-200]="padron.estado() !== filtro.valor"
+        [class.text-slate-600]="padron.estado() !== filtro.valor"
+      >
+        {{ filtro.texto }}
+      </button>
+    }
+  </div>
+
   <!-- ==================== TABLA DEL PADRÓN ==================== -->
   <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
     <div class="overflow-x-auto">
@@ -596,6 +620,24 @@
 
       <!-- Acciones del carnet -->
       <div class="mt-4 flex flex-col gap-2">
+        @if (accionesDe(usuario).length > 0) {
+          <div data-testid="acciones-dictamen" class="flex flex-wrap items-center gap-2">
+            @for (accion of accionesDe(usuario); track accion) {
+              <button
+                type="button"
+                (click)="abrirDictamen(usuario, accion)"
+                class="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold"
+                [class.bg-emerald-600]="accion === 'APROBAR' || accion === 'REACTIVAR'"
+                [class.text-white]="accion !== 'RECHAZAR'"
+                [class.bg-amber-600]="accion === 'SUSPENDER'"
+                [class.bg-slate-100]="accion === 'RECHAZAR'"
+                [class.text-slate-700]="accion === 'RECHAZAR'"
+              >
+                {{ etiquetaAccion(accion) }}
+              </button>
+            }
+          </div>
+        }
         <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -933,3 +975,11 @@
     </div>
   }
 </p-dialog>
+
+<app-dictamen-dialog
+  [usuario]="enDictamen()"
+  [accion]="accionDictamen()"
+  (resuelto)="alResolverDictamen()"
+  (fallido)="alResolverDictamen()"
+  (cerrado)="cerrarDictamen()"
+/>

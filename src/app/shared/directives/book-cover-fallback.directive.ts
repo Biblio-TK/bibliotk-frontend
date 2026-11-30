@@ -4,7 +4,7 @@ import { Directive, ElementRef, effect, inject, input } from '@angular/core';
  * Recurso placeholder oficial de Biblio-TK para libros sin portada remota
  * o cuya carga de imagen falle (RF-12 / Sección 16.3).
  */
-export const OFFICIAL_BOOK_COVER_PLACEHOLDER = '/images/book-placeholder.svg';
+export const OFFICIAL_BOOK_COVER_PLACEHOLDER = '/assets/images/book-placeholder.webp';
 
 /**
  * Directiva reutilizable para garantizar que ninguna portada de libro muestre
@@ -68,11 +68,7 @@ export class BookCoverFallbackDirective {
   }
 
   private shouldUsePlaceholderImmediately(candidateSrc: string): boolean {
-    if (!candidateSrc) {
-      return true;
-    }
-
-    return candidateSrc.includes('book-placeholder.webp');
+    return !candidateSrc;
   }
 
   private applyFallback(img: HTMLImageElement, fallbackUrl: string): void {

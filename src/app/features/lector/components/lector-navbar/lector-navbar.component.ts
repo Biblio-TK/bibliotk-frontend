@@ -25,7 +25,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LectorNavbarComponent {
-  readonly activa = input.required<'CREDENCIAL' | 'PRESTAMOS'>();
+  readonly activa = input.required<'CREDENCIAL' | 'PRESTAMOS' | 'AUTOPRESTAMO'>();
   readonly prestamos = input<number | null>(null);
   readonly atajoActivo = input<boolean>(true);
 

@@ -32,12 +32,12 @@ export class AuthService {
     return response;
   }
 
-  logout(): void {
+  logout(returnUrl?: string): void {
     this.token.set(null);
     this.currentUser.set(null);
     this.removeItem(TOKEN_KEY);
     this.removeItem(USER_KEY);
-    this.router.navigate(['/login']);
+    void this.router.navigate(['/login'], returnUrl ? { queryParams: { returnUrl } } : {});
   }
 
   getRedirectUrlForRole(rol?: 'ADMIN' | 'BIBLIOTECARIO' | 'LECTOR' | null): string {

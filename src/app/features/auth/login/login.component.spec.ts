@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '../../../core/auth/auth.service';
 import { LoginComponent } from './login.component';
@@ -50,5 +50,73 @@ describe('LoginComponent: estado de la cuenta', () => {
     fixture.detectChanges();
 
     expect(el.textContent).toContain(mensaje);
+  });
+
+  it('ofrece registrarse en lugar de activar la credencial', () => {
+    TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [
+        provideRouter([]),
+        MessageService,
+        {
+          provide: AuthService,
+          useValue: { isAuthenticated: () => false, currentUser: () => null },
+        },
+      ],
+    });
+    const login = TestBed.createComponent(LoginComponent);
+    login.detectChanges();
+    const enlace = (login.nativeElement as HTMLElement).querySelector('a[href="/registro"]');
+
+    expect(enlace?.textContent).toContain('Regístrate');
+    expect((login.nativeElement as HTMLElement).textContent).not.toContain('Activa tu credencial');
+  });
+
+  it.each([
+    ['/lector/autoprestamo', '/lector/autoprestamo'],
+    ['https://ejemplo.test', '/lector'],
+    ['//ejemplo.test', '/lector'],
+  ])('tras iniciar sesión con returnUrl=%s navega a %s', async (returnUrl, destino) => {
+    TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [
+        provideRouter([]),
+        MessageService,
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({ returnUrl }) } },
+        },
+        {
+          provide: AuthService,
+          useValue: {
+            isAuthenticated: () => false,
+            currentUser: () => null,
+            login: () => Promise.resolve({ user: { rol: 'LECTOR' } }),
+            getRedirectUrlForRole: () => '/lector',
+          },
+        },
+      ],
+    });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const login = TestBed.createComponent(LoginComponent);
+    login.detectChanges();
+    const raiz = login.nativeElement as HTMLElement;
+    const escribirCampo = (input: HTMLInputElement | null, valor: string): void => {
+      if (input) {
+        input.value = valor;
+        input.dispatchEvent(new Event('input'));
+      }
+    };
+    escribirCampo(
+      raiz.querySelector('input:not([type="password"]):not([type="checkbox"])'),
+      '20260001',
+    );
+    escribirCampo(raiz.querySelector('input[type="password"]'), 'ClaveDePrueba1!');
+    login.detectChanges();
+    raiz.querySelector('form')?.dispatchEvent(new Event('submit'));
+    await login.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(navigate).toHaveBeenCalledWith(destino);
   });
 });
