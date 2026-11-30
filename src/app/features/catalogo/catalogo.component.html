@@ -1,7 +1,7 @@
 <p-toast position="top-right" />
 
 <div
-  class="min-h-screen bg-[#f8fafc] text-slate-800 font-sans selection:bg-indigo-500 selection:text-white pb-20"
+  class="min-h-screen overflow-x-hidden bg-[#f8fafc] text-slate-800 font-sans selection:bg-indigo-500 selection:text-white pb-24 md:pb-20"
 >
   <!-- ==================== HEADER INSTITUCIONAL ==================== -->
   <header
@@ -85,10 +85,10 @@
         </a>
       </nav>
 
-      <!-- Profile / Login Pill -->
-      <div class="flex items-center gap-3">
+      <!-- Profile / Login Pill + Mobile Hamburger -->
+      <div class="flex items-center gap-2 sm:gap-3">
         @if (isAuthenticated() && user()) {
-          <div class="flex items-center gap-2.5 pl-3 border-l border-slate-200">
+          <div class="flex items-center gap-2.5 pl-2 sm:pl-3 border-l border-slate-200">
             <div
               class="w-9 h-9 rounded-full bg-linear-to-tr from-indigo-500 to-purple-600 text-white flex items-center justify-center font-bold text-xs shadow-xs ring-2 ring-white"
             >
@@ -112,22 +112,119 @@
               type="button"
               (click)="onLogout()"
               title="Cerrar Sesión"
+              aria-label="Cerrar sesión"
               class="w-8 h-8 rounded-full hover:bg-red-50 hover:text-red-600 text-slate-400 flex items-center justify-center transition-colors cursor-pointer ml-1"
             >
-              <i class="pi pi-sign-out text-xs"></i>
+              <i class="pi pi-sign-out text-xs" aria-hidden="true"></i>
             </button>
           </div>
         } @else {
           <a
             routerLink="/login"
-            class="px-4 py-2 rounded-full bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold tracking-tight transition-all shadow-xs inline-flex items-center gap-2"
+            class="px-3.5 sm:px-4 py-2 rounded-full bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold tracking-tight transition-all shadow-xs inline-flex items-center gap-2"
           >
             <span>Iniciar Sesión</span>
-            <i class="pi pi-arrow-right text-[10px]"></i>
+            <i class="pi pi-arrow-right text-[10px]" aria-hidden="true"></i>
           </a>
         }
+
+        <button
+          type="button"
+          (click)="toggleMobileMenu()"
+          [attr.aria-expanded]="isMobileMenuOpen()"
+          aria-controls="catalogo-mobile-menu"
+          [attr.aria-label]="
+            isMobileMenuOpen() ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'
+          "
+          class="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition-colors hover:bg-slate-100 lg:hidden"
+        >
+          <i
+            class="pi text-sm"
+            [class.pi-times]="isMobileMenuOpen()"
+            [class.pi-bars]="!isMobileMenuOpen()"
+            aria-hidden="true"
+          ></i>
+        </button>
       </div>
     </div>
+
+    <!-- Menú desplegable móvil (< 1024px, RNF-03) -->
+    @if (isMobileMenuOpen()) {
+      <nav
+        id="catalogo-mobile-menu"
+        aria-label="Menú de navegación móvil"
+        class="border-t border-slate-200/80 bg-white px-4 py-3 shadow-md lg:hidden"
+      >
+        <div class="mb-3 md:hidden">
+          <div class="relative w-full">
+            <i
+              class="pi pi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
+              aria-hidden="true"
+            ></i>
+            <input
+              type="text"
+              [value]="searchInput()"
+              (input)="onSearchInput($event)"
+              (keyup.enter)="onSearch(); closeMobileMenu()"
+              placeholder="Buscar título, autor o ISBN..."
+              aria-label="Buscar en el catálogo desde móvil"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-4 text-xs text-slate-800 placeholder-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-hidden"
+            />
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <a
+            routerLink="/catalogo"
+            (click)="closeMobileMenu()"
+            aria-current="page"
+            class="flex items-center justify-between rounded-xl bg-indigo-50 px-3.5 py-2.5 text-xs font-semibold text-indigo-700"
+          >
+            <span class="flex items-center gap-2.5">
+              <i class="pi pi-book text-sm text-indigo-600" aria-hidden="true"></i>
+              <span>Catálogo de Libros</span>
+            </span>
+            <i class="pi pi-chevron-right text-[10px]" aria-hidden="true"></i>
+          </a>
+
+          <a
+            routerLink="/lector/credencial"
+            (click)="closeMobileMenu()"
+            class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100"
+          >
+            <span class="flex items-center gap-2.5">
+              <i class="pi pi-id-card text-sm text-blue-600" aria-hidden="true"></i>
+              <span>Mi Credencial Digital (QR)</span>
+            </span>
+            <i class="pi pi-chevron-right text-[10px] text-slate-400" aria-hidden="true"></i>
+          </a>
+
+          <a
+            routerLink="/lector"
+            (click)="closeMobileMenu()"
+            class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100"
+          >
+            <span class="flex items-center gap-2.5">
+              <i
+                class="pi pi-arrow-right-arrow-left text-sm text-purple-600"
+                aria-hidden="true"
+              ></i>
+              <span>Mis Préstamos / Mi Cuenta</span>
+            </span>
+            @if (prestamosActivos() !== null) {
+              <span
+                class="rounded-full bg-indigo-100 px-2 py-0.5 font-mono text-[10px] font-bold text-indigo-700"
+              >
+                {{ prestamosActivos() }}
+              </span>
+            } @else {
+              <i class="pi pi-chevron-right text-[10px] text-slate-400" aria-hidden="true"></i>
+            }
+          </a>
+        </div>
+      </nav>
+    }
+
     @if (lector()) {
       <nav
         class="flex gap-2 overflow-x-auto border-t border-slate-200/70 px-4 py-2 text-xs lg:hidden"
@@ -978,3 +1075,46 @@
     </p>
   </div>
 </p-dialog>
+
+<!-- Barra inferior móvil fija para navegación de catálogo y portal lector (RNF-03) -->
+<nav
+  aria-label="Navegación inferior móvil"
+  class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 backdrop-blur-md shadow-[0_-4px_16px_-4px_rgba(15,23,42,0.08)] md:hidden print:hidden"
+>
+  <div class="grid grid-cols-3 h-16">
+    <a
+      routerLink="/catalogo"
+      (click)="closeMobileMenu()"
+      aria-current="page"
+      class="flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-indigo-700"
+    >
+      <i class="pi pi-book text-base" aria-hidden="true"></i>
+      <span>Catálogo</span>
+    </a>
+    <a
+      routerLink="/lector/credencial"
+      (click)="closeMobileMenu()"
+      class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-600 transition-colors hover:text-indigo-700"
+    >
+      <i class="pi pi-qrcode text-base" aria-hidden="true"></i>
+      <span>Credencial QR</span>
+    </a>
+    <a
+      routerLink="/lector"
+      (click)="closeMobileMenu()"
+      class="relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-600 transition-colors hover:text-indigo-700"
+    >
+      <span class="relative inline-flex">
+        <i class="pi pi-arrow-right-arrow-left text-base" aria-hidden="true"></i>
+        @if (prestamosActivos() !== null) {
+          <span
+            class="absolute -top-1.5 -right-3 rounded-full bg-indigo-600 px-1.5 py-0.2 font-mono text-[9px] font-bold text-white"
+          >
+            {{ prestamosActivos() }}
+          </span>
+        }
+      </span>
+      <span>Mis Préstamos</span>
+    </a>
+  </div>
+</nav>

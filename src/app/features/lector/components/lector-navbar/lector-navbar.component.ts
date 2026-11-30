@@ -5,28 +5,35 @@ import {
   computed,
   inject,
   input,
+  signal,
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 
-/** Barra de navegación única del portal del lector. */
+/** Barra de navegación única del portal del lector con soporte móvil (RNF-03). */
 @Component({
   selector: 'app-lector-navbar',
   standalone: true,
   imports: [RouterLink],
   templateUrl: './lector-navbar.component.html',
-  host: { class: 'contents', '(document:keydown)': 'onAtajo($event)' },
+  host: {
+    class: 'contents',
+    '(document:keydown)': 'onAtajo($event)',
+    '(document:keydown.escape)': 'closeMobileMenu()',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LectorNavbarComponent {
-  readonly activa = input.required<'CREDENCIAL' | 'PRESTAMOS'>();
+  readonly activa = input.required<'CREDENCIAL' | 'PRESTAMOS' | 'AUTOPRESTAMO'>();
   readonly prestamos = input<number | null>(null);
   readonly atajoActivo = input<boolean>(true);
 
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly campo = viewChild<ElementRef<HTMLInputElement>>('buscador');
+
+  protected readonly isMobileMenuOpen = signal<boolean>(false);
 
   protected readonly claseActiva = 'bg-indigo-50 font-semibold text-indigo-700 shadow-2xs';
   protected readonly claseInactiva =
@@ -55,12 +62,24 @@ export class LectorNavbarComponent {
     }
   }
 
+  protected toggleMobileMenu(): void {
+    this.isMobileMenuOpen.update((open) => !open);
+  }
+
+  protected closeMobileMenu(): void {
+    if (this.isMobileMenuOpen()) {
+      this.isMobileMenuOpen.set(false);
+    }
+  }
+
   protected buscar(termino: string): void {
     const q = termino.trim();
+    this.closeMobileMenu();
     void this.router.navigate(['/catalogo'], { queryParams: q ? { q } : {} });
   }
 
   protected cerrarSesion(): void {
+    this.closeMobileMenu();
     this.auth.logout();
   }
 }

@@ -1,6 +1,6 @@
 <p-toast position="top-right" />
 
-<div class="min-h-screen bg-[#f8fafc] pb-16 font-sans text-slate-800">
+<div class="min-h-screen overflow-x-hidden bg-[#f8fafc] pb-24 sm:pb-16 font-sans text-slate-800">
   <app-lector-navbar
     activa="PRESTAMOS"
     [prestamos]="panel() ? prestamosActivos() : null"
@@ -8,9 +8,17 @@
   />
 
   <main class="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-12 lg:px-8">
-    <h1 class="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-      Mis Préstamos y Devoluciones
-    </h1>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+        Mis Préstamos y Devoluciones
+      </h1>
+      <a
+        routerLink="/lector/autoprestamo"
+        class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+      >
+        <i class="pi pi-qrcode" aria-hidden="true"></i> Hacer autopréstamo
+      </a>
+    </div>
     <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-500">
       Monitorea en tiempo real los ejemplares en tu poder, controla las fechas límites de entrega,
       renueva en línea con un clic y consulta tu historial completo.

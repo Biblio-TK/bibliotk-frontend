@@ -20,6 +20,7 @@ import { UpdateCopyStatusDto } from '../../core/api/models/update-copy-status-dt
 import { BookCatalogService, BookExtendedItem } from '../../core/services/book-catalog.service';
 import { OfflineQueueDbService } from '../../core/services/offline-queue-db.service';
 import { ConnectivityBannerComponent } from '../../shared/components/connectivity-banner/connectivity-banner.component';
+import { ValidarAutoprestamoComponent } from '../autoprestamo/validar-autoprestamo.component';
 import { BookIngestionPageComponent } from '../catalogacion/pages/book-ingestion-page/book-ingestion-page.component';
 import { BookDetailPageComponent } from '../catalogo/pages/book-detail-page/book-detail-page.component';
 import { MostradorPageComponent } from '../circulacion/pages/mostrador-page/mostrador-page.component';
@@ -32,6 +33,7 @@ type DashboardSection =
   | 'INVENTARIO'
   | 'DETALLE_LIBRO'
   | 'MOSTRADOR'
+  | 'VALIDAR_AUTOPRESTAMO'
   | 'ALTA_MATERIAL'
   | 'SEDES'
   | 'ALUMNOS'
@@ -70,6 +72,7 @@ function requiresConditionObservation(control: AbstractControl): ValidationError
     MostradorPageComponent,
     PadronPageComponent,
     MultasPanelComponent,
+    ValidarAutoprestamoComponent,
     ConfiguracionTarifasComponent,
     SyncPanelComponent,
     ConnectivityBannerComponent,

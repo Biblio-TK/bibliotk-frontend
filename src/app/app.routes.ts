@@ -80,6 +80,15 @@ export const routes: Routes = [
     data: { initialSection: 'ALUMNOS' },
   },
   {
+    path: 'bibliotecario/validar-autoprestamo',
+    canActivate: [authGuard, roleGuard('BIBLIOTECARIO')],
+    loadComponent: () =>
+      import('./features/bibliotecario/bibliotecario-dashboard.component').then(
+        (m) => m.BibliotecarioDashboardComponent,
+      ),
+    data: { initialSection: 'VALIDAR_AUTOPRESTAMO' },
+  },
+  {
     path: 'bibliotecario/multas',
     canActivate: [authGuard, roleGuard('BIBLIOTECARIO')],
     loadComponent: () =>
@@ -104,6 +113,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/catalogacion/pages/book-ingestion-page/book-ingestion-page.component').then(
         (m) => m.BookIngestionPageComponent,
+      ),
+  },
+  {
+    path: 'lector/autoprestamo',
+    canActivate: [authGuard, roleGuard('LECTOR')],
+    loadComponent: () =>
+      import('./features/autoprestamo/autoprestamo-page.component').then(
+        (m) => m.AutoprestamoPageComponent,
       ),
   },
   {
