@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputTextModule } from 'primeng/inputtext';
@@ -28,6 +28,7 @@ import { environment } from '../../../../environments/environment';
 export class LoginComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   protected readonly themeService = inject(ThemeService);
 
   protected readonly showPassword = signal(false);
@@ -99,8 +100,12 @@ export class LoginComponent implements OnInit {
 
     try {
       const response = await this.authService.login({ identifier, password }, rememberMe);
-      const targetRoute = this.authService.getRedirectUrlForRole(response.user.rol);
-      await this.router.navigate([targetRoute]);
+      const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+      const destino =
+        returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//')
+          ? returnUrl
+          : this.authService.getRedirectUrlForRole(response.user.rol);
+      await this.router.navigateByUrl(destino);
     } catch (err: unknown) {
       const message = mensajeDeError(
         err,

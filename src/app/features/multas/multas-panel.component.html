@@ -1,0 +1,753 @@
+<section class="space-y-6" aria-labelledby="titulo-multas">
+  <!-- Encabezado -->
+  <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+    <div class="max-w-xl">
+      <p class="font-mono text-[10px] font-bold tracking-widest text-indigo-700 uppercase">
+        Módulo de gestión y finanzas
+      </p>
+      <h1 id="titulo-multas" class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">
+        Aprobaciones y Multas Reglamentarias
+      </h1>
+      <p class="mt-2 text-sm leading-relaxed text-slate-500">
+        Dictamen de solicitudes de registro y cobro en efectivo o condonación de adeudos por mora,
+        daño o extravío del acervo físico.
+      </p>
+    </div>
+
+    <div class="relative shrink-0">
+      <button
+        type="button"
+        (click)="menuManual.set(!menuManual())"
+        [attr.aria-expanded]="menuManual()"
+        aria-haspopup="menu"
+        class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 md:w-auto"
+      >
+        <i class="pi pi-wallet" aria-hidden="true"></i>
+        Registrar Multa Manual
+        <kbd class="rounded border border-white/30 px-1.5 font-mono text-[10px]">F4</kbd>
+      </button>
+      @if (menuManual()) {
+        <div
+          role="menu"
+          class="absolute right-0 z-30 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            (click)="abrirSancion()"
+            class="flex w-full cursor-pointer items-start gap-3 rounded-xl p-3 text-left hover:bg-slate-50"
+          >
+            <i class="pi pi-exclamation-triangle mt-0.5 text-rose-600" aria-hidden="true"></i>
+            <span>
+              <span class="block text-sm font-semibold text-slate-900"
+                >Sanción por daño o pérdida</span
+              >
+              <span class="block text-xs text-slate-500">Multa sobre un préstamo existente</span>
+            </span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            (click)="abrirSincronizacion()"
+            class="flex w-full cursor-pointer items-start gap-3 rounded-xl p-3 text-left hover:bg-slate-50"
+          >
+            <i class="pi pi-sync mt-0.5 text-indigo-600" aria-hidden="true"></i>
+            <span>
+              <span class="block text-sm font-semibold text-slate-900">Sincronizar retrasos</span>
+              <span class="block text-xs text-slate-500"
+                >Recalcula multas de préstamos vencidos</span
+              >
+            </span>
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Tarjetas -->
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <article data-testid="tarjeta-adeudos" class="rounded-2xl border border-slate-200 bg-white p-5">
+      <div class="flex items-start justify-between gap-2">
+        <h2 class="text-xs font-bold tracking-wide text-slate-500 uppercase">
+          Total adeudos activos
+        </h2>
+        <span
+          class="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600"
+        >
+          <i class="pi pi-wallet" aria-hidden="true"></i>
+        </span>
+      </div>
+      <p class="mt-2 text-3xl font-extrabold text-slate-900">
+        {{ multas.resumen() ? moneda(multas.resumen()!.totalPendiente) : '—' }}
+      </p>
+      <p class="text-xs text-slate-500">MXN</p>
+      @if (multas.resumen(); as resumen) {
+        <p class="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+          <span class="h-2 w-2 rounded-full bg-rose-500" aria-hidden="true"></span>
+          {{
+            plural(
+              resumen.usuariosConSaldo,
+              'usuario con saldo pendiente',
+              'usuarios con saldo pendiente'
+            )
+          }}
+        </p>
+      }
+    </article>
+
+    <article
+      data-testid="tarjeta-solicitudes"
+      class="rounded-2xl border border-slate-200 bg-white p-5"
+    >
+      <div class="flex items-start justify-between gap-2">
+        <h2 class="text-xs font-bold tracking-wide text-slate-500 uppercase">
+          Solicitudes en espera
+        </h2>
+        <span
+          class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"
+        >
+          <i class="pi pi-user-plus" aria-hidden="true"></i>
+        </span>
+      </div>
+      <p class="mt-2 text-3xl font-extrabold text-slate-900">
+        {{ solicitudesPendientes() ?? '—' }}
+      </p>
+      <p class="text-xs text-slate-500">
+        {{ solicitudesPendientes() === 1 ? 'registro por aprobar' : 'registros por aprobar' }}
+      </p>
+    </article>
+
+    <article
+      data-testid="tarjeta-recaudado"
+      class="rounded-2xl border border-slate-200 bg-white p-5"
+    >
+      <div class="flex items-start justify-between gap-2">
+        <h2 class="text-xs font-bold tracking-wide text-slate-500 uppercase">Recaudado este mes</h2>
+        <span
+          class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"
+        >
+          <i class="pi pi-money-bill" aria-hidden="true"></i>
+        </span>
+      </div>
+      <p class="mt-2 text-3xl font-extrabold text-slate-900">
+        {{ multas.resumen() ? moneda(multas.resumen()!.recaudadoMes) : '—' }}
+      </p>
+      <p class="text-xs text-slate-500">MXN</p>
+      @if (multas.resumen(); as resumen) {
+        <p class="mt-3 text-xs text-slate-600">
+          {{ plural(resumen.pagosMes, 'pago en efectivo en caja', 'pagos en efectivo en caja') }}
+        </p>
+      }
+    </article>
+  </div>
+
+  <!-- Pestañas -->
+  <div
+    role="tablist"
+    aria-label="Multas"
+    class="flex flex-col gap-1 rounded-2xl border border-slate-200 bg-white p-2 sm:flex-row"
+  >
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="enSolicitudes()"
+      (click)="verSolicitudes()"
+      class="flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
+      [class.bg-indigo-600]="enSolicitudes()"
+      [class.text-white]="enSolicitudes()"
+      [class.text-slate-600]="!enSolicitudes()"
+    >
+      <i class="pi pi-user-plus" aria-hidden="true"></i>
+      Solicitudes de registro
+      @if (solicitudesPendientes() !== null) {
+        <span class="rounded-full bg-slate-500/15 px-2 text-xs">{{ solicitudesPendientes() }}</span>
+      }
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="!enSolicitudes() && esPadron()"
+      (click)="cambiarVista('PADRON')"
+      class="flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
+      [class.bg-indigo-600]="!enSolicitudes() && esPadron()"
+      [class.text-white]="!enSolicitudes() && esPadron()"
+      [class.text-slate-600]="enSolicitudes() || !esPadron()"
+    >
+      <i class="pi pi-list" aria-hidden="true"></i>
+      Padrón de Multas e Infracciones
+      @if (multas.resumen(); as resumen) {
+        <span class="rounded-full bg-slate-500/15 px-2 text-xs">{{ resumen.pendientes }}</span>
+      }
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="!enSolicitudes() && !esPadron()"
+      (click)="cambiarVista('HISTORIAL')"
+      class="flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
+      [class.bg-indigo-600]="!enSolicitudes() && !esPadron()"
+      [class.text-white]="!enSolicitudes() && !esPadron()"
+      [class.text-slate-600]="enSolicitudes() || esPadron()"
+    >
+      <i class="pi pi-history" aria-hidden="true"></i>
+      Historial de Pagos y Condonaciones
+    </button>
+  </div>
+
+  @if (enSolicitudes()) {
+    <app-solicitudes-registro (cambio)="contarSolicitudes()" />
+  } @else {
+    <!-- Búsqueda y causas -->
+    <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
+      <div class="relative flex-1">
+        <i
+          class="pi pi-search absolute top-1/2 left-3.5 -translate-y-1/2 text-sm text-slate-400"
+          aria-hidden="true"
+        ></i>
+        <input
+          #campoBusqueda
+          type="search"
+          aria-label="Buscar multas"
+          placeholder="Buscar por alumno o matrícula..."
+          [value]="multas.busqueda()"
+          (keyup.enter)="buscar(campoBusqueda.value)"
+          class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-3 pl-10 text-sm focus:border-indigo-500 focus:outline-hidden"
+        />
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="font-bold text-slate-500 uppercase">Causas:</span>
+        @for (causa of causas; track causa.texto) {
+          <button
+            type="button"
+            (click)="cambiarCausa(causa.valor)"
+            [attr.aria-pressed]="multas.motivo() === causa.valor"
+            class="cursor-pointer rounded-full border px-3 py-1.5 font-semibold"
+            [class.bg-slate-900]="multas.motivo() === causa.valor"
+            [class.text-white]="multas.motivo() === causa.valor"
+            [class.border-slate-900]="multas.motivo() === causa.valor"
+            [class.border-slate-200]="multas.motivo() !== causa.valor"
+            [class.text-slate-600]="multas.motivo() !== causa.valor"
+          >
+            {{ causa.texto }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (!esPadron()) {
+      <div class="flex gap-2 text-xs" role="group" aria-label="Tipo de resolución">
+        <button
+          type="button"
+          (click)="cambiarEstadoHistorial('PAGADA_EFECTIVO')"
+          [attr.aria-pressed]="multas.estadoHistorial() === 'PAGADA_EFECTIVO'"
+          class="cursor-pointer rounded-full border px-3 py-1.5 font-semibold"
+          [class.bg-emerald-600]="multas.estadoHistorial() === 'PAGADA_EFECTIVO'"
+          [class.text-white]="multas.estadoHistorial() === 'PAGADA_EFECTIVO'"
+        >
+          Pagadas en efectivo
+        </button>
+        <button
+          type="button"
+          (click)="cambiarEstadoHistorial('CONDONADA')"
+          [attr.aria-pressed]="multas.estadoHistorial() === 'CONDONADA'"
+          class="cursor-pointer rounded-full border px-3 py-1.5 font-semibold"
+          [class.bg-slate-700]="multas.estadoHistorial() === 'CONDONADA'"
+          [class.text-white]="multas.estadoHistorial() === 'CONDONADA'"
+        >
+          Condonadas
+        </button>
+      </div>
+    }
+
+    <!-- Tabla -->
+    <section
+      class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6"
+      aria-labelledby="titulo-tabla"
+    >
+      <div class="flex items-center gap-3">
+        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+          <i class="pi pi-flag" aria-hidden="true"></i>
+        </span>
+        <div>
+          <h2 id="titulo-tabla" class="text-base font-bold text-slate-900">
+            {{ esPadron() ? 'Multas y Adeudos Activos' : 'Pagos y Condonaciones' }}
+          </h2>
+          <p class="text-xs text-slate-500">
+            {{
+              esPadron()
+                ? 'Control de sanciones por morosidad, deterioro de ejemplares y extravío'
+                : 'Resoluciones registradas en caja y condonaciones justificadas'
+            }}
+          </p>
+        </div>
+      </div>
+
+      @if (multas.error(); as error) {
+        <div
+          role="alert"
+          class="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-center text-sm text-rose-800"
+        >
+          <p>{{ error }}</p>
+          <button
+            type="button"
+            (click)="multas.cargar()"
+            class="mt-3 cursor-pointer rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white"
+          >
+            Reintentar
+          </button>
+        </div>
+      }
+
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full min-w-[860px] text-left text-sm" [attr.aria-busy]="multas.loading()">
+          <thead class="bg-slate-50 text-[11px] font-bold tracking-wide text-slate-500 uppercase">
+            <tr>
+              <th scope="col" class="px-3 py-3">Usuario infractor</th>
+              <th scope="col" class="px-3 py-3">Causa de infracción</th>
+              <th scope="col" class="px-3 py-3">Material afectado</th>
+              <th scope="col" class="px-3 py-3">Monto</th>
+              <th scope="col" class="px-3 py-3">Estado del préstamo</th>
+              <th scope="col" class="px-3 py-3 text-right">
+                {{ esPadron() ? 'Gestión de cobro / dispensa' : 'Resolución' }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (multa of visibles(); track multa.id) {
+              <tr class="border-t border-slate-100 align-top">
+                <td class="px-3 py-4">
+                  <div class="flex items-start gap-3">
+                    <span
+                      class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700"
+                      aria-hidden="true"
+                    >
+                      {{ iniciales(multa) }}
+                    </span>
+                    <div>
+                      <p class="font-bold text-slate-900">{{ multa.lector.nombreCompleto }}</p>
+                      <p class="font-mono text-xs text-slate-500">
+                        {{ multa.lector.matriculaOIdentificador }}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-3 py-4">
+                  <p class="font-semibold text-rose-700">{{ causa(multa) }}</p>
+                  <p class="text-xs text-slate-500">{{ detalleCausa(multa) }}</p>
+                </td>
+                <td class="px-3 py-4">
+                  <p class="font-semibold text-slate-900">{{ multa.material.titulo }}</p>
+                  <p class="font-mono text-xs text-slate-500">
+                    {{ multa.material.signaturaTopografica }}
+                  </p>
+                </td>
+                <td class="px-3 py-4">
+                  <p class="font-bold whitespace-nowrap text-slate-900">
+                    {{ moneda(multa.monto) }} MXN
+                  </p>
+                  @if (multa.motivo === 'RETRASO') {
+                    <p class="text-xs text-slate-500">Acumulado por mora</p>
+                  }
+                </td>
+                <td class="px-3 py-4">
+                  <span
+                    class="inline-block rounded-full px-2.5 py-1 text-xs font-bold"
+                    [class]="estadoPrestamo(multa).clase"
+                  >
+                    ● {{ estadoPrestamo(multa).texto }}
+                  </span>
+                </td>
+                <td class="px-3 py-4 text-right">
+                  @if (esPadron()) {
+                    <div class="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        (click)="abrir('CONDONAR', multa)"
+                        [disabled]="multas.procesandoId() !== null"
+                        class="cursor-pointer rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200 disabled:opacity-50"
+                      >
+                        Condonar
+                      </button>
+                      <button
+                        type="button"
+                        (click)="abrir('COBRAR', multa)"
+                        [disabled]="multas.procesandoId() !== null"
+                        class="cursor-pointer rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                      >
+                        Cobrar en Caja
+                      </button>
+                    </div>
+                  } @else {
+                    <p
+                      class="text-xs font-bold"
+                      [class.text-emerald-700]="multa.estado === 'PAGADA_EFECTIVO'"
+                      [class.text-slate-600]="multa.estado === 'CONDONADA'"
+                    >
+                      {{ multa.estado === 'PAGADA_EFECTIVO' ? 'Pagada en efectivo' : 'Condonada' }}
+                      ·
+                      {{ fecha(multa.fechaResolucion) }}
+                    </p>
+                    @if (multa.folioReciboEfectivo) {
+                      <p class="font-mono text-xs text-slate-500">
+                        Folio {{ multa.folioReciboEfectivo }}
+                      </p>
+                    }
+                    @if (multa.justificacionCondonacion) {
+                      <p class="ml-auto max-w-56 text-xs text-slate-500">
+                        {{ multa.justificacionCondonacion }}
+                      </p>
+                    }
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="px-3 py-10 text-center text-sm text-slate-500">
+                  @if (multas.loading()) {
+                    Cargando multas…
+                  } @else if (esPadron()) {
+                    No hay multas pendientes con estos filtros.
+                  } @else {
+                    No hay resoluciones con estos filtros.
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (multas.meta(); as meta) {
+        <div
+          data-testid="paginacion"
+          class="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500"
+        >
+          <p>
+            Mostrando <strong class="text-slate-900">{{ desde() }} - {{ hasta() }}</strong> de
+            <strong class="text-slate-900">{{ meta.totalItems }}</strong>
+            {{ esPadron() ? 'adeudos activos' : 'resoluciones' }}
+          </p>
+          @if (meta.totalPages > 1) {
+            <nav class="flex items-center gap-1" aria-label="Paginación">
+              <button
+                type="button"
+                (click)="irAPagina(meta.page - 1)"
+                [disabled]="!meta.hasPreviousPage"
+                aria-label="Página anterior"
+                class="h-8 w-8 cursor-pointer rounded-lg disabled:opacity-30"
+              >
+                <i class="pi pi-chevron-left" aria-hidden="true"></i>
+              </button>
+              @for (pagina of paginas(); track pagina) {
+                <button
+                  type="button"
+                  (click)="irAPagina(pagina)"
+                  [attr.aria-current]="pagina === meta.page ? 'page' : null"
+                  class="h-8 min-w-8 cursor-pointer rounded-lg px-2 font-semibold"
+                  [class.bg-slate-900]="pagina === meta.page"
+                  [class.text-white]="pagina === meta.page"
+                >
+                  {{ pagina }}
+                </button>
+              }
+              <button
+                type="button"
+                (click)="irAPagina(meta.page + 1)"
+                [disabled]="!meta.hasNextPage"
+                aria-label="Página siguiente"
+                class="h-8 w-8 cursor-pointer rounded-lg disabled:opacity-30"
+              >
+                <i class="pi pi-chevron-right" aria-hidden="true"></i>
+              </button>
+            </nav>
+          }
+        </div>
+      }
+    </section>
+  }
+</section>
+
+<!-- Cobrar o condonar -->
+<p-dialog
+  [visible]="accion() !== null"
+  (visibleChange)="!$event && cerrarAccion()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [header]="accion()?.tipo === 'COBRAR' ? 'Cobro en efectivo' : 'Condonar multa'"
+  [style]="{ width: '92vw', maxWidth: '460px' }"
+>
+  @if (accion(); as actual) {
+    <div class="space-y-4 text-sm">
+      <div class="rounded-xl bg-slate-50 p-3">
+        <p class="font-bold text-slate-900">{{ actual.multa.lector.nombreCompleto }}</p>
+        <p class="text-xs text-slate-500">
+          {{ causa(actual.multa) }} · {{ actual.multa.material.titulo }}
+        </p>
+        <p class="mt-2 text-lg font-extrabold text-slate-900">
+          {{ moneda(actual.multa.monto) }} MXN
+        </p>
+      </div>
+
+      @if (actual.tipo === 'COBRAR') {
+        <label class="block">
+          <span class="text-xs font-semibold text-slate-700">Folio del recibo (opcional)</span>
+          <input
+            type="text"
+            aria-label="Folio del recibo"
+            [maxLength]="maxFolio"
+            [value]="folio()"
+            (input)="folio.set(valorDe($event))"
+            placeholder="Si lo dejas vacío, el sistema genera uno"
+            class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 focus:border-indigo-500 focus:outline-hidden"
+          />
+        </label>
+        <p class="text-xs text-slate-500">Solo efectivo: no se procesan pagos electrónicos.</p>
+        <button
+          type="button"
+          (click)="confirmarAccion()"
+          [disabled]="enviando()"
+          class="w-full cursor-pointer rounded-xl bg-slate-900 px-4 py-3 font-semibold text-white disabled:opacity-50"
+        >
+          {{ enviando() ? 'Registrando…' : 'Confirmar cobro' }}
+        </button>
+      } @else {
+        <label class="block">
+          <span class="text-xs font-semibold text-slate-700"
+            >Justificación (mínimo {{ minJustificacion }} caracteres)</span
+          >
+          <textarea
+            aria-label="Justificación"
+            rows="4"
+            [maxLength]="maxJustificacion"
+            [value]="justificacion()"
+            (input)="justificacion.set(valorDe($event))"
+            class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 focus:border-indigo-500 focus:outline-hidden"
+          ></textarea>
+        </label>
+        <p
+          class="text-right text-xs"
+          [class.text-rose-600]="!justificacionValida()"
+          [class.text-slate-500]="justificacionValida()"
+        >
+          {{ justificacion().trim().length }}/{{ maxJustificacion }}
+        </p>
+        <button
+          type="button"
+          (click)="confirmarAccion()"
+          [disabled]="!justificacionValida() || enviando()"
+          class="w-full cursor-pointer rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {{ enviando() ? 'Registrando…' : 'Confirmar condonación' }}
+        </button>
+      }
+    </div>
+  }
+</p-dialog>
+
+<!-- Sanción por daño o pérdida -->
+<p-dialog
+  [(visible)]="sancionVisible"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  header="Sanción por daño o pérdida"
+  [style]="{ width: '92vw', maxWidth: '560px' }"
+>
+  <div class="space-y-4 text-sm">
+    <div class="flex gap-2">
+      <input
+        type="search"
+        aria-label="Buscar préstamo"
+        placeholder="Matrícula, alumno, título o código"
+        [value]="terminoPrestamo()"
+        (input)="terminoPrestamo.set(valorDe($event))"
+        (keyup.enter)="buscarPrestamos()"
+        class="flex-1 rounded-xl border border-slate-200 px-3 py-2.5 focus:border-indigo-500 focus:outline-hidden"
+      />
+      <button
+        type="button"
+        (click)="buscarPrestamos()"
+        [disabled]="buscandoPrestamos()"
+        class="cursor-pointer rounded-xl bg-slate-900 px-4 font-semibold text-white disabled:opacity-50"
+      >
+        Buscar préstamo
+      </button>
+    </div>
+
+    @if (prestamos(); as lista) {
+      <ul class="max-h-56 space-y-2 overflow-y-auto" aria-label="Préstamos encontrados">
+        @for (prestamo of lista; track prestamo.id) {
+          <li>
+            <button
+              type="button"
+              (click)="seleccionarPrestamo(prestamo)"
+              [attr.aria-pressed]="prestamoSeleccionado()?.id === prestamo.id"
+              class="w-full cursor-pointer rounded-xl border p-3 text-left"
+              [class.border-indigo-500]="prestamoSeleccionado()?.id === prestamo.id"
+              [class.bg-indigo-50]="prestamoSeleccionado()?.id === prestamo.id"
+              [class.border-slate-200]="prestamoSeleccionado()?.id !== prestamo.id"
+            >
+              <span class="block font-semibold text-slate-900">{{ prestamo.ejemplar.titulo }}</span>
+              <span class="block text-xs text-slate-500">
+                {{ prestamo.lector.nombreCompleto }} ·
+                {{ prestamo.lector.matriculaOIdentificador }} ·
+                {{ prestamo.ejemplar.codigoInventario }} · {{ prestamo.estado }}
+              </span>
+            </button>
+          </li>
+        } @empty {
+          <li class="text-center text-xs text-slate-500">No se encontraron préstamos.</li>
+        }
+      </ul>
+    }
+
+    @if (prestamoSeleccionado()) {
+      @if (verificandoPrestamo()) {
+        <p class="text-xs text-slate-500" role="status">Verificando multas previas…</p>
+      } @else if (multasPrevias()?.length) {
+        <div
+          role="alert"
+          class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900"
+        >
+          <p class="font-bold">{{ mensajeMultaPrevia }}</p>
+          <ul class="mt-1 space-y-0.5">
+            @for (previa of multasPrevias(); track previa.id) {
+              <li>
+                {{ causa(previa) }} · {{ moneda(previa.monto) }} MXN ·
+                {{
+                  previa.estado === 'PENDIENTE'
+                    ? 'Pendiente'
+                    : previa.estado === 'PAGADA_EFECTIVO'
+                      ? 'Pagada'
+                      : 'Condonada'
+                }}
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    }
+
+    <fieldset class="flex gap-2">
+      <legend class="mb-1 text-xs font-semibold text-slate-700">Motivo</legend>
+      <button
+        type="button"
+        (click)="motivoSancion.set('DANO_MATERIAL')"
+        [attr.aria-pressed]="motivoSancion() === 'DANO_MATERIAL'"
+        class="flex-1 cursor-pointer rounded-xl border px-3 py-2 font-semibold"
+        [class.bg-slate-900]="motivoSancion() === 'DANO_MATERIAL'"
+        [class.text-white]="motivoSancion() === 'DANO_MATERIAL'"
+      >
+        Daño del material
+      </button>
+      <button
+        type="button"
+        (click)="motivoSancion.set('PERDIDA_MATERIAL')"
+        [attr.aria-pressed]="motivoSancion() === 'PERDIDA_MATERIAL'"
+        class="flex-1 cursor-pointer rounded-xl border px-3 py-2 font-semibold"
+        [class.bg-slate-900]="motivoSancion() === 'PERDIDA_MATERIAL'"
+        [class.text-white]="motivoSancion() === 'PERDIDA_MATERIAL'"
+      >
+        Pérdida del material
+      </button>
+    </fieldset>
+
+    <label class="block">
+      <span class="text-xs font-semibold text-slate-700">
+        Monto en MXN
+        {{ motivoSancion() === 'PERDIDA_MATERIAL' ? '(opcional: usa el costo del ejemplar)' : '' }}
+      </span>
+      <input
+        type="text"
+        inputmode="decimal"
+        aria-label="Monto"
+        [value]="montoSancion()"
+        (input)="montoSancion.set(valorDe($event))"
+        placeholder="0.00"
+        class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 focus:border-indigo-500 focus:outline-hidden"
+      />
+    </label>
+    @if (
+      montoSancion().trim() &&
+      (montoNumerico() === null || montoNumerico()! < 0.01 || montoNumerico() !== montoNumerico())
+    ) {
+      <p class="text-xs text-rose-600">Escribe un monto mayor a 0 con hasta dos decimales.</p>
+    }
+
+    <label class="block">
+      <span class="text-xs font-semibold text-slate-700">Detalles (opcional)</span>
+      <textarea
+        aria-label="Detalles"
+        rows="3"
+        maxlength="500"
+        [value]="detallesSancion()"
+        (input)="detallesSancion.set(valorDe($event))"
+        class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 focus:border-indigo-500 focus:outline-hidden"
+      ></textarea>
+    </label>
+
+    <button
+      type="button"
+      (click)="registrarSancion()"
+      [disabled]="!sancionValida() || enviando()"
+      class="w-full cursor-pointer rounded-xl bg-rose-600 px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      {{ enviando() ? 'Registrando…' : 'Registrar sanción' }}
+    </button>
+  </div>
+</p-dialog>
+
+<!-- Sincronización de retrasos -->
+<p-dialog
+  [(visible)]="sincronizarVisible"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  header="Sincronizar retrasos"
+  [style]="{ width: '92vw', maxWidth: '440px' }"
+>
+  <div class="space-y-4 text-sm">
+    @if (resultadoSync(); as resultado) {
+      <div class="rounded-xl bg-emerald-50 p-4 text-emerald-900" role="status">
+        <p class="font-bold">Sincronización completada</p>
+        <ul class="mt-2 space-y-1 text-xs">
+          <li>
+            {{
+              plural(
+                resultado.prestamosVencidosProcesados,
+                'préstamo vencido procesado',
+                'préstamos vencidos procesados'
+              )
+            }}
+          </li>
+          <li>{{ plural(resultado.multasCreadas, 'multa creada', 'multas creadas') }}</li>
+          <li>
+            {{ plural(resultado.multasActualizadas, 'multa actualizada', 'multas actualizadas') }}
+          </li>
+          <li>Tarifa diaria aplicada: {{ moneda(resultado.tarifaDiariaAplicada) }} MXN</li>
+        </ul>
+      </div>
+      <button
+        type="button"
+        (click)="sincronizarVisible.set(false)"
+        class="w-full cursor-pointer rounded-xl bg-slate-900 px-4 py-3 font-semibold text-white"
+      >
+        Cerrar
+      </button>
+    } @else {
+      <p class="text-slate-600">
+        Se recalcularán las multas por retraso de todos los préstamos vencidos con la tarifa diaria
+        vigente. El sistema también lo hace automáticamente cada medianoche.
+      </p>
+      <button
+        type="button"
+        (click)="sincronizar()"
+        [disabled]="enviando()"
+        class="w-full cursor-pointer rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white disabled:opacity-50"
+      >
+        {{ enviando() ? 'Sincronizando…' : 'Ejecutar sincronización' }}
+      </button>
+    }
+  </div>
+</p-dialog>

@@ -3,9 +3,9 @@
    ============================================================================= */
 
 @theme {
-  /* ---------- Tipografía ---------- */
-  --font-display: 'Halenoir', 'Halenoir Compact', system-ui, sans-serif;
-  --font-sans: 'Halenoir Compact', system-ui, -apple-system, sans-serif;
+  /* ---------- Tipografía (Fuentes Open-Source OFL empaquetadas localmente) ---------- */
+  --font-display: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --font-serif: var(--font-display);
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 

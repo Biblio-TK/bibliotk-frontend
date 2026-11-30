@@ -178,9 +178,9 @@
               <p
                 class="font-sans text-base sm:text-lg text-ink-secondary leading-relaxed font-normal relative z-10"
               >
-                Acceso unificado a más de 120,000 volúmenes físicos, repositorios de tesis
-                doctorales, bases científicas internacionales y cubículos de estudio colaborativo
-                con reserva digital.
+                Acceso unificado al acervo bibliográfico institucional, disponibilidad en tiempo
+                real por pasillo y estante, credencial digital QR y control de préstamos en
+                mostrador.
               </p>
             </div>
 
@@ -510,7 +510,7 @@
             </article>
           </div>
 
-          <!-- Tarjeta 2: Salas de Estudio y Co-creación -->
+          <!-- Tarjeta 2: Credencial Digital QR y Autogestión -->
           <div class="reveal-child group" style="--i: 1">
             <article
               routerLink="/login"
@@ -521,12 +521,12 @@
                   <span
                     class="font-mono text-[11px] tracking-[0.22em] uppercase text-ink-muted font-bold group-hover:text-brand-indigo transition-colors"
                   >
-                    02 // CUBÍCULOS
+                    02 // CREDENCIAL QR
                   </span>
                   <span
                     class="font-mono text-xs font-bold text-brand-indigo px-3 py-1 rounded-full bg-blue-500/10 border border-blue-400/20"
                   >
-                    CAMPUS
+                    AUTOGESTIÓN
                   </span>
                 </div>
 
@@ -534,16 +534,16 @@
                   class="text-ink text-4xl sm:text-5xl font-normal tabular-nums transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 inline-block"
                   data-font="display"
                 >
-                  {{ counters().rooms }} Salas
+                  QR Digital
                 </div>
 
                 <h4 class="text-ink text-2xl font-normal tracking-tight mt-3" data-font="display">
-                  Salas de Estudio y Co-creación
+                  Carnet Institucional y Mostrador
                 </h4>
 
                 <p class="font-sans text-sm text-ink-secondary leading-relaxed mt-3">
-                  Cubículos insonorizados para trabajo en equipo, equipados con pantallas
-                  interactivas, conectividad gigabit y reserva anticipada.
+                  Identificación digital lista en tu teléfono para agilizar préstamos y devoluciones
+                  en mostrador, consultar adeudos y revisar fechas límite.
                 </p>
               </div>
 
@@ -552,7 +552,7 @@
               >
                 <span class="flex items-center gap-2">
                   <span class="status-dot bg-sky-500" aria-hidden="true"></span>
-                  ESTADO: RESERVABLE
+                  ESTADO: DISPONIBLE
                 </span>
                 <svg
                   class="w-4 h-4 text-brand-indigo transition-transform duration-300 group-hover:translate-x-1.5"
@@ -568,7 +568,7 @@
             </article>
           </div>
 
-          <!-- Tarjeta 3: Biblioteca Digital 24/7 y Bases de Datos -->
+          <!-- Tarjeta 3: Áreas del Conocimiento (Tecnología, Ciencias y Humanidades) -->
           <div class="reveal-child group" style="--i: 2">
             <article
               routerLink="/catalogo"
@@ -579,29 +579,43 @@
                   <span
                     class="font-mono text-[11px] tracking-[0.22em] uppercase text-ink-muted font-bold group-hover:text-brand-indigo transition-colors"
                   >
-                    03 // DIGITAL 24/7
+                    03 // COLECCIONES
                   </span>
                   <span
                     class="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/20"
                   >
-                    REMOTO
+                    3 ÁREAS
                   </span>
                 </div>
 
-                <div
-                  class="text-ink text-4xl sm:text-5xl font-normal tabular-nums transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 inline-block"
-                  data-font="display"
-                >
-                  {{ counters().bases }} Bases
+                <div class="flex items-center gap-2.5 flex-wrap">
+                  <span
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-500/10 border border-blue-400/25 text-xs font-mono font-bold text-brand-indigo"
+                  >
+                    <i class="pi pi-microchip text-xs" aria-hidden="true"></i>
+                    Tecnología
+                  </span>
+                  <span
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/25 text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300"
+                  >
+                    <i class="pi pi-compass text-xs" aria-hidden="true"></i>
+                    Ciencias
+                  </span>
+                  <span
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-400/25 text-xs font-mono font-bold text-amber-800 dark:text-amber-300"
+                  >
+                    <i class="pi pi-book text-xs" aria-hidden="true"></i>
+                    Humanidades
+                  </span>
                 </div>
 
-                <h4 class="text-ink text-2xl font-normal tracking-tight mt-3" data-font="display">
-                  Bases de Datos &amp; Convenios
+                <h4 class="text-ink text-2xl font-normal tracking-tight mt-4" data-font="display">
+                  Áreas del Conocimiento
                 </h4>
 
                 <p class="font-sans text-sm text-ink-secondary leading-relaxed mt-3">
-                  Acceso remoto autenticado a revistas indexadas en Scopus, IEEE Xplore,
-                  SpringerLink, ScienceDirect y el repositorio de tesis UTT.
+                  Explora ejemplares organizados por Tecnología, Ciencias y Humanidades con
+                  ubicación topográfica exacta por pasillo, estante y clasificación Dewey.
                 </p>
               </div>
 
@@ -610,7 +624,7 @@
               >
                 <span class="flex items-center gap-2">
                   <span class="status-dot bg-emerald-500" aria-hidden="true"></span>
-                  CONVENIOS: CONRICYT
+                  CATÁLOGO PÚBLICO
                 </span>
                 <svg
                   class="w-4 h-4 text-brand-indigo transition-transform duration-300 group-hover:translate-x-1.5"

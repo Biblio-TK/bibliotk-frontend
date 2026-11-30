@@ -3,30 +3,48 @@ import {
   Component,
   ElementRef,
   OnDestroy,
-  OnInit,
-  ViewChild,
+  afterNextRender,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
+import { BarcodeFormat, DecodeHintType } from '@zxing/library';
+
+interface NativeDetectedBarcode {
+  rawValue?: string;
+}
+
+interface NativeBarcodeDetector {
+  detect(source: ImageBitmapSource): Promise<NativeDetectedBarcode[]>;
+}
+
+type NativeBarcodeDetectorConstructor = new (options?: {
+  formats?: string[];
+}) => NativeBarcodeDetector;
 
 @Component({
   selector: 'app-barcode-scanner-modal',
   standalone: true,
-  imports: [],
+  imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(window:paste)': 'onPasteImage($event)',
+  },
   template: `
     <div
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-md animate-fade-in"
     >
       <div
-        class="liquid-glass-modal w-full max-w-lg rounded-3xl p-6 border border-white/90 shadow-2xl relative overflow-hidden"
+        class="liquid-glass-modal relative w-full max-w-lg overflow-hidden rounded-3xl border border-white/90 bg-white p-6 shadow-2xl"
       >
         <!-- Header -->
-        <div class="flex items-center justify-between pb-4 border-b border-slate-200/80 mb-4">
+        <div class="mb-4 flex items-center justify-between border-b border-slate-200/80 pb-4">
           <div class="flex items-center gap-2.5">
-            <div class="p-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200">
+            <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-2 text-indigo-700">
               <svg
-                class="w-5 h-5"
+                class="h-5 w-5"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -39,18 +57,18 @@ import {
               </svg>
             </div>
             <div>
-              <h3 class="text-base font-bold text-slate-900">Lector Óptico de Código de Barras</h3>
-              <p class="text-xs text-slate-500">Cámara del equipo [F7]</p>
+              <h3 class="text-base font-bold text-slate-900">Lector Óptico de Código y QR</h3>
+              <p class="text-xs text-slate-500">Cámara web o imagen · EAN-13 / CODE-128 / QR</p>
             </div>
           </div>
           <button
             type="button"
             (click)="closeModal()"
-            class="p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+            class="cursor-pointer rounded-full p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
             aria-label="Cerrar modal"
           >
             <svg
-              class="w-5 h-5"
+              class="h-5 w-5"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -62,35 +80,75 @@ import {
           </button>
         </div>
 
+        @if (availableCameras().length > 1) {
+          <div class="mb-3 flex items-center gap-2">
+            <label for="selector-camara" class="text-xs font-semibold text-slate-600"
+              >Cámara:</label
+            >
+            <select
+              id="selector-camara"
+              [ngModel]="selectedDeviceId()"
+              (ngModelChange)="onCameraChange($event)"
+              class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-hidden"
+            >
+              @for (cam of availableCameras(); track cam.deviceId; let idx = $index) {
+                <option [value]="cam.deviceId">
+                  {{ cam.label || 'Cámara ' + (idx + 1) }}
+                </option>
+              }
+            </select>
+          </div>
+        }
+
         <!-- Video Visor -->
         <div
-          class="relative w-full h-64 bg-slate-950 rounded-2xl overflow-hidden border border-slate-800 flex items-center justify-center shadow-inner"
+          class="relative flex h-64 w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 shadow-inner"
         >
+          <video
+            #videoElement
+            autoplay
+            playsinline
+            muted
+            class="h-full w-full object-cover transition-opacity"
+            [class.opacity-0]="!cameraActive()"
+          ></video>
+
           @if (cameraActive()) {
-            <video
-              #videoElement
-              autoplay
-              playsinline
-              muted
-              class="w-full h-full object-cover"
-            ></video>
-            <!-- Laser Red Line Animation -->
             <div
-              class="absolute inset-x-8 h-0.5 bg-rose-500 shadow-[0_0_12px_#f43f5e] animate-pulse pointer-events-none top-1/2 -translate-y-1/2"
+              class="pointer-events-none absolute inset-x-8 top-1/2 h-0.5 -translate-y-1/2 animate-pulse bg-rose-500 shadow-[0_0_12px_#f43f5e]"
             ></div>
             <div
-              class="absolute inset-x-12 top-8 bottom-8 border-2 border-dashed border-rose-400/60 rounded-xl pointer-events-none flex items-center justify-center"
+              class="pointer-events-none absolute inset-x-12 top-8 bottom-8 flex items-center justify-center rounded-xl border-2 border-dashed border-rose-400/60"
             >
               <span
-                class="bg-slate-900/80 px-3 py-1 rounded-full text-[11px] font-mono font-semibold text-rose-300 backdrop-blur-xs"
+                class="rounded-full bg-slate-900/80 px-3 py-1 font-mono text-[11px] font-semibold text-rose-300 backdrop-blur-xs"
               >
-                Alinee el código ISBN / Barcode aquí
+                Alinee el código de barras o QR aquí
               </span>
             </div>
+            <div
+              class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-slate-900/75 px-3 py-1 font-mono text-[10px] text-slate-200 backdrop-blur-xs"
+            >
+              @if (lastScanError()) {
+                {{ lastScanError() }}
+              } @else {
+                Analizando imagen... lecturas: {{ scanAttempts() }}
+              }
+            </div>
+            @if (noCodeDetected()) {
+              <div
+                class="pointer-events-none absolute top-3 left-1/2 w-[92%] -translate-x-1/2 rounded-xl bg-amber-500/95 px-3 py-2 text-center text-[11px] font-semibold text-amber-950"
+              >
+                No se detecta ningún código. Acerca el QR o código de barras, sube una imagen o
+                escríbelo abajo.
+              </div>
+            }
           } @else {
-            <div class="text-center p-6 text-slate-400">
+            <div
+              class="absolute inset-0 flex flex-col items-center justify-center p-5 text-center text-slate-400"
+            >
               <svg
-                class="w-12 h-12 mx-auto mb-3 text-slate-600 animate-pulse"
+                class="mx-auto mb-2.5 h-10 w-10 text-slate-500"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -101,58 +159,106 @@ import {
                 />
                 <circle cx="12" cy="13" r="4" />
               </svg>
-              <p class="text-xs font-medium text-slate-300">
+              <p class="text-xs font-semibold text-slate-200">
                 {{ errorMessage() || 'Iniciando cámara del dispositivo...' }}
               </p>
+              @if (permissionBlocked()) {
+                <p class="mt-1.5 max-w-sm text-[11px] leading-relaxed text-slate-400">
+                  Haz clic en el icono de ajustes a la izquierda de la URL (<span
+                    class="font-mono text-slate-300"
+                    >localhost:4200</span
+                  >), cambia <strong class="text-white">Cámara → Permitir</strong> y pulsa
+                  Reintentar (o sube una captura del código).
+                </p>
+              }
               @if (errorMessage()) {
-                <button
-                  type="button"
-                  (click)="startCamera()"
-                  class="mt-3 px-4 py-1.5 rounded-full bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition-colors cursor-pointer"
-                >
-                  Reintentar Cámara
-                </button>
+                <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    (click)="startCamera()"
+                    class="cursor-pointer rounded-full bg-indigo-600 px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-700"
+                  >
+                    Reintentar Cámara
+                  </button>
+                  <button
+                    type="button"
+                    (click)="fileInput.click()"
+                    class="cursor-pointer rounded-full border border-slate-600 bg-slate-800 px-4 py-1.5 text-xs font-semibold text-slate-100 transition-colors hover:bg-slate-700"
+                  >
+                    Subir imagen de QR / código
+                  </button>
+                </div>
               }
             </div>
           }
         </div>
 
-        <!-- Acciones y Simulación de Prueba rápida -->
-        <div class="mt-4 pt-3 border-t border-slate-200/80">
-          <p class="text-[11px] font-mono text-slate-500 mb-2 font-semibold">
-            PROBAR LECTURA RÁPIDA (SIMULACIÓN DE PISTOLA LECTORA):
-          </p>
-          <div class="flex flex-wrap gap-2">
+        <!-- Lectura por archivo de imagen (funciona incluso sin cámara) -->
+        <input
+          #fileInput
+          type="file"
+          accept="image/*"
+          class="hidden"
+          (change)="onImageSelected($event)"
+        />
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            (click)="fileInput.click()"
+            [disabled]="decodingImage()"
+            class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50"
+          >
+            <i class="pi pi-image text-xs text-indigo-600" aria-hidden="true"></i>
+            <span>
+              {{
+                decodingImage()
+                  ? 'Leyendo imagen…'
+                  : 'Leer QR / código desde imagen o captura (Ctrl+V)'
+              }}
+            </span>
+          </button>
+          @if (imageError()) {
+            <span class="text-[11px] font-medium text-rose-600">{{ imageError() }}</span>
+          }
+        </div>
+
+        <!-- Entrada manual de respaldo -->
+        <div class="mt-3 border-t border-slate-200/80 pt-3">
+          <label
+            for="entrada-manual-escaner"
+            class="mb-2 block font-mono text-[11px] font-semibold text-slate-500"
+          >
+            ¿CÓDIGO DAÑADO O SIN CÁMARA? INGRÉSALO MANUALMENTE:
+          </label>
+          <div class="flex gap-2">
+            <input
+              id="entrada-manual-escaner"
+              type="text"
+              [ngModel]="manualCodeInput()"
+              (ngModelChange)="manualCodeInput.set($event)"
+              (keyup.enter)="submitManualCode()"
+              placeholder="Ej. BTK-2026-MUFEM4, ISBN o código del ticket..."
+              class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-hidden"
+            />
             <button
               type="button"
-              (click)="simulateScan('9780134494166')"
-              class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-xs font-semibold transition-colors cursor-pointer"
+              (click)="submitManualCode()"
+              class="cursor-pointer rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-700"
             >
-              978-0134494166 (Clean Code)
-            </button>
-            <button
-              type="button"
-              (click)="simulateScan('9780201633610')"
-              class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-xs font-semibold transition-colors cursor-pointer"
-            >
-              978-0201633610 (Design Patterns)
-            </button>
-            <button
-              type="button"
-              (click)="simulateScan('9780262033848')"
-              class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-xs font-semibold transition-colors cursor-pointer"
-            >
-              978-0262033848 (Algorithms)
+              Aceptar
             </button>
           </div>
+          @if (manualError()) {
+            <p class="mt-1 text-[11px] text-rose-600">{{ manualError() }}</p>
+          }
         </div>
 
         <!-- Footer -->
-        <div class="mt-5 flex justify-end gap-2">
+        <div class="mt-4 flex justify-end gap-2">
           <button
             type="button"
             (click)="closeModal()"
-            class="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-medium text-xs hover:bg-slate-100 transition-colors cursor-pointer"
+            class="cursor-pointer rounded-xl border border-slate-200 px-5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100"
           >
             Cancelar
           </button>
@@ -161,62 +267,416 @@ import {
     </div>
   `,
 })
-export class BarcodeScannerModalComponent implements OnInit, OnDestroy {
+export class BarcodeScannerModalComponent implements OnDestroy {
   public readonly codeScanned = output<string>();
   public readonly closed = output<void>();
 
-  @ViewChild('videoElement') videoElement?: ElementRef<HTMLVideoElement>;
+  private readonly videoElement = viewChild<ElementRef<HTMLVideoElement>>('videoElement');
+  private readonly reader: BrowserMultiFormatReader;
+  private readonly nativeDetector: NativeBarcodeDetector | null;
+  private scanControls: IScannerControls | null = null;
+  private activeStream: MediaStream | null = null;
+  private nativeScanTimer: ReturnType<typeof setInterval> | null = null;
+  private noCodeTimer: ReturnType<typeof setTimeout> | null = null;
+  private permissionStatus: PermissionStatus | null = null;
+  private decoded = false;
 
   protected readonly cameraActive = signal<boolean>(false);
+  protected readonly permissionBlocked = signal<boolean>(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly availableCameras = signal<MediaDeviceInfo[]>([]);
+  protected readonly selectedDeviceId = signal<string>('');
+  protected readonly manualCodeInput = signal<string>('');
+  protected readonly manualError = signal<string | null>(null);
+  protected readonly decodingImage = signal<boolean>(false);
+  protected readonly imageError = signal<string | null>(null);
+  protected readonly scanAttempts = signal(0);
+  protected readonly lastScanError = signal<string | null>(null);
+  protected readonly noCodeDetected = signal(false);
 
-  private mediaStream: MediaStream | null = null;
+  constructor() {
+    const hints = new Map<DecodeHintType, unknown>();
+    hints.set(DecodeHintType.POSSIBLE_FORMATS, [
+      BarcodeFormat.EAN_13,
+      BarcodeFormat.EAN_8,
+      BarcodeFormat.UPC_A,
+      BarcodeFormat.CODE_128,
+      BarcodeFormat.CODE_39,
+      BarcodeFormat.CODE_93,
+      BarcodeFormat.ITF,
+      BarcodeFormat.QR_CODE,
+    ]);
+    hints.set(DecodeHintType.TRY_HARDER, true);
+    this.reader = new BrowserMultiFormatReader(hints, {
+      delayBetweenScanAttempts: 75,
+      delayBetweenScanSuccess: 75,
+      tryPlayVideoTimeout: 8000,
+    });
+    this.nativeDetector = this.createNativeDetector();
 
-  ngOnInit(): void {
-    this.startCamera();
+    afterNextRender(() => {
+      void this.watchCameraPermission();
+      void this.startCamera();
+    });
   }
 
   ngOnDestroy(): void {
+    if (this.permissionStatus) {
+      this.permissionStatus.onchange = null;
+      this.permissionStatus = null;
+    }
     this.stopCamera();
   }
 
-  protected async startCamera(): Promise<void> {
-    this.errorMessage.set(null);
-    try {
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        this.mediaStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment' },
-        });
-        this.cameraActive.set(true);
+  protected onCameraChange(deviceId: string): void {
+    this.selectedDeviceId.set(deviceId);
+    void this.startCamera();
+  }
 
-        setTimeout(() => {
-          if (this.videoElement?.nativeElement && this.mediaStream) {
-            this.videoElement.nativeElement.srcObject = this.mediaStream;
+  protected async startCamera(): Promise<void> {
+    this.decoded = false;
+    this.errorMessage.set(null);
+    this.permissionBlocked.set(false);
+    this.manualError.set(null);
+    this.imageError.set(null);
+    this.scanAttempts.set(0);
+    this.lastScanError.set(null);
+    this.noCodeDetected.set(false);
+    this.stopCamera();
+
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      this.errorMessage.set('Este navegador no soporta acceso directo a la cámara web.');
+      return;
+    }
+
+    const video = this.videoElement()?.nativeElement;
+    if (!video) {
+      this.errorMessage.set('No fue posible inicializar el visor de video.');
+      return;
+    }
+
+    try {
+      const stream = await this.openMediaStream();
+      this.activeStream = stream;
+      await this.refreshCameraList(stream);
+
+      this.scanControls = await this.reader.decodeFromStream(stream, video, (result, error) => {
+        this.scanAttempts.update((value) => value + 1);
+
+        if (result?.getText()) {
+          this.handleDecodedCode(result.getText());
+          return;
+        }
+
+        if (error && error.name !== 'NotFoundException') {
+          const detail = error.toString().slice(0, 80);
+          if (this.lastScanError() !== detail) {
+            this.lastScanError.set(detail);
           }
-        }, 100);
-      } else {
-        this.errorMessage.set('Navegador no soporta acceso directo a cámara web.');
+        }
+      });
+
+      this.startNativeVideoPolling(video);
+      this.cameraActive.set(true);
+      this.noCodeTimer = setTimeout(() => {
+        if (!this.decoded && this.cameraActive()) {
+          this.noCodeDetected.set(true);
+        }
+      }, 12000);
+    } catch (error: unknown) {
+      const name = error instanceof Error ? error.name : '';
+      if (name === 'NotAllowedError' || name === 'SecurityError') {
+        this.permissionBlocked.set(true);
       }
-    } catch {
-      this.errorMessage.set('Permiso de cámara denegado o dispositivo sin cámara.');
+      this.errorMessage.set(this.describeCameraError(error));
     }
   }
 
   protected stopCamera(): void {
-    if (this.mediaStream) {
-      this.mediaStream.getTracks().forEach((track) => track.stop());
-      this.mediaStream = null;
+    if (this.noCodeTimer !== null) {
+      clearTimeout(this.noCodeTimer);
+      this.noCodeTimer = null;
     }
+    if (this.nativeScanTimer !== null) {
+      clearInterval(this.nativeScanTimer);
+      this.nativeScanTimer = null;
+    }
+
+    this.scanControls?.stop();
+    this.scanControls = null;
+
+    if (this.activeStream) {
+      this.activeStream.getTracks().forEach((track) => track.stop());
+      this.activeStream = null;
+    }
+
+    const video = this.videoElement()?.nativeElement;
+    const stream = video?.srcObject;
+    if (video && typeof MediaStream !== 'undefined' && stream instanceof MediaStream) {
+      stream.getTracks().forEach((track) => track.stop());
+      video.srcObject = null;
+    }
+
     this.cameraActive.set(false);
+    this.noCodeDetected.set(false);
   }
 
-  protected simulateScan(isbn: string): void {
-    this.stopCamera();
-    this.codeScanned.emit(isbn);
+  protected async onImageSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    await this.decodeImageFile(file);
+  }
+
+  protected async onPasteImage(event: ClipboardEvent): Promise<void> {
+    const items = event.clipboardData?.items;
+    if (!items) return;
+    for (const item of Array.from(items)) {
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) {
+          event.preventDefault();
+          await this.decodeImageFile(file);
+          return;
+        }
+      }
+    }
+  }
+
+  protected submitManualCode(): void {
+    const code = this.manualCodeInput().trim();
+    if (!code) {
+      this.manualError.set('Escribe un código de ejemplar, ISBN o ticket válido.');
+      return;
+    }
+    this.manualError.set(null);
+    this.noCodeDetected.set(false);
+    this.handleDecodedCode(code);
   }
 
   protected closeModal(): void {
     this.stopCamera();
     this.closed.emit();
+  }
+
+  private async openMediaStream(): Promise<MediaStream> {
+    const chosenId = this.selectedDeviceId();
+    if (chosenId) {
+      return navigator.mediaDevices.getUserMedia({
+        video: { deviceId: { exact: chosenId }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+    }
+
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false,
+      });
+    } catch (error: unknown) {
+      const name = error instanceof Error ? error.name : '';
+      if (name === 'NotAllowedError' || name === 'SecurityError') {
+        throw error;
+      }
+      // Fallback real para webcams integradas de laptop/PC que rechazan resoluciones o facingMode
+      return navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    }
+  }
+
+  private async refreshCameraList(stream: MediaStream): Promise<void> {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cameras = devices.filter((d) => d.kind === 'videoinput');
+      this.availableCameras.set(cameras);
+
+      if (!this.selectedDeviceId()) {
+        const activeDeviceId = stream.getVideoTracks()[0]?.getSettings().deviceId;
+        if (activeDeviceId) {
+          this.selectedDeviceId.set(activeDeviceId);
+        } else if (cameras[0]?.deviceId) {
+          this.selectedDeviceId.set(cameras[0].deviceId);
+        }
+      }
+    } catch {
+      // Enumeración opcional
+    }
+  }
+
+  private async watchCameraPermission(): Promise<void> {
+    try {
+      if (typeof navigator === 'undefined' || !navigator.permissions?.query) return;
+      const status = await navigator.permissions.query({ name: 'camera' as PermissionName });
+      this.permissionStatus = status;
+      status.onchange = () => {
+        if (status.state === 'granted' && !this.cameraActive() && !this.decoded) {
+          void this.startCamera();
+        }
+      };
+    } catch {
+      // Algunos navegadores no exponen el permiso 'camera' en Permissions API
+    }
+  }
+
+  private startNativeVideoPolling(video: HTMLVideoElement): void {
+    if (!this.nativeDetector) return;
+    const detector = this.nativeDetector;
+
+    this.nativeScanTimer = setInterval(() => {
+      if (this.decoded || video.readyState < 2) return;
+      void detector
+        .detect(video)
+        .then((codes) => {
+          const hit = codes.find((c) => c.rawValue && c.rawValue.trim().length > 0);
+          if (hit?.rawValue) {
+            this.handleDecodedCode(hit.rawValue);
+          }
+        })
+        .catch(() => {
+          // Ignorar cuadros transitorios no legibles
+        });
+    }, 180);
+  }
+
+  private async decodeImageFile(file: File): Promise<void> {
+    this.decodingImage.set(true);
+    this.imageError.set(null);
+    const objectUrl = URL.createObjectURL(file);
+
+    try {
+      const canvas = await this.renderPaddedCanvas(objectUrl);
+
+      if (this.nativeDetector) {
+        try {
+          const results = await this.nativeDetector.detect(canvas);
+          const found = results.find((r) => r.rawValue?.trim());
+          if (found?.rawValue) {
+            this.handleDecodedCode(found.rawValue);
+            return;
+          }
+        } catch {
+          // Continúa con ZXing
+        }
+      }
+
+      try {
+        const zxingCanvasResult = this.reader.decodeFromCanvas(canvas);
+        if (zxingCanvasResult.getText()) {
+          this.handleDecodedCode(zxingCanvasResult.getText());
+          return;
+        }
+      } catch {
+        // Último intento directo sobre la imagen original
+      }
+
+      const zxingImgResult = await this.reader.decodeFromImageUrl(objectUrl);
+      if (zxingImgResult.getText()) {
+        this.handleDecodedCode(zxingImgResult.getText());
+        return;
+      }
+
+      this.imageError.set('No se encontró ningún QR o código de barras en la imagen.');
+    } catch {
+      this.imageError.set('No se detectó un QR o código legible en esa imagen.');
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+      this.decodingImage.set(false);
+    }
+  }
+
+  private renderPaddedCanvas(imageUrl: string): Promise<HTMLCanvasElement> {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const pad = 32;
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth + pad * 2;
+        canvas.height = img.naturalHeight + pad * 2;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Sin contexto 2D'));
+          return;
+        }
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, pad, pad);
+        resolve(canvas);
+      };
+      img.onerror = () => reject(new Error('Imagen inválida'));
+      img.src = imageUrl;
+    });
+  }
+
+  private createNativeDetector(): NativeBarcodeDetector | null {
+    try {
+      if (typeof window === 'undefined') return null;
+      const ctor = (window as unknown as { BarcodeDetector?: NativeBarcodeDetectorConstructor })
+        .BarcodeDetector;
+      if (!ctor) return null;
+      return new ctor({
+        formats: ['qr_code', 'ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'itf'],
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  private handleDecodedCode(code: string): void {
+    if (this.decoded) return;
+    this.decoded = true;
+
+    this.stopCamera();
+    this.playConfirmationBeep();
+    this.codeScanned.emit(code.trim());
+  }
+
+  private describeCameraError(error: unknown): string {
+    const name = error instanceof Error ? error.name : '';
+
+    switch (name) {
+      case 'NotAllowedError':
+      case 'SecurityError':
+        return 'Permiso de cámara bloqueado en el navegador.';
+      case 'NotFoundError':
+      case 'DevicesNotFoundError':
+        return 'No se encontró ninguna cámara conectada al equipo.';
+      case 'NotReadableError':
+      case 'TrackStartError':
+        return 'La cámara está siendo usada por otra aplicación. Ciérrala o sube una imagen del código.';
+      case 'OverconstrainedError':
+        return 'La cámara no soporta la resolución solicitada.';
+      default:
+        return 'No se pudo iniciar la cámara. Revisa los permisos o usa una imagen / código manual.';
+    }
+  }
+
+  private playConfirmationBeep(): void {
+    try {
+      if (typeof AudioContext === 'undefined') return;
+
+      const context = new AudioContext();
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+
+      oscillator.type = 'sine';
+      oscillator.frequency.value = 880;
+      gain.gain.value = 0.08;
+
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start();
+      oscillator.stop(context.currentTime + 0.12);
+      oscillator.onended = () => {
+        oscillator.disconnect();
+        gain.disconnect();
+        void context.close();
+      };
+    } catch {
+      // El pitido es confirmación opcional; no debe bloquear la lectura.
+    }
   }
 }

@@ -24,10 +24,34 @@ import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import type { CrearAlumnoAdminDto } from '../../../../core/api/models/crear-alumno-admin-dto';
 import type { KpisUsuariosDto } from '../../../../core/api/models/kpis-usuarios-dto';
 import type { UsuarioConCredencialDto } from '../../../../core/api/models/usuario-con-credencial-dto';
+import { DictamenDialogComponent } from '../../components/dictamen-dialog/dictamen-dialog.component';
 import { CarnetPdfService } from '../../services/carnet-pdf.service';
-import { PadronUsuariosService } from '../../services/padron-usuarios.service';
+import type { AccionDictamen } from '../../services/dictamen-usuarios.service';
+import { type EstadoCuenta, PadronUsuariosService } from '../../services/padron-usuarios.service';
 
-type EstadoVisual = 'SOLVENTE' | 'MORA' | 'SUSPENDIDO' | 'PENDIENTE';
+const FILTROS_ESTADO: { valor: EstadoCuenta | null; texto: string }[] = [
+  { valor: null, texto: 'Todos' },
+  { valor: 'PENDIENTE', texto: 'Pendientes' },
+  { valor: 'ACTIVO', texto: 'Activos' },
+  { valor: 'RECHAZADO', texto: 'Rechazados' },
+  { valor: 'SUSPENDIDO', texto: 'Suspendidos' },
+];
+
+const ACCIONES_POR_ESTADO: Partial<Record<EstadoCuenta, AccionDictamen[]>> = {
+  PENDIENTE: ['APROBAR', 'RECHAZAR'],
+  ACTIVO: ['SUSPENDER'],
+  SUSPENDIDO: ['REACTIVAR'],
+  RECHAZADO: ['REACTIVAR'],
+};
+
+const ETIQUETA_ACCION: Record<AccionDictamen, string> = {
+  APROBAR: 'Aprobar',
+  RECHAZAR: 'Rechazar',
+  SUSPENDER: 'Suspender',
+  REACTIVAR: 'Reactivar',
+};
+
+type EstadoVisual = 'SOLVENTE' | 'MORA' | 'SUSPENDIDO' | 'PENDIENTE' | 'RECHAZADO' | 'INACTIVO';
 type ModoFormulario = 'CREAR' | 'EDITAR';
 type TipoConfirmacion = 'REGENERAR' | 'BAJA';
 
@@ -72,7 +96,7 @@ const MESES_CORTOS = [
 @Component({
   selector: 'app-padron-page',
   standalone: true,
-  imports: [FormsModule, ReactiveFormsModule, DialogModule],
+  imports: [DictamenDialogComponent, FormsModule, ReactiveFormsModule, DialogModule],
   templateUrl: './padron-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -88,6 +112,9 @@ export class PadronPageComponent implements OnInit {
   private readonly fotosFallidas = signal<ReadonlySet<string>>(new Set());
 
   protected readonly terminoBusqueda = signal<string>('');
+  protected readonly filtrosEstado = FILTROS_ESTADO;
+  protected readonly enDictamen = signal<FilaPadron | null>(null);
+  protected readonly accionDictamen = signal<AccionDictamen | null>(null);
   protected readonly filas = computed<FilaPadron[]>(() =>
     this.padron.usuarios().map((usuario) => this.aFila(usuario)),
   );
@@ -214,6 +241,34 @@ export class PadronPageComponent implements OnInit {
 
   protected async irAPagina(pagina: number): Promise<void> {
     await this.padron.irAPagina(pagina);
+  }
+
+  protected filtrarPorEstado(estado: EstadoCuenta | null): void {
+    void this.padron.filtrarPorEstado(estado);
+  }
+
+  protected accionesDe(usuario: FilaPadron): AccionDictamen[] {
+    return ACCIONES_POR_ESTADO[usuario.estado] ?? [];
+  }
+
+  protected etiquetaAccion(accion: AccionDictamen): string {
+    return ETIQUETA_ACCION[accion];
+  }
+
+  protected abrirDictamen(usuario: FilaPadron, accion: AccionDictamen): void {
+    this.enDictamen.set(usuario);
+    this.accionDictamen.set(accion);
+  }
+
+  protected cerrarDictamen(): void {
+    this.enDictamen.set(null);
+    this.accionDictamen.set(null);
+  }
+
+  protected async alResolverDictamen(): Promise<void> {
+    this.cerrarDictamen();
+    this.carnetAbierto.set(false);
+    await this.recargar();
   }
 
   protected async recargar(): Promise<void> {
@@ -494,6 +549,10 @@ export class PadronPageComponent implements OnInit {
         return 'bg-violet-50 text-violet-700 border-violet-200';
       case 'PENDIENTE':
         return 'bg-amber-50 text-amber-700 border-amber-200';
+      case 'RECHAZADO':
+        return 'bg-slate-100 text-slate-600 border-slate-300';
+      case 'INACTIVO':
+        return 'bg-slate-50 text-slate-500 border-slate-200';
     }
   }
 
@@ -507,6 +566,10 @@ export class PadronPageComponent implements OnInit {
         return 'bg-violet-500';
       case 'PENDIENTE':
         return 'bg-amber-500';
+      case 'RECHAZADO':
+        return 'bg-slate-500';
+      case 'INACTIVO':
+        return 'bg-slate-300';
     }
   }
 
@@ -555,8 +618,9 @@ export class PadronPageComponent implements OnInit {
       notaEstado:
         estadoVisual === 'MORA'
           ? `${this.formatearMoneda(usuario.montoMora)} pendiente`
-          : estadoVisual === 'SUSPENDIDO'
-            ? (usuario.motivoRechazoOSuspension ?? 'Cuenta suspendida')
+          : estadoVisual === 'SUSPENDIDO' || estadoVisual === 'RECHAZADO'
+            ? (usuario.motivoRechazoOSuspension ??
+              (estadoVisual === 'SUSPENDIDO' ? 'Cuenta suspendida' : 'Solicitud rechazada'))
             : estadoVisual === 'PENDIENTE'
               ? 'Dictamen pendiente'
               : 'Sin sanciones',
@@ -569,6 +633,12 @@ export class PadronPageComponent implements OnInit {
     }
     if (usuario.estado === 'PENDIENTE') {
       return 'PENDIENTE';
+    }
+    if (usuario.estado === 'RECHAZADO') {
+      return 'RECHAZADO';
+    }
+    if (usuario.estado === 'INACTIVO') {
+      return 'INACTIVO';
     }
     if (usuario.conMora) {
       return 'MORA';
@@ -586,6 +656,10 @@ export class PadronPageComponent implements OnInit {
         return 'Suspendido';
       case 'PENDIENTE':
         return 'Pendiente';
+      case 'RECHAZADO':
+        return 'Rechazado';
+      case 'INACTIVO':
+        return 'Dado de baja';
     }
   }
 
