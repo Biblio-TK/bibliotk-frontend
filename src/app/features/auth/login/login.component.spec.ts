@@ -51,4 +51,24 @@ describe('LoginComponent: estado de la cuenta', () => {
 
     expect(el.textContent).toContain(mensaje);
   });
+
+  it('ofrece registrarse en lugar de activar la credencial', () => {
+    TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [
+        provideRouter([]),
+        MessageService,
+        {
+          provide: AuthService,
+          useValue: { isAuthenticated: () => false, currentUser: () => null },
+        },
+      ],
+    });
+    const login = TestBed.createComponent(LoginComponent);
+    login.detectChanges();
+    const enlace = (login.nativeElement as HTMLElement).querySelector('a[href="/registro"]');
+
+    expect(enlace?.textContent).toContain('Regístrate');
+    expect((login.nativeElement as HTMLElement).textContent).not.toContain('Activa tu credencial');
+  });
 });

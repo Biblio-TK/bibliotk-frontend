@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 import { Api } from '../../core/api/api';
@@ -6,8 +7,10 @@ import { listarMultas } from '../../core/api/fn/multas/listar-multas';
 import { pagarMultaEfectivo } from '../../core/api/fn/multas/pagar-multa-efectivo';
 import { registrarSancionMaterial } from '../../core/api/fn/multas/registrar-sancion-material';
 import { sincronizarRetrasosMultas } from '../../core/api/fn/multas/sincronizar-retrasos-multas';
+import { listarUsuarios } from '../../core/api/fn/usuarios/listar-usuarios';
 import { listarPrestamos } from '../../core/api/fn/prestamos/listar-prestamos';
 import { crearPrestamo } from '../lector/testing/prestamos.fixture';
+import { AuthService } from '../../core/auth/auth.service';
 import { MultasPanelComponent } from './multas-panel.component';
 import { GestionMultasService } from './services/gestion-multas.service';
 import { crearMultaAdmin, paginaMultas } from './testing/multas.fixture';
@@ -16,6 +19,7 @@ describe('MultasPanelComponent', () => {
   const invoke = vi.fn();
   const add = vi.fn();
   let fixture: ComponentFixture<MultasPanelComponent>;
+  let textoInicial = '';
 
   const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const texto = (selector = ':scope'): string =>
@@ -68,6 +72,12 @@ describe('MultasPanelComponent', () => {
           paginaMultas(params?.estado === 'PENDIENTE' ? pendientes : [], 1, 1, 2),
         );
       }
+      if (fn === listarUsuarios) {
+        return Promise.resolve({
+          data: [],
+          meta: { page: 1, limit: 1, totalItems: 3, totalPages: 3 },
+        });
+      }
       if (fn === listarPrestamos) {
         return Promise.resolve({ items: [crearPrestamo()], meta: {} });
       }
@@ -85,7 +95,11 @@ describe('MultasPanelComponent', () => {
     });
     TestBed.configureTestingModule({
       imports: [MultasPanelComponent],
-      providers: [MessageService, { provide: Api, useValue: { invoke } }],
+      providers: [
+        MessageService,
+        { provide: Api, useValue: { invoke } },
+        { provide: AuthService, useValue: { currentUser: signal({ id: 'personal-1' }) } },
+      ],
     });
     vi.spyOn(TestBed.inject(MessageService), 'add').mockImplementation(add);
     const servicio = TestBed.inject(GestionMultasService);
@@ -95,14 +109,37 @@ describe('MultasPanelComponent', () => {
     servicio.pagina.set(1);
     fixture = TestBed.createComponent(MultasPanelComponent);
     await estabilizar();
+    textoInicial = todo();
+    boton('Padrón de Multas e Infracciones', el()).click();
+    await estabilizar();
   });
 
   afterEach(() => fixture.destroy());
 
+  it('abre en Solicitudes de registro con el título y la tarjeta del diseño', () => {
+    expect(textoInicial).toContain('Aprobaciones y Multas Reglamentarias');
+    expect(textoInicial).toContain('Solicitudes de registro');
+    expect(texto('[data-testid="tarjeta-solicitudes"]')).toContain('Solicitudes en espera');
+    expect(texto('[data-testid="tarjeta-solicitudes"]')).toContain('3 registros por aprobar');
+  });
+
+  it('usa singular con una sola solicitud', async () => {
+    const original = invoke.getMockImplementation();
+    invoke.mockImplementation((fn: unknown, params?: unknown) =>
+      fn === listarUsuarios
+        ? Promise.resolve({ data: [], meta: { page: 1, limit: 1, totalItems: 1, totalPages: 1 } })
+        : original?.(fn, params),
+    );
+    fixture.destroy();
+    fixture = TestBed.createComponent(MultasPanelComponent);
+    await estabilizar();
+
+    expect(texto('[data-testid="tarjeta-solicitudes"]')).toContain('1 registro por aprobar');
+  });
+
   it('muestra las tres tarjetas con datos reales', () => {
     expect(texto('[data-testid="tarjeta-adeudos"]')).toContain('$310.00');
     expect(texto('[data-testid="tarjeta-adeudos"]')).toContain('2 usuarios con saldo pendiente');
-    expect(texto('[data-testid="tarjeta-pendientes"]')).toContain('2');
     expect(texto('[data-testid="tarjeta-recaudado"]')).toContain('$0.00');
     expect(todo()).not.toMatch(/pasarela|Solicitudes de Préstamo Especial/i);
   });

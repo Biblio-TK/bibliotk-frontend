@@ -8,6 +8,8 @@ import {
 } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { DialogModule } from 'primeng/dialog';
+import { DictamenUsuariosService } from '../usuarios/services/dictamen-usuarios.service';
+import { SolicitudesRegistroComponent } from './solicitudes-registro.component';
 import type { MultaDetalladaDto } from '../../core/api/models/multa-detallada-dto';
 import type { PrestamoDetalladoDto } from '../../core/api/models/prestamo-detallado-dto';
 import type { ResultadoSincronizacionRetrasosDto } from '../../core/api/models/resultado-sincronizacion-retrasos-dto';
@@ -52,7 +54,7 @@ const ESTADO_PRESTAMO: Record<
 @Component({
   selector: 'app-multas-panel',
   standalone: true,
-  imports: [DialogModule],
+  imports: [DialogModule, SolicitudesRegistroComponent],
   templateUrl: './multas-panel.component.html',
   host: { '(document:keydown)': 'onTecla($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +62,10 @@ const ESTADO_PRESTAMO: Record<
 export class MultasPanelComponent implements OnInit {
   protected readonly multas = inject(GestionMultasService);
   private readonly mensajes = inject(MessageService);
+  private readonly dictamen = inject(DictamenUsuariosService);
+
+  protected readonly pestana = signal<'SOLICITUDES' | VistaMultas>('SOLICITUDES');
+  protected readonly solicitudesPendientes = signal<number | null>(null);
 
   protected readonly causas = CAUSAS;
   protected readonly minJustificacion = MIN_JUSTIFICACION;
@@ -87,6 +93,7 @@ export class MultasPanelComponent implements OnInit {
   protected readonly sincronizarVisible = signal<boolean>(false);
   protected readonly resultadoSync = signal<ResultadoSincronizacionRetrasosDto | null>(null);
 
+  protected readonly enSolicitudes = computed(() => this.pestana() === 'SOLICITUDES');
   protected readonly esPadron = computed(() => this.multas.vista() === 'PADRON');
   protected readonly visibles = this.multas.items;
   protected readonly desde = computed(() => {
@@ -124,6 +131,19 @@ export class MultasPanelComponent implements OnInit {
   ngOnInit(): void {
     void this.multas.cargar();
     void this.multas.cargarResumen();
+    void this.contarSolicitudes();
+  }
+
+  protected async contarSolicitudes(): Promise<void> {
+    try {
+      this.solicitudesPendientes.set(await this.dictamen.contarPendientes());
+    } catch {
+      this.solicitudesPendientes.set(null);
+    }
+  }
+
+  protected verSolicitudes(): void {
+    this.pestana.set('SOLICITUDES');
   }
 
   protected onTecla(event: KeyboardEvent): void {
@@ -134,6 +154,7 @@ export class MultasPanelComponent implements OnInit {
   }
 
   protected cambiarVista(vista: VistaMultas): void {
+    this.pestana.set(vista);
     this.multas.vista.set(vista);
     this.multas.pagina.set(1);
     void this.multas.cargar();
