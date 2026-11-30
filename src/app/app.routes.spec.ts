@@ -1,5 +1,6 @@
 import { routes } from './app.routes';
 import { LectorDashboardComponent } from './features/lector/lector-dashboard.component';
+import { AdminMultasPageComponent } from './features/multas/admin-multas-page.component';
 
 describe('rutas del lector', () => {
   it('/lector carga el panel real con guardias', async () => {
@@ -14,5 +15,24 @@ describe('rutas del lector', () => {
 
     expect(ruta?.redirectTo).toBe('lector');
     expect(ruta?.pathMatch).toBe('full');
+  });
+});
+
+describe('rutas de multas', () => {
+  it.each([
+    ['bibliotecario/multas', 'MULTAS'],
+    ['bibliotecario/configuracion', 'CONFIG'],
+  ])('/%s abre la sección %s del bibliotecario', (path, seccion) => {
+    const ruta = routes.find((r) => r.path === path);
+
+    expect(ruta?.data?.['initialSection']).toBe(seccion);
+    expect(ruta?.canActivate).toHaveLength(2);
+  });
+
+  it('/admin/multas carga el panel de multas para ADMIN', async () => {
+    const ruta = routes.find((r) => r.path === 'admin/multas');
+
+    expect(await ruta?.loadComponent?.()).toBe(AdminMultasPageComponent);
+    expect(ruta?.canActivate).toHaveLength(2);
   });
 });

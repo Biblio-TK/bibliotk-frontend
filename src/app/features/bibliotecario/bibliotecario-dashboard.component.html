@@ -125,12 +125,18 @@
               <i class="pi pi-id-card text-xs"></i>
               <span>Usuarios y Carnets</span>
             </button>
-            <div
-              class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-500"
+            <button
+              type="button"
+              (click)="activeSection.set('MULTAS')"
+              [class.bg-indigo-600]="activeSection() === 'MULTAS'"
+              [class.text-white]="activeSection() === 'MULTAS'"
+              [class.text-slate-400]="activeSection() !== 'MULTAS'"
+              [attr.aria-current]="activeSection() === 'MULTAS' ? 'page' : null"
+              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 transition-colors cursor-pointer text-left"
             >
               <i class="pi pi-dollar text-xs"></i>
               <span>Multas y Adeudos</span>
-            </div>
+            </button>
           </div>
         </div>
 
@@ -148,12 +154,18 @@
               <i class="pi pi-database text-xs"></i>
               <span>Buffer Local</span>
             </div>
-            <div
-              class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-500"
+            <button
+              type="button"
+              (click)="activeSection.set('CONFIG')"
+              [class.bg-indigo-600]="activeSection() === 'CONFIG'"
+              [class.text-white]="activeSection() === 'CONFIG'"
+              [class.text-slate-400]="activeSection() !== 'CONFIG'"
+              [attr.aria-current]="activeSection() === 'CONFIG' ? 'page' : null"
+              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 transition-colors cursor-pointer text-left"
             >
               <i class="pi pi-cog text-xs"></i>
               <span>Configuración</span>
-            </div>
+            </button>
           </div>
         </div>
       </nav>
@@ -715,6 +727,16 @@
       <!-- ==================== VISTA 3: MOSTRADOR (CIRCULACIÓN) ==================== -->
       @if (activeSection() === 'MOSTRADOR') {
         <app-mostrador-page />
+      }
+
+      <!-- ==================== VISTA 6: MULTAS Y ADEUDOS ==================== -->
+      @if (activeSection() === 'MULTAS') {
+        <app-multas-panel />
+      }
+
+      <!-- ==================== VISTA 7: CONFIGURACIÓN ==================== -->
+      @if (activeSection() === 'CONFIG') {
+        <app-configuracion-tarifas />
       }
 
       <!-- ==================== VISTA 5: USUARIOS Y CARNETS ==================== -->
