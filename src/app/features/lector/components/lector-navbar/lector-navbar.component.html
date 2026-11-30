@@ -106,17 +106,104 @@
       >
         <i class="pi pi-sign-out text-xs" aria-hidden="true"></i>
       </button>
+      <button
+        type="button"
+        (click)="toggleMobileMenu()"
+        [attr.aria-expanded]="isMobileMenuOpen()"
+        aria-controls="lector-mobile-menu"
+        [attr.aria-label]="
+          isMobileMenuOpen() ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'
+        "
+        class="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition-colors hover:bg-slate-100 lg:hidden"
+      >
+        <i
+          class="pi text-sm"
+          [class.pi-times]="isMobileMenuOpen()"
+          [class.pi-bars]="!isMobileMenuOpen()"
+          aria-hidden="true"
+        ></i>
+      </button>
     </div>
   </div>
 
+  <!-- Menú hamburguesa desplegable (< 1024px, RNF-03) -->
+  @if (isMobileMenuOpen()) {
+    <nav
+      id="lector-mobile-menu"
+      aria-label="Menú móvil del portal lector"
+      class="border-t border-slate-200/80 bg-white px-4 py-3 shadow-md lg:hidden"
+    >
+      <div class="mb-3 md:hidden">
+        <div class="relative w-full">
+          <i
+            class="pi pi-search absolute top-1/2 left-3.5 -translate-y-1/2 text-xs text-slate-400"
+            aria-hidden="true"
+          ></i>
+          <input
+            #buscadorMovil
+            type="text"
+            (keyup.enter)="buscar(buscadorMovil.value)"
+            placeholder="Buscar libros, autores o ISBN..."
+            aria-label="Buscar en biblioteca desde móvil"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-4 pl-9 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-hidden"
+          />
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <a
+          routerLink="/catalogo"
+          (click)="closeMobileMenu()"
+          class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100"
+        >
+          <span class="flex items-center gap-2.5">
+            <i class="pi pi-book text-sm text-indigo-600" aria-hidden="true"></i>
+            <span>Catálogo de Libros</span>
+          </span>
+          <i class="pi pi-chevron-right text-[10px] text-slate-400" aria-hidden="true"></i>
+        </a>
+
+        <a
+          routerLink="/lector/credencial"
+          (click)="closeMobileMenu()"
+          class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs"
+          [class]="activa() === 'CREDENCIAL' ? claseActiva : claseInactiva"
+        >
+          <span class="flex items-center gap-2.5">
+            <i class="pi pi-id-card text-sm text-blue-600" aria-hidden="true"></i>
+            <span>Mi Credencial Digital (QR)</span>
+          </span>
+          <i class="pi pi-chevron-right text-[10px] opacity-60" aria-hidden="true"></i>
+        </a>
+
+        <a
+          routerLink="/lector"
+          (click)="closeMobileMenu()"
+          class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs"
+          [class]="activa() === 'PRESTAMOS' ? claseActiva : claseInactiva"
+        >
+          <span class="flex items-center gap-2.5">
+            <i class="pi pi-arrow-right-arrow-left text-sm text-purple-600" aria-hidden="true"></i>
+            <span>Mis Préstamos / Mi Cuenta</span>
+          </span>
+          <span
+            class="rounded-full bg-indigo-100 px-2 py-0.5 font-mono text-[10px] font-bold text-indigo-700"
+          >
+            {{ prestamos() ?? '—' }}
+          </span>
+        </a>
+      </div>
+    </nav>
+  }
+
   <!-- Tabs compactos en móvil / tablet -->
-  <div class="border-t border-slate-200/70 lg:hidden">
+  <div class="border-t border-slate-200/70 hidden sm:block lg:hidden">
     <div class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 py-2 sm:px-6">
       <a
         routerLink="/catalogo"
         class="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100"
       >
-        <i class="pi pi-book text-[10px]"></i>
+        <i class="pi pi-book text-[10px]" aria-hidden="true"></i>
         Catálogo
       </a>
       <a
@@ -125,7 +212,7 @@
         [class]="activa() === 'CREDENCIAL' ? claseActiva : claseInactiva"
         [attr.aria-current]="activa() === 'CREDENCIAL' ? 'page' : null"
       >
-        <i class="pi pi-id-card text-[10px]"></i>
+        <i class="pi pi-id-card text-[10px]" aria-hidden="true"></i>
         Mi Credencial
       </a>
       <a
@@ -134,7 +221,7 @@
         [class]="activa() === 'PRESTAMOS' ? claseActiva : claseInactiva"
         [attr.aria-current]="activa() === 'PRESTAMOS' ? 'page' : null"
       >
-        <i class="pi pi-arrow-right-arrow-left text-[10px]"></i>
+        <i class="pi pi-arrow-right-arrow-left text-[10px]" aria-hidden="true"></i>
         Mis Préstamos
         <span class="rounded-full bg-indigo-100 px-1.5 text-[10px] font-bold text-indigo-700">
           {{ prestamos() ?? '—' }}
@@ -152,3 +239,51 @@
     </div>
   </div>
 </header>
+
+<!-- Barra inferior móvil fija (Bottom-Nav RNF-03) -->
+<nav
+  aria-label="Navegación inferior móvil"
+  class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 backdrop-blur-md shadow-[0_-4px_16px_-4px_rgba(15,23,42,0.08)] sm:hidden print:hidden"
+>
+  <div class="grid grid-cols-3 h-16">
+    <a
+      routerLink="/catalogo"
+      (click)="closeMobileMenu()"
+      class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-600 transition-colors hover:text-indigo-700"
+    >
+      <i class="pi pi-book text-base" aria-hidden="true"></i>
+      <span>Catálogo</span>
+    </a>
+    <a
+      routerLink="/lector/credencial"
+      (click)="closeMobileMenu()"
+      class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors"
+      [class.text-indigo-700]="activa() === 'CREDENCIAL'"
+      [class.font-bold]="activa() === 'CREDENCIAL'"
+      [class.text-slate-600]="activa() !== 'CREDENCIAL'"
+    >
+      <i class="pi pi-qrcode text-base" aria-hidden="true"></i>
+      <span>Credencial QR</span>
+    </a>
+    <a
+      routerLink="/lector"
+      (click)="closeMobileMenu()"
+      class="relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors"
+      [class.text-indigo-700]="activa() === 'PRESTAMOS'"
+      [class.font-bold]="activa() === 'PRESTAMOS'"
+      [class.text-slate-600]="activa() !== 'PRESTAMOS'"
+    >
+      <span class="relative inline-flex">
+        <i class="pi pi-arrow-right-arrow-left text-base" aria-hidden="true"></i>
+        @if (prestamos() !== null) {
+          <span
+            class="absolute -top-1.5 -right-3 rounded-full bg-indigo-600 px-1.5 py-0.2 font-mono text-[9px] font-bold text-white"
+          >
+            {{ prestamos() }}
+          </span>
+        }
+      </span>
+      <span>Mis Préstamos</span>
+    </a>
+  </div>
+</nav>
