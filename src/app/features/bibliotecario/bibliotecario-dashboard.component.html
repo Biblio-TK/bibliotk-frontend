@@ -43,6 +43,18 @@
             <i class="pi pi-arrow-right-arrow-left text-xs"></i>
             <span>Mostrador y Préstamos</span>
           </button>
+          <button
+            type="button"
+            (click)="activeSection.set('VALIDAR_AUTOPRESTAMO')"
+            [class.bg-indigo-600]="activeSection() === 'VALIDAR_AUTOPRESTAMO'"
+            [class.text-white]="activeSection() === 'VALIDAR_AUTOPRESTAMO'"
+            [class.text-slate-400]="activeSection() !== 'VALIDAR_AUTOPRESTAMO'"
+            [attr.aria-current]="activeSection() === 'VALIDAR_AUTOPRESTAMO' ? 'page' : null"
+            class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 transition-colors cursor-pointer text-left"
+          >
+            <i class="pi pi-qrcode text-xs"></i>
+            <span>Validar autopréstamo</span>
+          </button>
         </div>
 
         <!-- Section: Catálogo e Inventario -->
@@ -725,6 +737,10 @@
       }
 
       <!-- ==================== VISTA 3: MOSTRADOR (CIRCULACIÓN) ==================== -->
+      @if (activeSection() === 'VALIDAR_AUTOPRESTAMO') {
+        <app-validar-autoprestamo />
+      }
+
       @if (activeSection() === 'MOSTRADOR') {
         <app-mostrador-page />
       }

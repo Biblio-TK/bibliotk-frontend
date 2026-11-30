@@ -1,4 +1,5 @@
 import { routes } from './app.routes';
+import { AutoprestamoPageComponent } from './features/autoprestamo/autoprestamo-page.component';
 import { RegistroComponent } from './features/auth/registro/registro.component';
 import { LectorDashboardComponent } from './features/lector/lector-dashboard.component';
 import { AdminMultasPageComponent } from './features/multas/admin-multas-page.component';
@@ -44,5 +45,23 @@ describe('ruta de registro', () => {
 
     expect(await ruta?.loadComponent?.()).toBe(RegistroComponent);
     expect(ruta?.canActivate).toBeUndefined();
+  });
+});
+
+describe('ruta de autopréstamo', () => {
+  it('/lector/autoprestamo carga la página con guardias de lector', async () => {
+    const ruta = routes.find((r) => r.path === 'lector/autoprestamo');
+
+    expect(await ruta?.loadComponent?.()).toBe(AutoprestamoPageComponent);
+    expect(ruta?.canActivate).toHaveLength(2);
+  });
+});
+
+describe('ruta de validación de autopréstamo', () => {
+  it('/bibliotecario/validar-autoprestamo abre su sección', () => {
+    const ruta = routes.find((r) => r.path === 'bibliotecario/validar-autoprestamo');
+
+    expect(ruta?.data?.['initialSection']).toBe('VALIDAR_AUTOPRESTAMO');
+    expect(ruta?.canActivate).toHaveLength(2);
   });
 });
