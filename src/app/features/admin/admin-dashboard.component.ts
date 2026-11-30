@@ -1,24 +1,24 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { Ripple } from 'primeng/ripple';
 import { TagModule } from 'primeng/tag';
+import { ToastModule } from 'primeng/toast';
+import { Api } from '../../core/api/api';
+import { getBooksInventory } from '../../core/api/fn/libros/get-books-inventory';
+import { obtenerKpisUsuarios } from '../../core/api/fn/usuarios/obtener-kpis-usuarios';
+import type { KpisUsuariosDto } from '../../core/api/models/kpis-usuarios-dto';
+import type { UsuarioConCredencialDto } from '../../core/api/models/usuario-con-credencial-dto';
 import { AuthService } from '../../core/auth/auth.service';
+import { GestionMultasService } from '../multas/services/gestion-multas.service';
+import { DictamenDialogComponent } from '../usuarios/components/dictamen-dialog/dictamen-dialog.component';
+import {
+  type AccionDictamen,
+  DictamenUsuariosService,
+} from '../usuarios/services/dictamen-usuarios.service';
 
-interface PendingUser {
-  id: string;
-  nombre: string;
-  matricula: string;
-  carrera: string;
-  email: string;
-  fecha: string;
-}
-
-interface SystemConfig {
-  clave: string;
-  valor: string;
-  descripcion: string;
-}
+const SOLICITUDES_VISIBLES = 5;
+import { ConfiguracionTarifasComponent } from '../multas/configuracion-tarifas.component';
 
 interface AuditLog {
   id: string;
@@ -32,65 +32,121 @@ interface AuditLog {
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [RouterLink, ButtonModule, Ripple, TagModule],
+  imports: [
+    RouterLink,
+    ButtonModule,
+    Ripple,
+    TagModule,
+    ToastModule,
+    ConfiguracionTarifasComponent,
+    DictamenDialogComponent,
+  ],
   templateUrl: './admin-dashboard.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AdminDashboardComponent {
+export class AdminDashboardComponent implements OnInit {
   private readonly authService = inject(AuthService);
 
   protected readonly user = this.authService.currentUser;
   protected readonly currentYear = new Date().getFullYear();
 
-  protected readonly pendingUsers = signal<PendingUser[]>([
-    {
-      id: '1',
-      nombre: 'Mariana Gómez Lozano',
-      matricula: '20260105',
-      carrera: 'Ingeniería en Tecnologías de la Información',
-      email: 'mariana.gomez@alumnos.utt.edu.mx',
-      fecha: 'Hoy, 10:14 AM',
-    },
-    {
-      id: '2',
-      nombre: 'Dr. Roberto Peña Santos',
-      matricula: 'DOC-0412',
-      carrera: 'División de Posgrado e Investigación',
-      email: 'roberto.pena@utt.edu.mx',
-      fecha: 'Hoy, 09:30 AM',
-    },
-    {
-      id: '3',
-      nombre: 'Alan Patricio Silva Vega',
-      matricula: '20260210',
-      carrera: 'Ingeniería Mecatrónica',
-      email: 'alan.silva@alumnos.utt.edu.mx',
-      fecha: 'Ayer, 04:45 PM',
-    },
-  ]);
+  private readonly api = inject(Api);
+  private readonly dictamen = inject(DictamenUsuariosService);
+  private readonly multas = inject(GestionMultasService);
 
-  protected readonly systemConfigs = signal<SystemConfig[]>([
-    {
-      clave: 'MONTO_MULTA_DIARIA',
-      valor: '$15.00 MXN',
-      descripcion: 'Cargo por cada día de retraso en devolución de ejemplar.',
-    },
-    {
-      clave: 'DIAS_PRESTAMO_DEFAULT',
-      valor: '14 días (Lector) / 30 días (Admin)',
-      descripcion: 'Plazo oficial para préstamos de circulación.',
-    },
-    {
-      clave: 'MAX_LIBROS_DEFAULT',
-      valor: '3 libros (Lector) / 10 libros (Admin)',
-      descripcion: 'Límite de ejemplares físicos simultáneos.',
-    },
-    {
-      clave: 'MAX_RENOVACIONES',
-      valor: '2 renovaciones',
-      descripcion: 'Límite máximo permitido en línea sin sanción.',
-    },
-  ]);
+  protected readonly kpis = signal<KpisUsuariosDto | null>(null);
+  protected readonly pendientes = signal<number | null>(null);
+  protected readonly librosRegistrados = signal<number | null>(null);
+  protected readonly resumenMultas = this.multas.resumen;
+  protected readonly solicitudes = signal<UsuarioConCredencialDto[]>([]);
+  protected readonly errorSolicitudes = signal<boolean>(false);
+  protected readonly enDictamen = signal<UsuarioConCredencialDto | null>(null);
+  protected readonly accionDictamen = signal<AccionDictamen | null>(null);
+  protected readonly procesandoId = this.dictamen.procesandoId;
+
+  ngOnInit(): void {
+    void this.cargarPanel();
+  }
+
+  protected async cargarPanel(): Promise<void> {
+    await Promise.all([
+      this.cargarKpis(),
+      this.cargarSolicitudes(),
+      this.cargarAcervo(),
+      this.multas.cargarResumen(),
+    ]);
+  }
+
+  protected dictaminar(usuario: UsuarioConCredencialDto, accion: AccionDictamen): void {
+    this.enDictamen.set(usuario);
+    this.accionDictamen.set(accion);
+  }
+
+  protected cerrarDictamen(): void {
+    this.enDictamen.set(null);
+    this.accionDictamen.set(null);
+  }
+
+  protected async alResolverDictamen(): Promise<void> {
+    this.cerrarDictamen();
+    await Promise.all([this.cargarKpis(), this.cargarSolicitudes()]);
+  }
+
+  protected numero(valor: number | null | undefined): string {
+    return valor === null || valor === undefined
+      ? '—'
+      : new Intl.NumberFormat('es-MX').format(valor);
+  }
+
+  protected moneda(valor: number): string {
+    return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(valor);
+  }
+
+  protected iniciales(usuario: UsuarioConCredencialDto): string {
+    return `${usuario.nombre.charAt(0)}${usuario.apellidos.charAt(0)}`.toUpperCase();
+  }
+
+  protected fecha(fechaIso: string): string {
+    const fecha = new Date(fechaIso);
+    return Number.isNaN(fecha.getTime())
+      ? '—'
+      : new Intl.DateTimeFormat('es-MX', {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(fecha);
+  }
+
+  private async cargarKpis(): Promise<void> {
+    try {
+      this.kpis.set(await this.api.invoke(obtenerKpisUsuarios, {}));
+    } catch {
+      this.kpis.set(null);
+    }
+  }
+
+  private async cargarSolicitudes(): Promise<void> {
+    try {
+      const respuesta = await this.dictamen.listarSolicitudes(1);
+      this.solicitudes.set(respuesta.data.slice(0, SOLICITUDES_VISIBLES));
+      this.pendientes.set(respuesta.meta.totalItems);
+      this.errorSolicitudes.set(false);
+    } catch {
+      this.solicitudes.set([]);
+      this.pendientes.set(null);
+      this.errorSolicitudes.set(true);
+    }
+  }
+
+  private async cargarAcervo(): Promise<void> {
+    try {
+      const respuesta = await this.api.invoke(getBooksInventory, { page: 1, limit: 1 });
+      this.librosRegistrados.set(respuesta.meta.totalItems);
+    } catch {
+      this.librosRegistrados.set(null);
+    }
+  }
 
   protected readonly auditLogs = signal<AuditLog[]>([
     {
@@ -118,14 +174,6 @@ export class AdminDashboardComponent {
       fecha: 'Hoy, 08:00 AM',
     },
   ]);
-
-  protected approveUser(id: string): void {
-    this.pendingUsers.update((list) => list.filter((u) => u.id !== id));
-  }
-
-  protected rejectUser(id: string): void {
-    this.pendingUsers.update((list) => list.filter((u) => u.id !== id));
-  }
 
   protected onLogout(): void {
     this.authService.logout();

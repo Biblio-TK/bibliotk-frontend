@@ -41,7 +41,19 @@
             class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 transition-colors cursor-pointer text-left"
           >
             <i class="pi pi-arrow-right-arrow-left text-xs"></i>
-            <span>Mostrador y Préstamos</span>
+            <span>Préstamos y Devoluciones</span>
+          </button>
+          <button
+            type="button"
+            (click)="activeSection.set('VALIDAR_AUTOPRESTAMO')"
+            [class.bg-indigo-600]="activeSection() === 'VALIDAR_AUTOPRESTAMO'"
+            [class.text-white]="activeSection() === 'VALIDAR_AUTOPRESTAMO'"
+            [class.text-slate-400]="activeSection() !== 'VALIDAR_AUTOPRESTAMO'"
+            [attr.aria-current]="activeSection() === 'VALIDAR_AUTOPRESTAMO' ? 'page' : null"
+            class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 transition-colors cursor-pointer text-left"
+          >
+            <i class="pi pi-qrcode text-xs"></i>
+            <span>Validar autopréstamo</span>
           </button>
         </div>
 
@@ -125,12 +137,18 @@
               <i class="pi pi-id-card text-xs"></i>
               <span>Usuarios y Carnets</span>
             </button>
-            <div
-              class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-500"
+            <button
+              type="button"
+              (click)="activeSection.set('MULTAS')"
+              [class.bg-indigo-600]="activeSection() === 'MULTAS'"
+              [class.text-white]="activeSection() === 'MULTAS'"
+              [class.text-slate-400]="activeSection() !== 'MULTAS'"
+              [attr.aria-current]="activeSection() === 'MULTAS' ? 'page' : null"
+              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 transition-colors cursor-pointer text-left"
             >
               <i class="pi pi-dollar text-xs"></i>
-              <span>Multas y Adeudos</span>
-            </div>
+              <span>Aprobaciones y Multas</span>
+            </button>
           </div>
         </div>
 
@@ -148,12 +166,18 @@
               <i class="pi pi-database text-xs"></i>
               <span>Buffer Local</span>
             </div>
-            <div
-              class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-500"
+            <button
+              type="button"
+              (click)="activeSection.set('CONFIG')"
+              [class.bg-indigo-600]="activeSection() === 'CONFIG'"
+              [class.text-white]="activeSection() === 'CONFIG'"
+              [class.text-slate-400]="activeSection() !== 'CONFIG'"
+              [attr.aria-current]="activeSection() === 'CONFIG' ? 'page' : null"
+              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 transition-colors cursor-pointer text-left"
             >
               <i class="pi pi-cog text-xs"></i>
               <span>Configuración</span>
-            </div>
+            </button>
           </div>
         </div>
       </nav>
@@ -783,8 +807,22 @@
       }
 
       <!-- ==================== VISTA 3: MOSTRADOR (CIRCULACIÓN) ==================== -->
+      @if (activeSection() === 'VALIDAR_AUTOPRESTAMO') {
+        <app-validar-autoprestamo />
+      }
+
       @if (activeSection() === 'MOSTRADOR') {
         <app-mostrador-page />
+      }
+
+      <!-- ==================== VISTA 6: MULTAS Y ADEUDOS ==================== -->
+      @if (activeSection() === 'MULTAS') {
+        <app-multas-panel />
+      }
+
+      <!-- ==================== VISTA 7: CONFIGURACIÓN ==================== -->
+      @if (activeSection() === 'CONFIG') {
+        <app-configuracion-tarifas />
       }
 
       <!-- ==================== VISTA 5: USUARIOS Y CARNETS ==================== -->
@@ -838,6 +876,40 @@
         <p class="text-[11px] text-slate-500">{{ book.autor }} · Dewey: {{ book.dewey }}</p>
       </div>
 
+      <div>
+        <label for="selectedCopy" class="block text-xs font-bold text-slate-700 mb-1">
+          Ejemplar a modificar *
+        </label>
+        @if (loadingCopies()) {
+          <div class="flex items-center gap-2 text-[11px] text-slate-500 py-2">
+            <i class="pi pi-spin pi-spinner text-indigo-600"></i>
+            Consultando ejemplares del título...
+          </div>
+        } @else if (bookCopies().length === 0) {
+          <div
+            class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800"
+          >
+            No se pudo consultar el desglose de ejemplares. Verifica tu conexión e inténtalo de
+            nuevo.
+          </div>
+        } @else {
+          <select
+            id="selectedCopy"
+            [ngModel]="selectedCopyId()"
+            (ngModelChange)="onCopySelected($event)"
+            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden"
+          >
+            <option value="" disabled>Selecciona un ejemplar...</option>
+            @for (copy of bookCopies(); track copy.id) {
+              <option [value]="copy.id">
+                {{ copy.codigoInventario }} · {{ copy.estado }} · {{ copy.pasillo }} /
+                {{ copy.estante }}
+              </option>
+            }
+          </select>
+        }
+      </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <span class="block text-xs font-bold text-slate-700 mb-1">Disponibilidad</span>
@@ -855,15 +927,26 @@
         </div>
 
         <div>
-          <span class="block text-xs font-bold text-slate-700 mb-1"
-            >Observaciones de Condición</span
-          >
+          <span class="block text-xs font-bold text-slate-700 mb-1">
+            Observaciones de Condición
+            @if (requiresObservations()) {
+              <span class="text-rose-600">*</span>
+            }
+          </span>
           <input
             type="text"
             formControlName="observacionesCondicion"
             placeholder="Estado de pasta, hojas o lomo"
             class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden"
           />
+          @if (
+            updateStatusForm.get('observacionesCondicion')?.touched &&
+            updateStatusForm.hasError('observacionRequerida')
+          ) {
+            <p class="text-[11px] text-rose-600 mt-1">
+              Justifica el motivo de la baja o reparación.
+            </p>
+          }
         </div>
 
         <div>
@@ -883,6 +966,15 @@
             class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden"
           />
         </div>
+
+        <div>
+          <span class="block text-xs font-bold text-slate-700 mb-1">Nivel / Repisa</span>
+          <input
+            type="text"
+            formControlName="nivelRepisa"
+            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden"
+          />
+        </div>
       </div>
 
       <div class="pt-4 border-t border-slate-200 flex justify-end gap-2">
@@ -895,7 +987,8 @@
         </button>
         <button
           type="submit"
-          class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs"
+          [disabled]="loadingCopies() || !selectedCopyId()"
+          class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Guardar Cambios
         </button>

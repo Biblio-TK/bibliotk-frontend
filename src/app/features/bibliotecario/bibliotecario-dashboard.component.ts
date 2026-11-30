@@ -1,5 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import {
+  AbstractControl,
+  FormControl,
+  FormGroup,
+  FormsModule,
+  ReactiveFormsModule,
+  ValidationErrors,
+} from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -8,15 +15,42 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { AuthService } from '../../core/auth/auth.service';
+import { EjemplarPublicoDetalleDto } from '../../core/api/models/ejemplar-publico-detalle-dto';
+import { UpdateCopyStatusDto } from '../../core/api/models/update-copy-status-dto';
 import { BookCatalogService, BookExtendedItem } from '../../core/services/book-catalog.service';
 import { BookCoverFallbackDirective } from '../../shared/directives/book-cover-fallback.directive';
+import { ValidarAutoprestamoComponent } from '../autoprestamo/validar-autoprestamo.component';
 import { BookIngestionPageComponent } from '../catalogacion/pages/book-ingestion-page/book-ingestion-page.component';
 import { BookDetailPageComponent } from '../catalogo/pages/book-detail-page/book-detail-page.component';
 import { MostradorPageComponent } from '../circulacion/pages/mostrador-page/mostrador-page.component';
+import { ConfiguracionTarifasComponent } from '../multas/configuracion-tarifas.component';
+import { MultasPanelComponent } from '../multas/multas-panel.component';
 import { PadronPageComponent } from '../usuarios/pages/padron-page/padron-page.component';
 
 type DashboardSection =
-  'INVENTARIO' | 'DETALLE_LIBRO' | 'MOSTRADOR' | 'ALTA_MATERIAL' | 'SEDES' | 'ALUMNOS' | 'CONFIG';
+  | 'INVENTARIO'
+  | 'DETALLE_LIBRO'
+  | 'MOSTRADOR'
+  | 'VALIDAR_AUTOPRESTAMO'
+  | 'ALTA_MATERIAL'
+  | 'SEDES'
+  | 'ALUMNOS'
+  | 'MULTAS'
+  | 'CONFIG';
+
+type EstadoEjemplar = NonNullable<UpdateCopyStatusDto['estado']>;
+
+/** Las bajas y reparaciones requieren una justificación obligatoria. */
+function requiresConditionObservation(control: AbstractControl): ValidationErrors | null {
+  const estado = control.get('estado')?.value as EstadoEjemplar | undefined;
+  const observacion = String(control.get('observacionesCondicion')?.value ?? '').trim();
+
+  if ((estado === 'BAJA' || estado === 'EN_REPARACION') && observacion.length === 0) {
+    return { observacionRequerida: true };
+  }
+
+  return null;
+}
 
 @Component({
   selector: 'app-bibliotecario-dashboard',
@@ -35,6 +69,9 @@ type DashboardSection =
     MostradorPageComponent,
     PadronPageComponent,
     BookCoverFallbackDirective,
+    MultasPanelComponent,
+    ValidarAutoprestamoComponent,
+    ConfiguracionTarifasComponent,
   ],
   templateUrl: './bibliotecario-dashboard.component.html',
   styleUrl: './bibliotecario-dashboard.component.css',
@@ -113,15 +150,22 @@ export class BibliotecarioDashboardComponent {
   protected readonly targetBookForStatus = signal<BookExtendedItem | null>(null);
   protected readonly selectedDetailBookId = signal<string | null>(null);
 
+  // Ejemplares físicos del título seleccionado en el modal de estados
+  protected readonly bookCopies = signal<EjemplarPublicoDetalleDto[]>([]);
+  protected readonly selectedCopyId = signal<string>('');
+  protected readonly loadingCopies = signal<boolean>(false);
+
   // Formulario para Actualizar Estado de Ejemplar
-  protected readonly updateStatusForm = new FormGroup({
-    estado: new FormControl<
-      'DISPONIBLE' | 'PRESTADO' | 'SOLO_SALA' | 'EN_REPARACION' | 'EXTRAVIADO' | 'BAJA'
-    >('DISPONIBLE', { nonNullable: true }),
-    pasillo: new FormControl<string>(''),
-    estante: new FormControl<string>(''),
-    observacionesCondicion: new FormControl<string>(''),
-  });
+  protected readonly updateStatusForm = new FormGroup(
+    {
+      estado: new FormControl<EstadoEjemplar>('DISPONIBLE', { nonNullable: true }),
+      pasillo: new FormControl<string>('', { nonNullable: true }),
+      estante: new FormControl<string>('', { nonNullable: true }),
+      nivelRepisa: new FormControl<string>('', { nonNullable: true }),
+      observacionesCondicion: new FormControl<string>('', { nonNullable: true }),
+    },
+    { validators: [requiresConditionObservation] },
+  );
 
   protected onSearchInventory(): void {
     this.catalogService.setSearch(this.searchInput());
@@ -141,50 +185,96 @@ export class BibliotecarioDashboardComponent {
     this.activeSection.set('INVENTARIO');
   }
 
-  protected openStatusModal(book: BookExtendedItem): void {
+  protected async openStatusModal(book: BookExtendedItem): Promise<void> {
     this.targetBookForStatus.set(book);
-    this.updateStatusForm.patchValue({
+    this.bookCopies.set([]);
+    this.selectedCopyId.set('');
+    this.loadingCopies.set(true);
+    this.updateStatusForm.reset({
       estado: book.availableCopies > 0 ? 'DISPONIBLE' : 'PRESTADO',
-      pasillo: book.ubicacionPasillo ?? 'Pasillo A',
-      estante: book.ubicacionEstante ?? 'Estante A-01',
+      pasillo: book.ubicacionPasillo ?? '',
+      estante: book.ubicacionEstante ?? '',
+      nivelRepisa: book.ubicacionNivel ?? '',
       observacionesCondicion: '',
     });
     this.showStatusDialog.set(true);
+
+    const copias = await this.catalogService.getBookCopies(book.id);
+    this.bookCopies.set(copias);
+    this.loadingCopies.set(false);
+
+    if (copias.length === 1) {
+      this.onCopySelected(copias[0].id);
+    }
+  }
+
+  protected onCopySelected(copyId: string): void {
+    this.selectedCopyId.set(copyId);
+    const copia = this.bookCopies().find((item) => item.id === copyId);
+    if (!copia) return;
+
+    this.updateStatusForm.patchValue({
+      estado: copia.estado,
+      pasillo: copia.pasillo,
+      estante: copia.estante,
+      nivelRepisa: copia.nivelRepisa ?? '',
+      observacionesCondicion: '',
+    });
+  }
+
+  protected requiresObservations(): boolean {
+    const estado = this.updateStatusForm.get('estado')?.value as EstadoEjemplar | undefined;
+    return estado === 'BAJA' || estado === 'EN_REPARACION';
   }
 
   protected async submitStatusUpdate(): Promise<void> {
-    const book = this.targetBookForStatus();
-    if (!book) return;
+    if (this.updateStatusForm.invalid) {
+      this.updateStatusForm.markAllAsTouched();
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Datos incompletos',
+        detail: this.updateStatusForm.hasError('observacionRequerida')
+          ? 'Las bajas y reparaciones requieren una observación que justifique el cambio.'
+          : 'Revisa los campos del formulario antes de guardar.',
+      });
+      return;
+    }
+
+    const copyId = this.selectedCopyId();
+    if (!copyId) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Selección requerida',
+        detail: 'Selecciona el ejemplar que deseas actualizar.',
+      });
+      return;
+    }
 
     const val = this.updateStatusForm.getRawValue();
-    // Actualizar de forma optimista
-    this.catalogService.books.update((list) =>
-      list.map((b) => {
-        if (b.id === book.id) {
-          const isAvail = val.estado === 'DISPONIBLE';
-          return {
-            ...b,
-            availableCopies: isAvail ? Math.max(1, b.availableCopies) : 0,
-            loanedCopies: val.estado === 'PRESTADO' ? Math.max(1, b.loanedCopies) : 0,
-            estadoEtiqueta: isAvail
-              ? 'DISPONIBLE'
-              : val.estado === 'PRESTADO'
-                ? 'EN_PRESTAMO'
-                : 'RESTRINGIDO',
-            ubicacionPasillo: val.pasillo || b.ubicacionPasillo,
-            ubicacionEstante: val.estante || b.ubicacionEstante,
-          };
-        }
-        return b;
-      }),
-    );
+    const payload: UpdateCopyStatusDto = {
+      estado: val.estado,
+      pasillo: val.pasillo.trim() || undefined,
+      estante: val.estante.trim() || undefined,
+      nivelRepisa: val.nivelRepisa.trim() || null,
+      observacionesCondicion: val.observacionesCondicion.trim() || null,
+    };
 
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Estado Actualizado',
-      detail: `El ejemplar "${book.titulo}" fue actualizado a estado ${val.estado}.`,
-    });
-    this.showStatusDialog.set(false);
+    const success = await this.catalogService.updateCopy(copyId, payload);
+    if (success) {
+      this.messageService.add({
+        severity: 'success',
+        summary: 'Ejemplar Actualizado',
+        detail: `El ejemplar fue actualizado a estado ${val.estado}.`,
+      });
+      this.showStatusDialog.set(false);
+      await this.catalogService.loadFromApi();
+    } else {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Error al actualizar',
+        detail: 'No se pudo guardar el cambio en el servidor. Revisa tu conexión.',
+      });
+    }
   }
 
   protected exportInventoryReport(): void {

@@ -20,6 +20,7 @@ import type { RegistrarDevolucionDto } from '../../../core/api/models/registrar-
 import type { ResultadoDevolucionDto } from '../../../core/api/models/resultado-devolucion-dto';
 import type { UsuarioConCredencialDto } from '../../../core/api/models/usuario-con-credencial-dto';
 import { BookCatalogService } from '../../../core/services/book-catalog.service';
+import { OFFICIAL_BOOK_COVER_PLACEHOLDER } from '../../../shared/directives/book-cover-fallback.directive';
 
 export type FiltroEstadoAuditoria = 'TODOS' | 'ACTIVO' | 'DEVUELTO' | 'VENCIDO';
 
@@ -83,8 +84,8 @@ const CLAVE_STORAGE_CATALOGO_LOCAL = 'bibliotk_registered_materials';
 const PRECIO_LIBRO_DEFAULT = 450;
 const ETIQUETA_MULTA_REGEX = /\[Multa:\s*\$([0-9]+(?:\.[0-9]{1,2})?)/i;
 const CODIGO_DISPLAY_REGEX = /^BC-\d{4}-([A-Z0-9]{4,8})$/i;
-const PORTADA_FALLBACK =
-  'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=600&auto=format&fit=crop';
+const TOKEN_QR_HEX_REGEX = /^[a-fA-F0-9]{32,128}$/;
+const PORTADA_FALLBACK = OFFICIAL_BOOK_COVER_PLACEHOLDER;
 
 const KPIS_VACIOS: KpisCirculacionDto = {
   prestamosActivos: 0,
@@ -285,6 +286,53 @@ export class MostradorCirculacionService {
       montoMora: number;
       credencialActiva: boolean;
     } | null = null;
+
+    if (TOKEN_QR_HEX_REGEX.test(limpio)) {
+      try {
+        const validacionQr = await this.api.invoke(validarTokenQrMostrador, {
+          token: limpio,
+        });
+        const u = validacionQr.usuario;
+
+        // El contrato generado de `UsuarioPublicoDto` no expone la solvencia,
+        // por eso se hidrata desde el padrón sin repetir la búsqueda por texto.
+        let conMora = false;
+        let montoMora = 0;
+        try {
+          const padronSolvencia = await this.api.invoke(listarUsuarios, {
+            page: 1,
+            limit: 20,
+            search: u.matriculaOIdentificador,
+          });
+          const registro = padronSolvencia.data.find(
+            (item) => item.matriculaOIdentificador === u.matriculaOIdentificador,
+          );
+          conMora = registro?.conMora ?? false;
+          montoMora = registro?.montoMora ?? 0;
+        } catch {
+          // El QR ya fue validado; sin solvencia se conservan los valores neutros.
+        }
+
+        usuarioBase = {
+          id: u.id,
+          matriculaOIdentificador: u.matriculaOIdentificador,
+          nombre: u.nombre,
+          apellidos: u.apellidos,
+          email: u.email,
+          carreraOArea: u.carreraOArea,
+          fotografiaUrl: u.fotografiaUrl,
+          rol: u.rol,
+          estado: u.estado,
+          limiteLibros: u.limiteLibros || 3,
+          diasPrestamo: u.diasPrestamo || 14,
+          conMora,
+          montoMora,
+          credencialActiva: validacionQr.credencialQr.estaActiva,
+        };
+      } catch {
+        // Si falla la verificación QR directa, continuar con la búsqueda por texto
+      }
+    }
 
     try {
       const padronRes = await this.api.invoke(listarUsuarios, {
