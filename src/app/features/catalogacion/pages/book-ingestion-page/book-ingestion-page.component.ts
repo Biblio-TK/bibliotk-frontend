@@ -19,8 +19,7 @@ import { CreateBookInventoryDto } from '../../../../core/api/models/create-book-
 import { BookCatalogService as InventoryCatalogService } from '../../../../core/services/book-catalog.service';
 import { BarcodeScannerModalComponent } from '../../components/barcode-scanner-modal/barcode-scanner-modal.component';
 import { WebcamCoverModalComponent } from '../../components/webcam-cover-modal/webcam-cover-modal.component';
-import { AutorDTO, CategoriaDTO, TipoAdquisicion } from '../../models/libro.model';
-import { BookCatalogService as LocalBookCatalogService } from '../../services/book-catalog.service';
+import { AutorDTO, CategoriaDTO, FormatoMaterial, TipoAdquisicion } from '../../models/libro.model';
 import { BookMetadataService } from '../../services/book-metadata.service';
 import { MostradorCirculacionService } from '../../../circulacion/services/mostrador-circulacion.service';
 
@@ -43,7 +42,6 @@ import { MostradorCirculacionService } from '../../../circulacion/services/mostr
 export class BookIngestionPageComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly metadataService = inject(BookMetadataService);
-  private readonly catalogService = inject(LocalBookCatalogService);
   private readonly inventoryCatalog = inject(InventoryCatalogService);
   private readonly mostradorCirculacion = inject(MostradorCirculacionService);
   private readonly router = inject(Router);
@@ -85,6 +83,7 @@ export class BookIngestionPageComponent implements OnInit {
     type: 'success' | 'info' | 'error';
     text: string;
   } | null>(null);
+  private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   // Categories catalog
   protected readonly categorias: CategoriaDTO[] = this.metadataService.CATEGORIAS_DEFAULT;
@@ -108,20 +107,25 @@ export class BookIngestionPageComponent implements OnInit {
     categoriaId: [7], // Software & Technology default
     extraidoDeApi: [false],
 
+    // Cantidad y modalidad del material (RF-04 / RF-06)
+    cantidadCopias: [1, [Validators.required, Validators.min(1), Validators.max(100)]],
+    formato: ['FISICO' as FormatoMaterial, [Validators.required]],
+    urlRecursoDigital: [''],
+
     // Physical Exemplar Induction
-    codigoInventario: [this.catalogService.generateInventoryCode(), [Validators.required]],
-    signaturaTopografica: ['005.1 C623c 2026', [Validators.required]],
-    pasillo: ['Pasillo A-02', [Validators.required]],
-    estante: ['Estante 04', [Validators.required]],
-    nivelRepisa: ['Repisa 3', [Validators.required]],
+    codigoInventario: [this.metadataService.generateInventoryCode(), [Validators.required]],
+    signaturaTopografica: ['', [Validators.required]],
+    pasillo: ['', [Validators.required]],
+    estante: ['', [Validators.required]],
+    nivelRepisa: [''],
     adquisicion: ['COMPRA' as TipoAdquisicion, [Validators.required]],
-    costoEstimado: [450.0, [Validators.min(0)]],
-    donadorOProveedor: ['Editorial Pearson Education'],
+    costoEstimado: [null, [Validators.min(0)]],
+    donadorOProveedor: [''],
   });
 
   ngOnInit(): void {
     // Attempt loading saved draft if present
-    const draft = this.catalogService.loadDraft();
+    const draft = this.metadataService.loadDraft();
     if (draft) {
       if (draft.isbnInput) this.isbnInput.set(draft.isbnInput);
       if (draft.isManualMode !== undefined) this.isManualMode.set(draft.isManualMode);
@@ -133,12 +137,13 @@ export class BookIngestionPageComponent implements OnInit {
       if (draft.ejemplar) {
         this.bookForm.patchValue(draft.ejemplar);
       }
+      if (draft.cantidadCopias !== undefined) {
+        this.bookForm.patchValue({ cantidadCopias: draft.cantidadCopias });
+      }
       this.showToast('info', 'Borrador previo cargado automáticamente.');
     } else {
-      // Setup default author
-      this.authorsList.set([
-        { nombreCompleto: 'Robert C. Martin', esPrincipal: true, rol: 'Autor' },
-      ]);
+      // El alta siempre inicia sin autores ni ubicación precargados.
+      this.authorsList.set([]);
     }
   }
 
@@ -218,10 +223,17 @@ export class BookIngestionPageComponent implements OnInit {
           isbn: raw,
           extraidoDeApi: false,
         });
-        this.showToast(
-          'info',
-          'No se encontraron metadatos para el ISBN ingresado. Se ha habilitado la captura manual.',
-        );
+        if (result.source === 'Servicio de metadatos') {
+          this.showToast(
+            'error',
+            `No se pudo consultar el servicio de metadatos: ${result.error ?? 'error desconocido'}. Puedes continuar con la captura manual.`,
+          );
+        } else {
+          this.showToast(
+            'info',
+            'No se encontraron metadatos para el ISBN ingresado. Se ha habilitado la captura manual.',
+          );
+        }
       }
     });
   }
@@ -269,12 +281,12 @@ export class BookIngestionPageComponent implements OnInit {
     const primaryAuthor = this.authorsList().find((a) => a.esPrincipal)?.nombreCompleto || 'AUT';
     const title = this.bookForm.get('titulo')?.value || '';
 
-    const suggested = this.catalogService.generateSuggestedSignatura(dewey, primaryAuthor, title);
+    const suggested = this.metadataService.generateSuggestedSignatura(dewey, primaryAuthor, title);
     this.bookForm.patchValue({ signaturaTopografica: suggested });
   }
 
   protected regenerateInventoryCode(): void {
-    const newCode = this.catalogService.generateInventoryCode();
+    const newCode = this.metadataService.generateInventoryCode();
     this.bookForm.patchValue({ codigoInventario: newCode });
   }
 
@@ -289,6 +301,7 @@ export class BookIngestionPageComponent implements OnInit {
   protected onScannedIsbn(isbn: string): void {
     this.isbnInput.set(isbn);
     this.showOpticalScannerModal.set(false);
+    this.showToast('info', `Código detectado: ${isbn}. Consultando metadatos...`);
     this.consultarIsbn();
   }
 
@@ -296,7 +309,7 @@ export class BookIngestionPageComponent implements OnInit {
   protected limpiarFormulario(): void {
     if (confirm('¿Desea limpiar todos los campos del formulario?')) {
       this.resetForm();
-      this.catalogService.clearDraft();
+      this.metadataService.clearDraft();
       this.showToast('info', 'Formulario reiniciado correctamente.');
     }
   }
@@ -317,13 +330,16 @@ export class BookIngestionPageComponent implements OnInit {
       portadaUrl: '',
       categoriaId: 7,
       extraidoDeApi: false,
-      codigoInventario: this.catalogService.generateInventoryCode(),
-      signaturaTopografica: '000.00 AUT 2026',
-      pasillo: 'Pasillo A-01',
-      estante: 'Estante 01',
-      nivelRepisa: 'Repisa 1',
+      cantidadCopias: 1,
+      formato: 'FISICO' as FormatoMaterial,
+      urlRecursoDigital: '',
+      codigoInventario: this.metadataService.generateInventoryCode(),
+      signaturaTopografica: '',
+      pasillo: '',
+      estante: '',
+      nivelRepisa: '',
       adquisicion: 'COMPRA',
-      costoEstimado: 0,
+      costoEstimado: null,
       donadorOProveedor: '',
     });
     this.coverPreview.set(null);
@@ -335,7 +351,7 @@ export class BookIngestionPageComponent implements OnInit {
   // Save Draft
   protected saveDraft(): void {
     const rawVal = this.bookForm.getRawValue();
-    const saved = this.catalogService.saveDraft({
+    const saved = this.metadataService.saveDraft({
       libro: {
         isbn: rawVal.isbn,
         isbn10: rawVal.isbn10,
@@ -350,7 +366,8 @@ export class BookIngestionPageComponent implements OnInit {
         descripcion: rawVal.descripcion,
         portadaUrl: this.coverPreview() || '',
         categoriaId: rawVal.categoriaId,
-        formato: 'FISICO',
+        formato: rawVal.formato as FormatoMaterial,
+        urlRecursoDigital: rawVal.urlRecursoDigital,
         extraidoDeApi: rawVal.extraidoDeApi,
       },
       ejemplar: {
@@ -365,6 +382,7 @@ export class BookIngestionPageComponent implements OnInit {
       },
       isbnInput: this.isbnInput(),
       isManualMode: this.isManualMode(),
+      cantidadCopias: Number(rawVal.cantidadCopias) || 1,
     });
 
     if (saved) {
@@ -396,7 +414,7 @@ export class BookIngestionPageComponent implements OnInit {
       pasillo: (val.pasillo as string).trim(),
       estante: (val.estante as string).trim(),
       adquisicion: val.adquisicion as TipoAdquisicion,
-      cantidadCopias: 1,
+      cantidadCopias: Number(val.cantidadCopias) || 1,
       isbn: val.isbn ? this.metadataService.cleanIsbn(val.isbn as string) : null,
       subtitulo: val.subtitulo || null,
       editorial: val.editorial || null,
@@ -407,8 +425,8 @@ export class BookIngestionPageComponent implements OnInit {
       descripcion: val.descripcion || null,
       portadaUrl: this.coverPreview() || null,
       categoria,
-      formato: 'FISICO',
-      urlRecursoDigital: null,
+      formato: val.formato as FormatoMaterial,
+      urlRecursoDigital: val.formato === 'DIGITAL' ? val.urlRecursoDigital?.trim() || null : null,
       nivelRepisa: val.nivelRepisa || null,
       costoEstimado: val.costoEstimado != null ? String(val.costoEstimado) : null,
       donadorOProveedor: val.donadorOProveedor || null,
@@ -440,7 +458,7 @@ export class BookIngestionPageComponent implements OnInit {
       }
 
       const codigos = codigosLista.join(', ');
-      this.catalogService.clearDraft();
+      this.metadataService.clearDraft();
       this.showToast(
         'success',
         `¡Material "${response.book.titulo}" registrado en el inventario! Código(s): ${codigos}`,
@@ -455,6 +473,16 @@ export class BookIngestionPageComponent implements OnInit {
     } finally {
       this.isSaving.set(false);
     }
+  }
+
+  protected adjustCopies(delta: number): void {
+    const actual = Number(this.bookForm.get('cantidadCopias')?.value) || 1;
+    const siguiente = Math.min(100, Math.max(1, actual + delta));
+    this.bookForm.patchValue({ cantidadCopias: siguiente });
+  }
+
+  protected setFormato(formato: FormatoMaterial): void {
+    this.bookForm.patchValue({ formato });
   }
 
   // Modals & Navigation
@@ -476,9 +504,13 @@ export class BookIngestionPageComponent implements OnInit {
   }
 
   protected showToast(type: 'success' | 'info' | 'error', text: string): void {
+    if (this.toastTimer !== null) {
+      clearTimeout(this.toastTimer);
+    }
     this.toastMessage.set({ type, text });
-    setTimeout(() => {
+    this.toastTimer = setTimeout(() => {
       this.toastMessage.set(null);
+      this.toastTimer = null;
     }, 6000);
   }
 }
