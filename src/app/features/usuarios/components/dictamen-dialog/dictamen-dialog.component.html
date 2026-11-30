@@ -1,0 +1,58 @@
+<p-dialog
+  [visible]="visible()"
+  (visibleChange)="!$event && cerrar()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [header]="textos()?.titulo ?? ''"
+  [style]="{ width: '92vw', maxWidth: '460px' }"
+>
+  @if (usuario(); as persona) {
+    @if (textos(); as t) {
+      <div class="space-y-4 text-sm">
+        <div class="rounded-xl bg-slate-50 p-3">
+          <p class="font-bold text-slate-900">{{ persona.nombre }} {{ persona.apellidos }}</p>
+          <p class="font-mono text-xs text-slate-500">{{ persona.matriculaOIdentificador }}</p>
+          <p class="text-xs text-slate-500">{{ persona.email }}</p>
+        </div>
+        <p class="text-slate-600">{{ t.descripcion }}</p>
+
+        @if (pideMotivo()) {
+          <label class="block">
+            <span class="text-xs font-semibold text-slate-700">Motivo (obligatorio)</span>
+            <textarea
+              aria-label="Motivo"
+              rows="4"
+              [maxLength]="maxMotivo"
+              [value]="motivo()"
+              (input)="onMotivo($event)"
+              class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 focus:border-indigo-500 focus:outline-hidden"
+            ></textarea>
+          </label>
+          <p class="text-right text-xs text-slate-500">
+            {{ motivo().trim().length }}/{{ maxMotivo }}
+          </p>
+        }
+
+        <div class="flex gap-2">
+          <button
+            type="button"
+            (click)="cerrar()"
+            class="flex-1 cursor-pointer rounded-xl border border-slate-200 px-4 py-3 font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            (click)="confirmar()"
+            [disabled]="!puedeConfirmar()"
+            class="flex-1 cursor-pointer rounded-xl px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            [class]="t.clase"
+          >
+            {{ enviando() ? 'Registrando…' : t.confirmar }}
+          </button>
+        </div>
+      </div>
+    }
+  }
+</p-dialog>

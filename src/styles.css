@@ -40,8 +40,7 @@ h3,
 h4,
 .font-display,
 .font-serif,
-[data-font='display'],
-[style*='Instrument Serif'] {
+[data-font='display'] {
   font-family: var(--font-display) !important;
   letter-spacing: -0.01em;
 }
@@ -316,7 +315,7 @@ button:focus-visible {
   }
 }
 
-/* Títulos con la fuente display (antes Instrument Serif inline) */
+/* Títulos con la fuente display institucional (Inter local) */
 [data-font='display'] {
   font-family: var(--font-display);
 }

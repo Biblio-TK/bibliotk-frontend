@@ -1,11 +1,13 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Api } from '../api/api';
+import { obtenerDetalleLibroCatalogo } from '../api/fn/catalogo/obtener-detalle-libro-catalogo';
 import { createBookInventoryBatch } from '../api/fn/libros/create-book-inventory-batch';
 import { getBooksInventory } from '../api/fn/libros/get-books-inventory';
 import { lookupBookByIsbn } from '../api/fn/libros/lookup-book-by-isbn';
 import { updateBookCopyStatus } from '../api/fn/libros/update-book-copy-status';
 import { CreateBookInventoryDto } from '../api/models/create-book-inventory-dto';
 import { CreatedBookBatchResponseDto } from '../api/models/created-book-batch-response-dto';
+import { EjemplarPublicoDetalleDto } from '../api/models/ejemplar-publico-detalle-dto';
 import { InventoryBookItemDto } from '../api/models/inventory-book-item-dto';
 import { IsbnLookupResponseDto } from '../api/models/isbn-lookup-response-dto';
 import { UpdateCopyStatusDto } from '../api/models/update-copy-status-dto';
@@ -337,6 +339,19 @@ export class BookCatalogService {
       return true;
     } catch {
       return false;
+    }
+  }
+
+  /** Devuelve los ejemplares físicos de un título desde `GET /catalogo/libros/:id`. */
+  async getBookCopies(bookId: string): Promise<EjemplarPublicoDetalleDto[]> {
+    const idLimpio = bookId.trim();
+    if (!idLimpio) return [];
+
+    try {
+      const response = await this.api.invoke(obtenerDetalleLibroCatalogo, { id: idLimpio });
+      return response.ejemplares ?? [];
+    } catch {
+      return [];
     }
   }
 
