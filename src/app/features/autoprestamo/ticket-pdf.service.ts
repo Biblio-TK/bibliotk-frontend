@@ -17,7 +17,7 @@ export class TicketPdfService {
   qr(ticket: TicketAutoprestamo, ancho = 320): Promise<string> {
     return toDataURL(codificarTicket(ticket.prestamos.map((p) => p.id)), {
       errorCorrectionLevel: 'M',
-      margin: 1,
+      margin: 2,
       width: ancho,
     });
   }

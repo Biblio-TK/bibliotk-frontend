@@ -20,21 +20,26 @@ const lector = {
   carreraOArea: null,
 } as PrestamoDetalladoDto['lector'];
 
-const prestamo = (id: string, codigo: string, titulo: string): PrestamoDetalladoDto =>
+const prestamo = (
+  id: string,
+  codigo: string,
+  titulo: string,
+  isbn = '9780262033848',
+): PrestamoDetalladoDto =>
   crearPrestamo({
     id,
     lector,
     bibliotecarioSalidaId: null,
     fechaPrestamo: new Date().toISOString(),
-    ejemplar: { ...crearPrestamo().ejemplar, codigoInventario: codigo, titulo },
+    ejemplar: { ...crearPrestamo().ejemplar, codigoInventario: codigo, titulo, isbn },
   });
 
 describe('ValidarAutoprestamoComponent', () => {
   const invoke = vi.fn();
   let fixture: ComponentFixture<ValidarAutoprestamoComponent>;
   const prestamos: Record<string, PrestamoDetalladoDto> = {
-    [ID1]: prestamo(ID1, 'BTK-2026-101', 'Introducción a los Algoritmos'),
-    [ID2]: prestamo(ID2, 'BTK-2026-452', 'Estructuras de Datos en C++'),
+    [ID1]: prestamo(ID1, 'BTK-2026-101', 'Introducción a los Algoritmos', '9780262033848'),
+    [ID2]: prestamo(ID2, 'BTK-2026-452', 'Estructuras de Datos en C++', '9780201633610'),
   };
 
   const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
@@ -78,6 +83,9 @@ describe('ValidarAutoprestamoComponent', () => {
     invoke.mock.calls.filter(([llamada]) => llamada === fn);
 
   beforeEach(async () => {
+    if (typeof localStorage !== 'undefined' && typeof localStorage.removeItem === 'function') {
+      localStorage.removeItem('bibliotk_salidas_autoprestamo_validadas_v1');
+    }
     invoke.mockReset();
     invoke.mockImplementation(
       (fn: unknown, params?: { id?: string; body?: { identificadorEjemplar: string } }) => {
@@ -182,10 +190,50 @@ describe('ValidarAutoprestamoComponent', () => {
 
   it('no registra un sobrante escaneado por ISBN', async () => {
     await escribir('Ticket o matrícula', codificarTicket([ID1]));
-    await escribir('Código del libro que lleva', '9780262033848');
+    await escribir('Código del libro que lleva', '9789999999999');
 
-    expect(boton('Registrar préstamo', fila('9780262033848')).disabled).toBe(true);
-    expect(fila('9780262033848').textContent).toContain('Escanea el código de ejemplar');
+    expect(boton('Registrar préstamo', fila('9789999999999')).disabled).toBe(true);
+    expect(fila('9789999999999').textContent).toContain('Escanea el código de ejemplar');
+  });
+
+  it('valida libro usando el botón Validar libro o por ISBN con guiones', async () => {
+    await escribir('Ticket o matrícula', codificarTicket([ID1, ID2]));
+
+    const campo = el().querySelector<HTMLInputElement>(
+      'input[aria-label="Código del libro que lleva"]',
+    );
+    expect(campo).toBeTruthy();
+    campo!.value = '978-0262-03384-8';
+    campo!.dispatchEvent(new Event('input'));
+    await estabilizar();
+
+    boton('Validar libro').click();
+    await estabilizar();
+
+    expect(fila('BTK-2026-101').textContent).toContain('Coincide');
+  });
+
+  it('permite confirmar ejemplar directamente desde la fila y autorizar la salida', async () => {
+    await escribir('Ticket o matrícula', codificarTicket([ID1]));
+
+    boton('Confirmar ejemplar', fila('BTK-2026-101')).click();
+    await estabilizar();
+    expect(fila('BTK-2026-101').textContent).toContain('Coincide');
+    expect(texto()).toContain('Salida correcta');
+
+    boton('Autorizar salida del alumno').click();
+    await estabilizar();
+
+    expect(texto()).toContain('Salida autorizada');
+    expect(el().querySelectorAll('[data-testid="fila-validacion"]')).toHaveLength(0);
+  });
+
+  it('carga ticket al ingresar el folio AP-XXXXXXX', async () => {
+    await escribir('Ticket o matrícula', 'AP-3F9A21C0');
+
+    expect(llamadasA(listarPrestamos)).toHaveLength(1);
+    expect(texto()).toContain('Alejandro Morales');
+    expect(fila('BTK-2026-101').textContent).toContain('Pendiente');
   });
 
   it('devuelve un libro que no se lleva y confirma la salida', async () => {
