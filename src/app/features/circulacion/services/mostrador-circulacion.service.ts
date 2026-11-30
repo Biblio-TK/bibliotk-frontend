@@ -20,6 +20,7 @@ import type { RegistrarDevolucionDto } from '../../../core/api/models/registrar-
 import type { ResultadoDevolucionDto } from '../../../core/api/models/resultado-devolucion-dto';
 import type { UsuarioConCredencialDto } from '../../../core/api/models/usuario-con-credencial-dto';
 import { BookCatalogService } from '../../../core/services/book-catalog.service';
+import { OFFICIAL_BOOK_COVER_PLACEHOLDER } from '../../../shared/directives/book-cover-fallback.directive';
 
 export type FiltroEstadoAuditoria = 'TODOS' | 'ACTIVO' | 'DEVUELTO' | 'VENCIDO';
 
@@ -83,8 +84,7 @@ const CLAVE_STORAGE_CATALOGO_LOCAL = 'bibliotk_registered_materials';
 const PRECIO_LIBRO_DEFAULT = 450;
 const ETIQUETA_MULTA_REGEX = /\[Multa:\s*\$([0-9]+(?:\.[0-9]{1,2})?)/i;
 const CODIGO_DISPLAY_REGEX = /^BC-\d{4}-([A-Z0-9]{4,8})$/i;
-const PORTADA_FALLBACK =
-  'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=600&auto=format&fit=crop';
+const PORTADA_FALLBACK = OFFICIAL_BOOK_COVER_PLACEHOLDER;
 
 const KPIS_VACIOS: KpisCirculacionDto = {
   prestamosActivos: 0,
