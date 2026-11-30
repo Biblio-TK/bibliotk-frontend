@@ -1,4 +1,5 @@
 import { routes } from './app.routes';
+import { RegistroComponent } from './features/auth/registro/registro.component';
 import { LectorDashboardComponent } from './features/lector/lector-dashboard.component';
 import { AdminMultasPageComponent } from './features/multas/admin-multas-page.component';
 
@@ -34,5 +35,14 @@ describe('rutas de multas', () => {
 
     expect(await ruta?.loadComponent?.()).toBe(AdminMultasPageComponent);
     expect(ruta?.canActivate).toHaveLength(2);
+  });
+});
+
+describe('ruta de registro', () => {
+  it('/registro carga la solicitud de cuenta sin guardias', async () => {
+    const ruta = routes.find((r) => r.path === 'registro');
+
+    expect(await ruta?.loadComponent?.()).toBe(RegistroComponent);
+    expect(ruta?.canActivate).toBeUndefined();
   });
 });
