@@ -525,15 +525,23 @@ export class MostradorPageComponent implements OnInit {
       this.ultimosPrestamosDespachados.set(despachados);
       this.colaEjemplares.set([]);
 
-      const lectorActualizado = await this.mostrador.validarLectorMostrador(
-        lector.matriculaOIdentificador,
-      );
-      this.lectorValidado.set(lectorActualizado);
+      const guardadoOffline = despachados.some((prestamo) => prestamo.creadoOffline);
+
+      try {
+        const lectorActualizado = await this.mostrador.validarLectorMostrador(
+          lector.matriculaOIdentificador,
+        );
+        this.lectorValidado.set(lectorActualizado);
+      } catch {
+        // Sin red se conserva la última información validada del lector.
+      }
 
       this.messageService.add({
         severity: 'success',
-        summary: 'Préstamo Confirmado',
-        detail: `Se registraron ${despachados.length} ejemplar(es) a nombre de ${lector.nombreCompleto}.`,
+        summary: guardadoOffline ? 'Préstamo en Buffer Local' : 'Préstamo Confirmado',
+        detail: guardadoOffline
+          ? `Se encolaron ${despachados.length} ejemplar(es) en IndexedDB. Se sincronizarán automáticamente al volver la red.`
+          : `Se registraron ${despachados.length} ejemplar(es) a nombre de ${lector.nombreCompleto}.`,
         life: 5000,
       });
 
@@ -710,29 +718,44 @@ export class MostradorPageComponent implements OnInit {
 
     this.procesandoDevolucion.set(true);
     try {
-      const resultado = await this.mostrador.registrarDevolucion(prestamo.id, {
-        devueltoConDanos: this.devueltoConDanos(),
-        estadoEjemplarDestino: this.estadoEjemplarDestino(),
-        notasDevolucion: this.notasDevolucion().trim() || undefined,
-        montoMultaDano: this.devueltoConDanos() ? this.montoMultaDano() : undefined,
-      });
+      const resultado = await this.mostrador.registrarDevolucion(
+        prestamo.id,
+        {
+          devueltoConDanos: this.devueltoConDanos(),
+          estadoEjemplarDestino: this.estadoEjemplarDestino(),
+          notasDevolucion: this.notasDevolucion().trim() || undefined,
+          montoMultaDano: this.devueltoConDanos() ? this.montoMultaDano() : undefined,
+        },
+        prestamo,
+      );
 
       this.messageService.add({
         severity: resultado.multasGeneradas.length > 0 ? 'warn' : 'success',
-        summary: 'Devolución Procesada en Mostrador',
+        summary: resultado.mensajeResumen.includes('IndexedDB')
+          ? 'Devolución en Buffer Local'
+          : 'Devolución Procesada en Mostrador',
         detail: resultado.mensajeResumen,
         life: 6000,
       });
 
       this.prestamoSeleccionadoDevolucion.set(null);
-      await this.buscarPrestamosParaDevolucion();
+
+      try {
+        await this.buscarPrestamosParaDevolucion();
+      } catch {
+        this.candidatosDevolucion.set([]);
+      }
 
       const lectorActual = this.lectorValidado();
       if (lectorActual && lectorActual.id === prestamo.lector.id) {
-        const actualizado = await this.mostrador.validarLectorMostrador(
-          lectorActual.matriculaOIdentificador,
-        );
-        this.lectorValidado.set(actualizado);
+        try {
+          const actualizado = await this.mostrador.validarLectorMostrador(
+            lectorActual.matriculaOIdentificador,
+          );
+          this.lectorValidado.set(actualizado);
+        } catch {
+          // Sin red se conserva la última información validada del lector.
+        }
       }
     } catch (error: unknown) {
       this.messageService.add({

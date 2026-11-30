@@ -18,9 +18,12 @@ import { AuthService } from '../../core/auth/auth.service';
 import { EjemplarPublicoDetalleDto } from '../../core/api/models/ejemplar-publico-detalle-dto';
 import { UpdateCopyStatusDto } from '../../core/api/models/update-copy-status-dto';
 import { BookCatalogService, BookExtendedItem } from '../../core/services/book-catalog.service';
+import { OfflineQueueDbService } from '../../core/services/offline-queue-db.service';
+import { ConnectivityBannerComponent } from '../../shared/components/connectivity-banner/connectivity-banner.component';
 import { BookIngestionPageComponent } from '../catalogacion/pages/book-ingestion-page/book-ingestion-page.component';
 import { BookDetailPageComponent } from '../catalogo/pages/book-detail-page/book-detail-page.component';
 import { MostradorPageComponent } from '../circulacion/pages/mostrador-page/mostrador-page.component';
+import { SyncPanelComponent } from './components/sync-panel/sync-panel.component';
 import { ConfiguracionTarifasComponent } from '../multas/configuracion-tarifas.component';
 import { MultasPanelComponent } from '../multas/multas-panel.component';
 import { PadronPageComponent } from '../usuarios/pages/padron-page/padron-page.component';
@@ -33,7 +36,8 @@ type DashboardSection =
   | 'SEDES'
   | 'ALUMNOS'
   | 'MULTAS'
-  | 'CONFIG';
+  | 'CONFIG'
+  | 'BUFFER_LOCAL';
 
 type EstadoEjemplar = NonNullable<UpdateCopyStatusDto['estado']>;
 
@@ -67,6 +71,8 @@ function requiresConditionObservation(control: AbstractControl): ValidationError
     PadronPageComponent,
     MultasPanelComponent,
     ConfiguracionTarifasComponent,
+    SyncPanelComponent,
+    ConnectivityBannerComponent,
   ],
   templateUrl: './bibliotecario-dashboard.component.html',
   styleUrl: './bibliotecario-dashboard.component.css',
@@ -81,6 +87,7 @@ export class BibliotecarioDashboardComponent {
 
   protected readonly user = this.authService.currentUser;
   protected readonly currentYear = new Date().getFullYear();
+  protected readonly offlineDb = inject(OfflineQueueDbService);
 
   // Sección activa en el sidebar
   protected readonly activeSection = signal<DashboardSection>(
