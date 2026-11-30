@@ -3,7 +3,9 @@ import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { Ripple } from 'primeng/ripple';
 import { TagModule } from 'primeng/tag';
+import { ToastModule } from 'primeng/toast';
 import { AuthService } from '../../core/auth/auth.service';
+import { ConfiguracionTarifasComponent } from '../multas/configuracion-tarifas.component';
 
 interface PendingUser {
   id: string;
@@ -12,12 +14,6 @@ interface PendingUser {
   carrera: string;
   email: string;
   fecha: string;
-}
-
-interface SystemConfig {
-  clave: string;
-  valor: string;
-  descripcion: string;
 }
 
 interface AuditLog {
@@ -32,7 +28,14 @@ interface AuditLog {
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [RouterLink, ButtonModule, Ripple, TagModule],
+  imports: [
+    RouterLink,
+    ButtonModule,
+    Ripple,
+    TagModule,
+    ToastModule,
+    ConfiguracionTarifasComponent,
+  ],
   templateUrl: './admin-dashboard.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -66,29 +69,6 @@ export class AdminDashboardComponent {
       carrera: 'Ingeniería Mecatrónica',
       email: 'alan.silva@alumnos.utt.edu.mx',
       fecha: 'Ayer, 04:45 PM',
-    },
-  ]);
-
-  protected readonly systemConfigs = signal<SystemConfig[]>([
-    {
-      clave: 'MONTO_MULTA_DIARIA',
-      valor: '$15.00 MXN',
-      descripcion: 'Cargo por cada día de retraso en devolución de ejemplar.',
-    },
-    {
-      clave: 'DIAS_PRESTAMO_DEFAULT',
-      valor: '14 días (Lector) / 30 días (Admin)',
-      descripcion: 'Plazo oficial para préstamos de circulación.',
-    },
-    {
-      clave: 'MAX_LIBROS_DEFAULT',
-      valor: '3 libros (Lector) / 10 libros (Admin)',
-      descripcion: 'Límite de ejemplares físicos simultáneos.',
-    },
-    {
-      clave: 'MAX_RENOVACIONES',
-      valor: '2 renovaciones',
-      descripcion: 'Límite máximo permitido en línea sin sanción.',
     },
   ]);
 

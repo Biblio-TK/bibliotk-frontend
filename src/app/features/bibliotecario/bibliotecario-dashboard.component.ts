@@ -12,10 +12,19 @@ import { BookCatalogService, BookExtendedItem } from '../../core/services/book-c
 import { BookIngestionPageComponent } from '../catalogacion/pages/book-ingestion-page/book-ingestion-page.component';
 import { BookDetailPageComponent } from '../catalogo/pages/book-detail-page/book-detail-page.component';
 import { MostradorPageComponent } from '../circulacion/pages/mostrador-page/mostrador-page.component';
+import { ConfiguracionTarifasComponent } from '../multas/configuracion-tarifas.component';
+import { MultasPanelComponent } from '../multas/multas-panel.component';
 import { PadronPageComponent } from '../usuarios/pages/padron-page/padron-page.component';
 
 type DashboardSection =
-  'INVENTARIO' | 'DETALLE_LIBRO' | 'MOSTRADOR' | 'ALTA_MATERIAL' | 'SEDES' | 'ALUMNOS' | 'CONFIG';
+  | 'INVENTARIO'
+  | 'DETALLE_LIBRO'
+  | 'MOSTRADOR'
+  | 'ALTA_MATERIAL'
+  | 'SEDES'
+  | 'ALUMNOS'
+  | 'MULTAS'
+  | 'CONFIG';
 
 @Component({
   selector: 'app-bibliotecario-dashboard',
@@ -33,6 +42,8 @@ type DashboardSection =
     BookDetailPageComponent,
     MostradorPageComponent,
     PadronPageComponent,
+    MultasPanelComponent,
+    ConfiguracionTarifasComponent,
   ],
   templateUrl: './bibliotecario-dashboard.component.html',
   styleUrl: './bibliotecario-dashboard.component.css',

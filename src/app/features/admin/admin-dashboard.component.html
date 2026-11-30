@@ -1,3 +1,5 @@
+<p-toast position="top-right" />
+
 <div
   class="min-h-screen bg-[#f8f9fa] text-slate-800 font-sans relative selection:bg-[#1e3a8a] selection:text-white flex flex-col justify-between"
 >
@@ -261,43 +263,26 @@
         }
       </div>
 
-      <!-- Columna 2: Parámetros Globales del Sistema (5 Cols) -->
-      <div
-        class="lg:col-span-5 bg-white/90 rounded-3xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between"
-      >
-        <div>
-          <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
-            <div>
-              <h2 class="text-lg font-bold text-slate-900 tracking-tight">Parámetros Globales</h2>
-              <p class="text-xs text-slate-500">Tabla `configuracion_sistema`</p>
-            </div>
-            <span class="font-mono text-xs text-indigo-600 font-bold uppercase">POLÍTICAS</span>
-          </div>
-
-          <div class="space-y-3">
-            @for (config of systemConfigs(); track config.clave) {
-              <div class="p-3.5 rounded-2xl bg-[#f8f9fa] border border-slate-200/60">
-                <div class="flex items-center justify-between">
-                  <span class="font-mono text-[10px] text-slate-500 font-bold uppercase">{{
-                    config.clave
-                  }}</span>
-                  <span
-                    class="font-mono text-xs font-bold text-[#1e3a8a] bg-white px-2 py-0.5 rounded border border-slate-200"
-                    >{{ config.valor }}</span
-                  >
-                </div>
-                <p class="text-xs text-slate-600 mt-1">{{ config.descripcion }}</p>
-              </div>
-            }
-          </div>
-        </div>
-
-        <div
-          class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500"
+      <!-- Columna 2: Parámetros globales y acceso a multas (5 Cols) -->
+      <div class="lg:col-span-5 space-y-4">
+        <a
+          routerLink="/admin/multas"
+          class="flex items-center justify-between gap-3 rounded-3xl border border-slate-200/80 bg-white/90 p-5 shadow-xs transition-colors hover:border-indigo-300"
         >
-          <span>Última sincronización Flyway: R__seed_dev_data</span>
-          <span class="text-emerald-600 font-semibold">● Vigente</span>
-        </div>
+          <span class="flex items-center gap-3">
+            <span
+              class="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600"
+            >
+              <i class="pi pi-wallet" aria-hidden="true"></i>
+            </span>
+            <span>
+              <span class="block text-sm font-bold text-slate-900">Gestionar multas</span>
+              <span class="block text-xs text-slate-500">Cobros, condonaciones y sanciones</span>
+            </span>
+          </span>
+          <i class="pi pi-arrow-right text-xs text-slate-400" aria-hidden="true"></i>
+        </a>
+        <app-configuracion-tarifas />
       </div>
     </div>
 

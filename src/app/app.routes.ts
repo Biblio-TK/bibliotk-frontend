@@ -31,6 +31,15 @@ export const routes: Routes = [
       import('./features/admin/admin-dashboard.component').then((m) => m.AdminDashboardComponent),
   },
   {
+    path: 'admin/multas',
+    canActivate: [authGuard, roleGuard('ADMIN')],
+    loadComponent: () =>
+      import('./features/multas/admin-multas-page.component').then(
+        (m) => m.AdminMultasPageComponent,
+      ),
+  },
+
+  {
     path: 'bibliotecario',
     canActivate: [authGuard, roleGuard('BIBLIOTECARIO')],
     loadComponent: () =>
@@ -65,6 +74,25 @@ export const routes: Routes = [
       ),
     data: { initialSection: 'ALUMNOS' },
   },
+  {
+    path: 'bibliotecario/multas',
+    canActivate: [authGuard, roleGuard('BIBLIOTECARIO')],
+    loadComponent: () =>
+      import('./features/bibliotecario/bibliotecario-dashboard.component').then(
+        (m) => m.BibliotecarioDashboardComponent,
+      ),
+    data: { initialSection: 'MULTAS' },
+  },
+  {
+    path: 'bibliotecario/configuracion',
+    canActivate: [authGuard, roleGuard('BIBLIOTECARIO')],
+    loadComponent: () =>
+      import('./features/bibliotecario/bibliotecario-dashboard.component').then(
+        (m) => m.BibliotecarioDashboardComponent,
+      ),
+    data: { initialSection: 'CONFIG' },
+  },
+
   {
     path: 'admin/catalogacion/nueva',
     canActivate: [authGuard, roleGuard('ADMIN')],
