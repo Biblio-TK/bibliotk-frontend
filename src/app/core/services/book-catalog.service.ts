@@ -25,6 +25,8 @@ export interface BookExtendedItem extends InventoryBookItemDto {
   sinopsis?: string;
 }
 
+export type CatalogSortOption = 'relevance' | 'year' | 'title' | 'availability';
+
 export interface CatalogStats {
   totalTitulos: number;
   ejemplaresFisicos: number;
@@ -57,6 +59,7 @@ export class BookCatalogService {
   readonly knownCategories = signal<string[]>([]);
   readonly selectedFormat = signal<'TODOS' | 'FISICO' | 'DIGITAL'>('TODOS');
   readonly selectedAisle = signal<string | null>(null);
+  readonly sortBy = signal<CatalogSortOption>('relevance');
 
   // Estadísticas computadas exclusivamente desde datos reales
   readonly stats = computed<CatalogStats>(() => {
@@ -98,6 +101,19 @@ export class BookCatalogService {
       result = result.filter((b) =>
         b.ubicacionPasillo?.toLowerCase().includes(aisle.toLowerCase()),
       );
+    }
+
+    const sort = this.sortBy();
+    if (sort === 'title') {
+      return [...result].sort((a, b) =>
+        a.titulo.localeCompare(b.titulo, 'es', { sensitivity: 'base' }),
+      );
+    }
+    if (sort === 'year') {
+      return [...result].sort((a, b) => (b.anioPublicacion ?? 0) - (a.anioPublicacion ?? 0));
+    }
+    if (sort === 'availability') {
+      return [...result].sort((a, b) => b.availableCopies - a.availableCopies);
     }
 
     return result;
@@ -355,6 +371,10 @@ export class BookCatalogService {
     void this.loadFromApi();
   }
 
+  setSortBy(sort: CatalogSortOption): void {
+    this.sortBy.set(sort);
+  }
+
   setPage(page: number): void {
     if (page >= 1 && page <= this.totalPages()) {
       this.currentPage.set(page);
@@ -370,6 +390,7 @@ export class BookCatalogService {
     this.onlyAvailable.set(false);
     this.selectedFormat.set('TODOS');
     this.selectedAisle.set(null);
+    this.sortBy.set('relevance');
     this.currentPage.set(1);
     void this.loadFromApi();
   }
