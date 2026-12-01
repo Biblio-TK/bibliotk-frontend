@@ -40,6 +40,9 @@ export class AvailabilityBadgeComponent {
   /** Controla si se muestra el conteo auxiliar de ejemplares junto a la etiqueta principal. */
   readonly showCopyCount = input<boolean>(true);
 
+  /** Etiqueta calculada por el catálogo público; el préstamo en sala tiene su propio estado. */
+  readonly etiqueta = input<'DISPONIBLE_AHORA' | 'PRESTAMO_EN_SALA' | 'NO_DISPONIBLE' | null>(null);
+
   /** Tamaño visual del indicador. */
   readonly size = input<'sm' | 'md'>('sm');
 
@@ -61,6 +64,17 @@ export class AvailabilityBadgeComponent {
         badgeClasses: 'border-emerald-200/90 bg-emerald-50 text-emerald-700',
         dotClasses: 'bg-emerald-500',
         ariaLabel: 'Disponible ahora en formato digital',
+      };
+    }
+
+    if (this.etiqueta() === 'PRESTAMO_EN_SALA') {
+      return {
+        variant: 'loaned',
+        label: 'Solo consulta en sala',
+        countDetail: null,
+        badgeClasses: 'border-amber-200/90 bg-amber-50 text-amber-800',
+        dotClasses: 'bg-amber-500',
+        ariaLabel: 'Solo disponible para consulta dentro de la sala',
       };
     }
 
