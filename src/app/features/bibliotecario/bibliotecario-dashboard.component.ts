@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
   AbstractControl,
   FormControl,
@@ -18,10 +18,14 @@ import { AuthService } from '../../core/auth/auth.service';
 import { EjemplarPublicoDetalleDto } from '../../core/api/models/ejemplar-publico-detalle-dto';
 import { UpdateCopyStatusDto } from '../../core/api/models/update-copy-status-dto';
 import { BookCatalogService, BookExtendedItem } from '../../core/services/book-catalog.service';
+import { OfflineQueueDbService } from '../../core/services/offline-queue-db.service';
+import { ConnectivityBannerComponent } from '../../shared/components/connectivity-banner/connectivity-banner.component';
+import { BookCoverFallbackDirective } from '../../shared/directives/book-cover-fallback.directive';
 import { ValidarAutoprestamoComponent } from '../autoprestamo/validar-autoprestamo.component';
 import { BookIngestionPageComponent } from '../catalogacion/pages/book-ingestion-page/book-ingestion-page.component';
 import { BookDetailPageComponent } from '../catalogo/pages/book-detail-page/book-detail-page.component';
 import { MostradorPageComponent } from '../circulacion/pages/mostrador-page/mostrador-page.component';
+import { SyncPanelComponent } from './components/sync-panel/sync-panel.component';
 import { ConfiguracionTarifasComponent } from '../multas/configuracion-tarifas.component';
 import { MultasPanelComponent } from '../multas/multas-panel.component';
 import { PadronPageComponent } from '../usuarios/pages/padron-page/padron-page.component';
@@ -35,7 +39,8 @@ type DashboardSection =
   | 'SEDES'
   | 'ALUMNOS'
   | 'MULTAS'
-  | 'CONFIG';
+  | 'CONFIG'
+  | 'BUFFER_LOCAL';
 
 type EstadoEjemplar = NonNullable<UpdateCopyStatusDto['estado']>;
 
@@ -67,9 +72,12 @@ function requiresConditionObservation(control: AbstractControl): ValidationError
     BookDetailPageComponent,
     MostradorPageComponent,
     PadronPageComponent,
+    BookCoverFallbackDirective,
     MultasPanelComponent,
     ValidarAutoprestamoComponent,
     ConfiguracionTarifasComponent,
+    SyncPanelComponent,
+    ConnectivityBannerComponent,
   ],
   templateUrl: './bibliotecario-dashboard.component.html',
   styleUrl: './bibliotecario-dashboard.component.css',
@@ -84,6 +92,46 @@ export class BibliotecarioDashboardComponent {
 
   protected readonly user = this.authService.currentUser;
   protected readonly currentYear = new Date().getFullYear();
+  protected readonly offlineDb = inject(OfflineQueueDbService);
+
+  // Métricas derivadas reales de los datos cargados desde la API
+  protected readonly promedioEjemplaresPorTitulo = computed(() => {
+    const { totalTitulos, ejemplaresFisicos } = this.catalogService.stats();
+    if (totalTitulos <= 0) return '0.0';
+    return (ejemplaresFisicos / totalTitulos).toFixed(1);
+  });
+
+  protected readonly porcentajeEnPrestamo = computed(() => {
+    const { ejemplaresFisicos, prestamosActivos } = this.catalogService.stats();
+    if (ejemplaresFisicos <= 0) return 0;
+    return Math.min(100, Math.round((prestamosActivos / ejemplaresFisicos) * 100));
+  });
+
+  protected readonly ejemplaresDisponibles = computed(() => {
+    const { ejemplaresFisicos, prestamosActivos, enRestauracion } = this.catalogService.stats();
+    return Math.max(0, ejemplaresFisicos - prestamosActivos - enRestauracion);
+  });
+
+  // Paginación dinámica del inventario
+  protected readonly inventoryFirstItem = computed(() => {
+    const total = this.catalogService.totalItems();
+    const visible = this.catalogService.paginatedBooks().length;
+    if (total === 0 || visible === 0) return 0;
+    return (this.catalogService.currentPage() - 1) * this.catalogService.pageSize() + 1;
+  });
+
+  protected readonly inventoryLastItem = computed(() => {
+    const first = this.inventoryFirstItem();
+    if (first === 0) return 0;
+    return Math.min(
+      first + this.catalogService.paginatedBooks().length - 1,
+      this.catalogService.totalItems(),
+    );
+  });
+
+  protected readonly inventoryPageNumbers = computed(() =>
+    Array.from({ length: this.catalogService.totalPages() }, (_, index) => index + 1),
+  );
 
   // Sección activa en el sidebar
   protected readonly activeSection = signal<DashboardSection>(

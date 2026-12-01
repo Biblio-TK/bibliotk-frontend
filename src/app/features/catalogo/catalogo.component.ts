@@ -7,240 +7,188 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
-import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { TagModule } from 'primeng/tag';
-import { ToastModule } from 'primeng/toast';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
-import { BookCatalogService, BookExtendedItem } from '../../core/services/book-catalog.service';
-import { AvailabilityBadgeComponent } from '../../shared/components/availability-badge/availability-badge.component';
 import { BookCardComponent } from '../../shared/components/book-card/book-card.component';
-import { BookCoverFallbackDirective } from '../../shared/directives/book-cover-fallback.directive';
-import { MisPrestamosService } from '../lector/services/mis-prestamos.service';
+import { SiteNavbarComponent } from '../../shared/components/site-navbar/site-navbar.component';
+import {
+  ETIQUETAS_DISPONIBILIDAD,
+  EtiquetaDisponibilidad,
+  FormatoCatalogo,
+  LibroCatalogo,
+  LibroRecomendado,
+  OrdenCatalogo,
+} from './models/libro-catalogo';
+import { CatalogoPublicoService } from './services/catalogo-publico.service';
 
+const ESPERA_BUSQUEDA_MS = 350;
+
+/** Catálogo público (RF-11 a RF-13): cualquiera ve libros, disponibilidad y ubicación. */
 @Component({
   selector: 'app-catalogo',
   standalone: true,
-  imports: [
-    RouterLink,
-    FormsModule,
-    ButtonModule,
-    TagModule,
-    DialogModule,
-    ToastModule,
-    BookCardComponent,
-    AvailabilityBadgeComponent,
-    BookCoverFallbackDirective,
-  ],
+  imports: [BookCardComponent, SiteNavbarComponent],
   templateUrl: './catalogo.component.html',
   styleUrl: './catalogo.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CatalogoComponent implements OnInit {
-  protected readonly catalogService = inject(BookCatalogService);
-  protected readonly authService = inject(AuthService);
-  private readonly misPrestamos = inject(MisPrestamosService);
-  private readonly messageService = inject(MessageService);
+  protected readonly catalogo = inject(CatalogoPublicoService);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly searchSubject = new Subject<string>();
+  private temporizador: ReturnType<typeof setTimeout> | null = null;
 
-  // Usuario actual
-  protected readonly user = this.authService.currentUser;
-  protected readonly isAuthenticated = this.authService.isAuthenticated;
+  protected readonly usuario = this.auth.currentUser;
+  protected readonly recomendados = signal<LibroRecomendado[]>([]);
 
-  // Estado visual
-  protected readonly viewMode = signal<'GRID' | 'LIST'>('GRID');
-  protected readonly favorites = signal<Set<string>>(new Set());
-  protected readonly selectedBook = signal<BookExtendedItem | null>(null);
-  protected readonly showBookDialog = signal<boolean>(false);
-  protected readonly showLoginRequiredDialog = signal<boolean>(false);
-  protected readonly pendingBookSelected = signal<BookExtendedItem | null>(null);
-
-  // Input de búsqueda rápida
-  protected searchInput = signal<string>('');
-
-  // Datos reales del lector autenticado
-  protected readonly lector = computed(() => {
-    const usuario = this.user();
-    return usuario?.rol === 'LECTOR' ? usuario : null;
-  });
-  protected readonly prestamosActivos = computed(
-    () => this.misPrestamos.panel()?.prestamosActivosCount ?? null,
-  );
-
-  // Temas populares alineados a los géneros del acervo
-  protected readonly popularTopics = [
-    'Ingeniería de Software',
-    'Arquitectura de Software',
-    'Literatura Latinoamericana',
-    'Divulgación Científica',
-    'Ensayo',
-    'Historia Regional',
+  protected readonly ordenes: { valor: OrdenCatalogo; texto: string }[] = [
+    { valor: 'RELEVANCIA', texto: 'Relevancia' },
+    { valor: 'TITULO_ASC', texto: 'Título (A-Z)' },
+    { valor: 'ANIO_DESC', texto: 'Año más reciente' },
+    { valor: 'MAS_RECIENTES', texto: 'Recién agregados' },
   ];
+  protected readonly disponibilidades: { valor: EtiquetaDisponibilidad; texto: string }[] = (
+    Object.keys(ETIQUETAS_DISPONIBILIDAD) as EtiquetaDisponibilidad[]
+  ).map((valor) => ({ valor, texto: ETIQUETAS_DISPONIBILIDAD[valor] }));
+  protected readonly esqueletos = [1, 2, 3, 4, 5, 6, 7, 8];
 
-  // Categorías con conteos dinámicos reales derivados de la base de datos
-  protected readonly categories = computed(() => {
-    const map = new Map<string, number>();
-    for (const b of this.catalogService.books()) {
-      if (b.categoria) {
-        map.set(b.categoria, (map.get(b.categoria) || 0) + 1);
-      }
+  protected readonly totalLibros = computed(() =>
+    this.catalogo.categorias().reduce((suma, categoria) => suma + categoria.totalLibros, 0),
+  );
+  protected readonly rango = computed(() => {
+    const meta = this.catalogo.meta();
+    if (!meta || meta.totalItems === 0) {
+      return null;
     }
-
-    const conocidas = this.catalogService.knownCategories();
-    const nombres = conocidas.length > 0 ? conocidas : [...map.keys()];
-
-    if (nombres.length > 0) {
-      return nombres.map((name) => ({ name, count: map.get(name) ?? 0 }));
-    }
-
-    return [
-      { name: 'Ingeniería de Software', count: 0 },
-      { name: 'Arquitectura de Software', count: 0 },
-      { name: 'Literatura Latinoamericana', count: 0 },
-      { name: 'Divulgación Científica', count: 0 },
-    ];
+    const desde = (meta.page - 1) * meta.limit + 1;
+    return {
+      desde,
+      hasta: Math.min(meta.page * meta.limit, meta.totalItems),
+      total: meta.totalItems,
+    };
   });
-
-  protected readonly firstResult = computed(() => {
-    const total = this.catalogService.totalItems();
-    if (total === 0) return 0;
-    return (this.catalogService.currentPage() - 1) * this.catalogService.pageSize() + 1;
-  });
-
-  protected readonly lastResult = computed(() =>
-    Math.min(
-      this.catalogService.currentPage() * this.catalogService.pageSize(),
-      this.catalogService.totalItems(),
-    ),
+  protected readonly hayFiltros = computed(
+    () =>
+      this.catalogo.busqueda().trim() !== '' ||
+      this.catalogo.categoriaId() !== null ||
+      this.catalogo.formato() !== null ||
+      this.catalogo.disponibilidad() !== null ||
+      this.catalogo.orden() !== 'RELEVANCIA',
   );
 
-  protected readonly pageNumbers = computed(() =>
-    Array.from({ length: this.catalogService.totalPages() }, (_, index) => index + 1),
-  );
-
-  protected readonly skeletonItems = [1, 2, 3, 4, 5, 6, 7, 8];
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.cancelarEspera());
+  }
 
   ngOnInit(): void {
-    if (this.lector()) {
-      void this.misPrestamos.cargar();
-    }
-
-    this.searchSubject
-      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
-      .subscribe((termino) => {
-        this.catalogService.setSearch(termino);
-      });
-
+    // Los filtros viven en el servicio: al volver de una ficha se conservan todos.
+    // Una búsqueda que llega en ?q= (p. ej. desde la landing) empieza desde cero.
     const termino = this.route.snapshot.queryParamMap.get('q')?.trim();
     if (termino) {
-      this.searchInput.set(termino);
-      this.catalogService.setSearch(termino);
+      this.reiniciarFiltros();
+      this.catalogo.busqueda.set(termino);
     }
+    void this.catalogo.cargar();
+    void this.catalogo.cargarCategorias();
+    void this.cargarRecomendaciones();
   }
 
-  protected onSearchInput(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    this.searchInput.set(value);
-    this.searchSubject.next(value);
+  protected escribirBusqueda(valor: string): void {
+    this.catalogo.busqueda.set(valor);
+    this.cancelarEspera();
+    this.temporizador = setTimeout(() => this.buscar(), ESPERA_BUSQUEDA_MS);
   }
 
-  protected onSearch(): void {
-    this.searchSubject.next(this.searchInput());
+  protected enviarBusqueda(evento: Event): void {
+    evento.preventDefault();
+    this.buscar();
   }
 
-  protected clearSearch(): void {
-    this.searchInput.set('');
-    this.searchSubject.next('');
+  protected limpiarBusqueda(): void {
+    this.catalogo.busqueda.set('');
+    this.buscar();
   }
 
-  protected retryLoad(): void {
-    void this.catalogService.loadFromApi();
+  protected elegirCategoria(id: number | null): void {
+    this.catalogo.categoriaId.set(this.catalogo.categoriaId() === id ? null : id);
+    this.buscar();
   }
 
-  protected onSelectTopic(topic: string): void {
-    if (this.catalogService.selectedTopic() === topic) {
-      this.catalogService.setTopic(null);
-    } else {
-      this.catalogService.setTopic(topic);
-    }
+  protected elegirFormato(valor: string): void {
+    this.catalogo.formato.set(
+      valor === 'FISICO' || valor === 'DIGITAL' ? (valor as FormatoCatalogo) : null,
+    );
+    this.buscar();
   }
 
-  protected onSelectCategory(catName: string): void {
-    this.catalogService.setCategory(catName);
+  protected elegirDisponibilidad(valor: string): void {
+    const opcion = this.disponibilidades.find((d) => d.valor === valor);
+    this.catalogo.disponibilidad.set(opcion?.valor ?? null);
+    this.buscar();
   }
 
-  protected onSetAvailability(avail: string): void {
-    this.catalogService.setAvailability(avail);
+  protected elegirOrden(valor: string): void {
+    this.catalogo.orden.set(valor as OrdenCatalogo);
+    this.buscar();
   }
 
-  protected onOnlyAvailableChange(event: Event): void {
-    this.catalogService.setOnlyAvailable((event.target as HTMLInputElement).checked);
+  protected limpiarFiltros(): void {
+    this.reiniciarFiltros();
+    this.buscar();
   }
 
-  protected onResetFilters(): void {
-    this.searchInput.set('');
-    this.catalogService.clearFilters();
+  private reiniciarFiltros(): void {
+    this.catalogo.busqueda.set('');
+    this.catalogo.categoriaId.set(null);
+    this.catalogo.formato.set(null);
+    this.catalogo.disponibilidad.set(null);
+    this.catalogo.orden.set('RELEVANCIA');
+    this.catalogo.pagina.set(1);
   }
 
-  protected toggleFavorite(bookId: string, event: Event): void {
-    event.stopPropagation();
-    this.favorites.update((set) => {
-      const next = new Set(set);
-      if (next.has(bookId)) {
-        next.delete(bookId);
-      } else {
-        next.add(bookId);
+  protected irAPagina(pagina: number): void {
+    this.catalogo.pagina.set(pagina);
+    void this.catalogo.cargar();
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      try {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch {
+        // jsdom no implementa scrollTo.
       }
-      return next;
-    });
+    }
   }
 
-  protected onBookSelected(book: BookExtendedItem): void {
-    if (!this.isAuthenticated()) {
-      this.pendingBookSelected.set(book);
-      this.showLoginRequiredDialog.set(true);
+  protected reintentar(): void {
+    void this.catalogo.cargar();
+  }
+
+  protected abrirLibro(libro: LibroCatalogo): void {
+    void this.router.navigate(['/catalogo', libro.id]);
+  }
+
+  private buscar(): void {
+    this.cancelarEspera();
+    this.catalogo.pagina.set(1);
+    void this.catalogo.cargar();
+  }
+
+  private cancelarEspera(): void {
+    if (this.temporizador !== null) {
+      clearTimeout(this.temporizador);
+      this.temporizador = null;
+    }
+  }
+
+  private async cargarRecomendaciones(): Promise<void> {
+    const usuario = this.usuario();
+    if (usuario?.rol !== 'LECTOR') {
       return;
     }
-
-    this.openBookDetails(book);
-  }
-
-  protected goToLogin(): void {
-    const book = this.pendingBookSelected();
-    this.showLoginRequiredDialog.set(false);
-
-    if (book) {
-      void this.router.navigate(['/login'], {
-        queryParams: { returnUrl: `/catalogo/${book.id}` },
-      });
-      return;
+    try {
+      this.recomendados.set(await this.catalogo.recomendacionesLector(usuario.id));
+    } catch {
+      this.recomendados.set([]);
     }
-
-    void this.router.navigate(['/login']);
-  }
-
-  protected openBookDetails(book: BookExtendedItem): void {
-    void this.router.navigate(['/catalogo', book.id]);
-  }
-
-  protected onBookCardFavorite(payload: { bookId: string; event: Event }): void {
-    this.toggleFavorite(payload.bookId, payload.event);
-  }
-
-  protected onLogout(): void {
-    this.authService.logout();
-    this.messageService.add({
-      severity: 'info',
-      summary: 'Sesión Finalizada',
-      detail: 'Has cerrado sesión correctamente.',
-    });
   }
 }

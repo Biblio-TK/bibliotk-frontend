@@ -11,59 +11,47 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
-import { AuthService } from '../../../../core/auth/auth.service';
-import { BookExtendedItem } from '../../../../core/services/book-catalog.service';
+import type { EjemplarPublicoDetalleDto } from '../../../../core/api/models/ejemplar-publico-detalle-dto';
 import { AvailabilityBadgeComponent } from '../../../../shared/components/availability-badge/availability-badge.component';
 import { BookCardComponent } from '../../../../shared/components/book-card/book-card.component';
 import {
   BookCoverFallbackDirective,
   OFFICIAL_BOOK_COVER_PLACEHOLDER,
 } from '../../../../shared/directives/book-cover-fallback.directive';
+import { SiteNavbarComponent } from '../../../../shared/components/site-navbar/site-navbar.component';
+import { LibroRecomendado } from '../../models/libro-catalogo';
 import { CatalogDetailService } from '../../services/catalog-detail.service';
 
+const ESTADOS_EJEMPLAR: Record<
+  EjemplarPublicoDetalleDto['estado'],
+  { texto: string; clase: string }
+> = {
+  DISPONIBLE: { texto: 'Disponible', clase: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  PRESTADO: { texto: 'Prestado', clase: 'bg-amber-50 text-amber-800 border-amber-200' },
+  SOLO_SALA: { texto: 'Solo en sala', clase: 'bg-sky-50 text-sky-700 border-sky-200' },
+  EN_REPARACION: { texto: 'En reparación', clase: 'bg-slate-100 text-slate-600 border-slate-200' },
+};
+
+/** Ficha pública de un libro (RF-12, RF-13). El personal la usa embebida en el inventario. */
 @Component({
   selector: 'app-book-detail-page',
   standalone: true,
   imports: [
-    RouterLink,
     ToastModule,
     BookCardComponent,
     AvailabilityBadgeComponent,
     BookCoverFallbackDirective,
+    SiteNavbarComponent,
   ],
+  providers: [CatalogDetailService],
   templateUrl: './book-detail-page.component.html',
-  styles: [
-    `
-      @keyframes detalleEntrada {
-        from {
-          opacity: 0;
-          transform: translateY(8px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-
-      .detalle-entrada {
-        animation: detalleEntrada 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        .detalle-entrada {
-          animation: none;
-        }
-      }
-    `,
-  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BookDetailPageComponent implements OnInit {
-  protected readonly detailService = inject(CatalogDetailService);
-  protected readonly authService = inject(AuthService);
+  protected readonly detalle = inject(CatalogDetailService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly messageService = inject(MessageService);
@@ -74,42 +62,36 @@ export class BookDetailPageComponent implements OnInit {
   readonly backRequested = output<void>();
   readonly bookSelected = output<string>();
 
-  protected readonly user = this.authService.currentUser;
-  protected readonly isAuthenticated = this.authService.isAuthenticated;
-
-  protected readonly favorites = signal<Set<string>>(new Set());
-  protected readonly fromInventory = signal<boolean>(false);
+  private readonly fromInventory = signal(false);
+  private readonly rutaActual = signal('/catalogo');
 
   protected readonly esDesdeInventario = computed(() => this.embedded() || this.fromInventory());
-  protected readonly backRoute = computed(() =>
-    this.esDesdeInventario() ? '/bibliotecario' : '/catalogo',
-  );
-  protected readonly backLabel = computed(() =>
+  protected readonly textoVolver = computed(() =>
     this.esDesdeInventario() ? 'Volver al inventario' : 'Volver al catálogo',
+  );
+  protected readonly returnUrl = computed(() => this.rutaActual());
+
+  protected readonly portada = computed(
+    () => this.detalle.ficha()?.portadaUrl?.trim() || OFFICIAL_BOOK_COVER_PLACEHOLDER,
+  );
+  protected readonly autores = computed(
+    () =>
+      this.detalle
+        .ficha()
+        ?.autores.map((autor) => autor.nombreCompleto)
+        .join(', ') || 'Autor no registrado',
+  );
+  protected readonly ubicacionPrincipal = computed(
+    () => this.detalle.ficha()?.ubicacionesDisponibles[0] ?? null,
   );
 
   constructor() {
     effect(() => {
       if (!this.embedded()) return;
       const id = this.bookId();
-      if (!id) return;
-      void this.detailService.loadBookDetail(id);
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      if (id) void this.detalle.cargar(id);
     });
   }
-
-  protected readonly coverSrc = computed(() => {
-    const current = this.detailService.book();
-    return current?.portadaUrl?.trim() || OFFICIAL_BOOK_COVER_PLACEHOLDER;
-  });
-
-  protected readonly disponibilidadPorcentaje = computed(() => {
-    const current = this.detailService.book();
-    if (!current || current.totalCopies <= 0) return 0;
-    return Math.min(100, Math.round((current.availableCopies / current.totalCopies) * 100));
-  });
 
   ngOnInit(): void {
     if (this.embedded()) return;
@@ -120,65 +102,38 @@ export class BookDetailPageComponent implements OnInit {
 
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const id = params.get('id') ?? '';
-      void this.detailService.loadBookDetail(id);
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      this.rutaActual.set(`/catalogo/${id}`);
+      void this.detalle.cargar(id);
+      this.subir();
     });
   }
 
-  protected onBackClick(): void {
+  protected estadoEjemplar(estado: EjemplarPublicoDetalleDto['estado']) {
+    return ESTADOS_EJEMPLAR[estado] ?? { texto: estado, clase: 'border-line text-ink-secondary' };
+  }
+
+  protected volver(): void {
     if (this.embedded()) {
       this.backRequested.emit();
       return;
     }
-    void this.router.navigate([this.backRoute()]);
+    void this.router.navigate([this.fromInventory() ? '/bibliotecario' : '/catalogo']);
   }
 
-  protected onSelectRecommendation(book: BookExtendedItem): void {
+  protected abrirRecomendacion(libro: LibroRecomendado): void {
     if (this.embedded()) {
-      this.bookSelected.emit(book.id);
+      this.bookSelected.emit(libro.id);
       return;
     }
-    void this.router.navigate(['/catalogo', book.id], {
+    void this.router.navigate(['/catalogo', libro.id], {
       queryParams: this.fromInventory() ? { desde: 'inventario' } : undefined,
     });
-  }
-
-  protected onFilterByCategory(categoria: string | null): void {
-    if (this.embedded()) {
-      this.backRequested.emit();
-      return;
-    }
-    if (!categoria) {
-      void this.router.navigate(['/catalogo']);
-      return;
-    }
-    void this.router.navigate(['/catalogo'], { queryParams: { q: categoria } });
-  }
-
-  protected toggleFavorite(bookId: string): void {
-    this.favorites.update((prev) => {
-      const next = new Set(prev);
-      if (next.has(bookId)) {
-        next.delete(bookId);
-      } else {
-        next.add(bookId);
-      }
-      return next;
-    });
-  }
-
-  protected onCardFavoriteToggled(payload: { bookId: string; event: Event }): void {
-    this.toggleFavorite(payload.bookId);
   }
 
   protected async copiarIsbn(isbn: string | null): Promise<void> {
     if (!isbn) return;
     try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(isbn);
-      }
+      await navigator.clipboard.writeText(isbn);
       this.messageService.add({
         severity: 'success',
         summary: 'ISBN copiado',
@@ -195,8 +150,11 @@ export class BookDetailPageComponent implements OnInit {
     }
   }
 
-  protected onLogout(): void {
-    this.authService.logout();
-    void this.router.navigate(['/catalogo']);
+  private subir(): void {
+    try {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      // jsdom no implementa scrollTo.
+    }
   }
 }

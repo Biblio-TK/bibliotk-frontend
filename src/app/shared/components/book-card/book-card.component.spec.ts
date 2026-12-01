@@ -104,4 +104,64 @@ describe('BookCardComponent', () => {
     article.click();
     expect(selectedBook?.id).toBe(MOCK_BOOK.id);
   });
+
+  it('no inventa ubicación cuando el libro no tiene ejemplar disponible', () => {
+    const fixture = TestBed.createComponent(BookCardComponent);
+    fixture.componentRef.setInput('book', {
+      ...MOCK_BOOK,
+      ubicacionPasillo: null,
+      ubicacionEstante: null,
+    });
+    fixture.detectChanges();
+
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('Sin ubicación registrada');
+    expect(texto).not.toContain('Pasillo A-01');
+    expect(texto).not.toContain('Estante 01');
+  });
+
+  it('antepone Pasillo y Estante cuando el dato viene solo con el código', () => {
+    const fixture = TestBed.createComponent(BookCardComponent);
+    fixture.componentRef.setInput('book', {
+      ...MOCK_BOOK,
+      ubicacionPasillo: 'B-03',
+      ubicacionEstante: '07',
+    });
+    fixture.detectChanges();
+
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('Pasillo B-03');
+    expect(texto).toContain('Estante 07');
+  });
+
+  it('usa la etiqueta de disponibilidad del catálogo cuando existe', () => {
+    const fixture = TestBed.createComponent(BookCardComponent);
+    fixture.componentRef.setInput('book', {
+      ...MOCK_BOOK,
+      availableCopies: 0,
+      loanedCopies: 0,
+      etiquetaDisponibilidad: 'PRESTAMO_EN_SALA',
+    });
+    fixture.detectChanges();
+
+    const badge = fixture.nativeElement.querySelector('[role="status"]') as HTMLElement;
+    expect(badge.textContent).toContain('Solo consulta en sala');
+  });
+
+  it('si todos los ejemplares están prestados no dice que no hay ubicación', () => {
+    const fixture = TestBed.createComponent(BookCardComponent);
+    fixture.componentRef.setInput('book', {
+      ...MOCK_BOOK,
+      availableCopies: 0,
+      loanedCopies: 2,
+      totalCopies: 2,
+      ubicacionPasillo: null,
+      ubicacionEstante: null,
+    });
+    fixture.detectChanges();
+
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('Sin ejemplares en estantería');
+    expect(texto).not.toContain('Sin ubicación registrada');
+  });
 });

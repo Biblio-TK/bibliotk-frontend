@@ -1,5 +1,7 @@
 <p-toast position="top-right" />
 
+<app-connectivity-banner />
+
 <div
   class="min-h-screen bg-[#0f172a] text-slate-100 flex font-sans selection:bg-indigo-500 selection:text-white"
 >
@@ -160,12 +162,27 @@
             Sistema
           </span>
           <div class="space-y-1">
-            <div
-              class="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-500"
+            <button
+              type="button"
+              (click)="activeSection.set('BUFFER_LOCAL')"
+              [class.bg-indigo-600]="activeSection() === 'BUFFER_LOCAL'"
+              [class.text-white]="activeSection() === 'BUFFER_LOCAL'"
+              [class.text-slate-400]="activeSection() !== 'BUFFER_LOCAL'"
+              [attr.aria-current]="activeSection() === 'BUFFER_LOCAL' ? 'page' : null"
+              class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 transition-colors cursor-pointer text-left"
             >
-              <i class="pi pi-database text-xs"></i>
-              <span>Buffer Local</span>
-            </div>
+              <span class="flex items-center gap-3">
+                <i class="pi pi-database text-xs text-amber-400"></i>
+                <span>Buffer y Modo Offline</span>
+              </span>
+              @if (offlineDb.totalPendientes() > 0) {
+                <span
+                  class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500 text-slate-900 animate-pulse"
+                >
+                  {{ offlineDb.totalPendientes() }}
+                </span>
+              }
+            </button>
             <button
               type="button"
               (click)="activeSection.set('CONFIG')"
@@ -189,10 +206,10 @@
         class="bg-slate-800/60 rounded-xl p-3 border border-slate-700/60 flex items-center justify-between"
       >
         <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span class="text-[11px] text-slate-300 font-mono">En Línea (3001)</span>
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span class="text-[11px] text-slate-300 font-mono">Sistema Activo</span>
         </div>
-        <span class="text-[10px] font-mono text-slate-500">v2.4</span>
+        <span class="text-[10px] font-mono text-slate-400">Biblio-TK</span>
       </div>
     </div>
   </aside>
@@ -253,10 +270,10 @@
           </div>
           <div class="hidden sm:flex flex-col text-left">
             <span class="text-xs font-bold text-slate-900 leading-tight">
-              {{ user()?.nombre ?? 'Lic. Roberto Méndez' }}
+              {{ user()?.nombre ?? 'Personal Bibliotecario' }}
             </span>
             <span class="text-[10px] text-slate-500 font-mono">
-              Bibliotecario Jefe · Matutino
+              {{ user()?.carreraOArea ?? 'Mostrador y Circulación' }}
             </span>
           </div>
           <button
@@ -344,9 +361,7 @@
                   <span class="text-2xl font-bold font-mono text-slate-900">
                     {{ catalogService.stats().totalTitulos }}
                   </span>
-                  <span class="text-[11px] font-mono font-semibold text-emerald-600">
-                    +18 este mes
-                  </span>
+                  <span class="text-xs text-slate-400 font-mono">títulos</span>
                 </div>
               </div>
               <div
@@ -359,7 +374,9 @@
               class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500"
             >
               <span>Catálogo Maestro Activo</span>
-              <span class="font-mono font-semibold text-slate-700">99.2% indexado</span>
+              <span class="font-mono font-semibold text-slate-700">
+                Pág. {{ catalogService.currentPage() }}/{{ catalogService.totalPages() }}
+              </span>
             </div>
           </div>
 
@@ -390,8 +407,10 @@
             <div
               class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500"
             >
-              <span>Distribuidos en 4 sedes</span>
-              <span class="font-mono font-semibold text-slate-700">Promedio 3.4 / título</span>
+              <span>En vista actual</span>
+              <span class="font-mono font-semibold text-slate-700">
+                Promedio {{ promedioEjemplaresPorTitulo() }} / título
+              </span>
             </div>
           </div>
 
@@ -411,7 +430,7 @@
                     {{ catalogService.stats().prestamosActivos }}
                   </span>
                   <span class="text-[11px] font-mono font-semibold text-purple-600">
-                    8.4% del acervo
+                    {{ porcentajeEnPrestamo() }}% en circulación
                   </span>
                 </div>
               </div>
@@ -424,11 +443,16 @@
             <!-- Progress Bar -->
             <div class="mt-4 pt-3 border-t border-slate-100 space-y-1.5">
               <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                <div class="bg-purple-600 h-full rounded-full" style="width: 32%"></div>
+                <div
+                  class="bg-purple-600 h-full rounded-full transition-all"
+                  [style.width.%]="porcentajeEnPrestamo()"
+                ></div>
               </div>
               <div class="flex items-center justify-between text-[11px] text-slate-500">
-                <span>38 por vencer hoy</span>
-                <span class="font-mono font-semibold text-slate-700">32% del cupo</span>
+                <span>{{ ejemplaresDisponibles() }} disponibles en sala</span>
+                <span class="font-mono font-semibold text-slate-700">
+                  {{ porcentajeEnPrestamo() }}% prestado
+                </span>
               </div>
             </div>
           </div>
@@ -460,8 +484,10 @@
             <div
               class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500"
             >
-              <span>Taller de Encuadernación</span>
-              <span class="font-mono font-semibold text-red-600">3 en estado crítico</span>
+              <span>Taller / Sala / Baja</span>
+              <span class="font-mono font-semibold text-amber-700">
+                {{ catalogService.stats().enRestauracion }} no prestables
+              </span>
             </div>
           </div>
         </div>
@@ -531,7 +557,7 @@
                   </th>
                   <th class="p-4">Código / Barcode</th>
                   <th class="p-4 min-w-[280px]">Título y Autoría</th>
-                  <th class="p-4">Dewey / Ubicación</th>
+                  <th class="p-4">Signatura / Ubicación</th>
                   <th class="p-4">Copias (Disp / Total)</th>
                   <th class="p-4">Estado de Acervo</th>
                   <th class="p-4 text-right">Acciones</th>
@@ -570,6 +596,7 @@
                         >
                           <img
                             [src]="book.portadaUrl"
+                            appBookCoverFallback
                             [alt]="book.titulo"
                             class="w-full h-full object-cover"
                           />
@@ -598,17 +625,25 @@
                       </button>
                     </td>
 
-                    <!-- Dewey / Ubicación -->
+                    <!-- Signatura / Ubicación (solo datos reales) -->
                     <td class="p-4 whitespace-nowrap">
-                      <div class="font-mono font-bold text-indigo-700 text-[11px]">
-                        {{ book.dewey ?? '005.13 COR' }}
-                      </div>
+                      @if (book.dewey) {
+                        <div class="font-mono font-bold text-indigo-700 text-[11px]">
+                          {{ book.dewey }}
+                        </div>
+                      }
                       <div class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
                         <i class="pi pi-map-marker text-[10px] text-slate-400"></i>
-                        <span>
-                          {{ book.ubicacionPasillo ?? 'Pasillo A-01' }} ·
-                          {{ book.ubicacionEstante ?? 'Estante 01' }}
-                        </span>
+                        @if (book.ubicacionPasillo || book.ubicacionEstante) {
+                          <span>
+                            {{ book.ubicacionPasillo ?? '—' }} ·
+                            {{ book.ubicacionEstante ?? '—' }}
+                          </span>
+                        } @else if (book.formato === 'DIGITAL') {
+                          <span>Recurso digital</span>
+                        } @else {
+                          <span>Ubicación en la ficha</span>
+                        }
                       </div>
                     </td>
 
@@ -715,6 +750,66 @@
               </tbody>
             </table>
           </div>
+
+          <!-- Paginador dinámico del Inventario General -->
+          <div
+            class="border-t border-slate-200/80 bg-slate-50/70 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div class="text-xs text-slate-500">
+              Mostrando
+              <strong class="font-mono text-slate-900">{{ inventoryFirstItem() }}</strong>
+              a
+              <strong class="font-mono text-slate-900">{{ inventoryLastItem() }}</strong>
+              de
+              <strong class="font-mono text-slate-900">{{ catalogService.totalItems() }}</strong>
+              títulos · Página
+              <strong class="font-mono text-slate-900">{{ catalogService.currentPage() }}</strong>
+              de
+              <strong class="font-mono text-slate-900">{{ catalogService.totalPages() }}</strong>
+            </div>
+
+            <div
+              class="flex items-center gap-1"
+              role="navigation"
+              aria-label="Paginación inventario"
+            >
+              <button
+                type="button"
+                (click)="catalogService.setPage(catalogService.currentPage() - 1)"
+                [disabled]="catalogService.currentPage() <= 1"
+                class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                <i class="pi pi-chevron-left text-[10px] mr-1" aria-hidden="true"></i>
+                Anterior
+              </button>
+
+              @for (p of inventoryPageNumbers(); track p) {
+                <button
+                  type="button"
+                  (click)="catalogService.setPage(p)"
+                  [class.bg-slate-900]="catalogService.currentPage() === p"
+                  [class.text-white]="catalogService.currentPage() === p"
+                  [class.border-slate-900]="catalogService.currentPage() === p"
+                  [class.bg-white]="catalogService.currentPage() !== p"
+                  [class.border-slate-200]="catalogService.currentPage() !== p"
+                  [class.text-slate-700]="catalogService.currentPage() !== p"
+                  class="w-8 h-8 rounded-lg border font-mono text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  {{ p }}
+                </button>
+              }
+
+              <button
+                type="button"
+                (click)="catalogService.setPage(catalogService.currentPage() + 1)"
+                [disabled]="catalogService.currentPage() >= catalogService.totalPages()"
+                class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                Siguiente
+                <i class="pi pi-chevron-right text-[10px] ml-1" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
         </div>
       }
 
@@ -753,6 +848,11 @@
       <!-- ==================== VISTA 7: CONFIGURACIÓN ==================== -->
       @if (activeSection() === 'CONFIG') {
         <app-configuracion-tarifas />
+      }
+
+      <!-- ==================== VISTA 8: BUFFER Y MODO OFFLINE ==================== -->
+      @if (activeSection() === 'BUFFER_LOCAL') {
+        <app-sync-panel />
       }
 
       <!-- ==================== VISTA 5: USUARIOS Y CARNETS ==================== -->
@@ -803,7 +903,12 @@
     <form [formGroup]="updateStatusForm" (ngSubmit)="submitStatusUpdate()" class="space-y-4 pt-2">
       <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
         <h4 class="text-xs font-bold text-slate-900">{{ book.titulo }}</h4>
-        <p class="text-[11px] text-slate-500">{{ book.autor }} · Dewey: {{ book.dewey }}</p>
+        <p class="text-[11px] text-slate-500">
+          {{ book.autor }}
+          @if (book.dewey) {
+            · Signatura: {{ book.dewey }}
+          }
+        </p>
       </div>
 
       <div>
