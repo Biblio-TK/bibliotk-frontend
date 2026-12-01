@@ -13,6 +13,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { Ripple } from 'primeng/ripple';
+import { SiteNavbarComponent } from '../../shared/components/site-navbar/site-navbar.component';
 import { ThemeService } from '../../core/theme/theme.service';
 import { FlyingBooksClosingComponent } from '../../shared/components/flying-books-closing/flying-books-closing.component';
 import { SpotlightDirective } from '../../shared/directives/spotlight.directive';
@@ -34,7 +35,14 @@ const easeOutExpo = (t: number): number => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [RouterLink, ButtonModule, Ripple, SpotlightDirective, FlyingBooksClosingComponent],
+  imports: [
+    RouterLink,
+    ButtonModule,
+    Ripple,
+    SpotlightDirective,
+    FlyingBooksClosingComponent,
+    SiteNavbarComponent,
+  ],
   templateUrl: './landing.component.html',
   styleUrl: './landing.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,9 +60,6 @@ export class LandingComponent implements AfterViewInit {
   private readonly heroRef = viewChild<ElementRef<HTMLElement>>('heroSection');
   private readonly tiltRef = viewChild<ElementRef<HTMLElement>>('tiltFrame');
 
-  private dropletTimer = 0;
-
-  protected readonly isScrolled = signal(false);
   protected readonly isMounted = signal(false);
   protected readonly revealReady = signal(false);
   protected readonly reducedMotion = signal(false);
@@ -152,25 +157,6 @@ export class LandingComponent implements AfterViewInit {
     this.setupHeroTilt();
   }
 
-  /** Reacción elástica de gota en gravedad cero al tocar o pulsar la Navbar con el cursor. */
-  protected onNavDropletTouch(event: PointerEvent, mode: 'hover' | 'click'): void {
-    if (this.reducedMotion()) {
-      return;
-    }
-    const navEl = event.currentTarget;
-    if (!(navEl instanceof HTMLElement)) {
-      return;
-    }
-    const cls = mode === 'click' ? 'is-droplet-click' : 'is-droplet-hover';
-    navEl.classList.remove('is-droplet-hover', 'is-droplet-click');
-    void navEl.offsetWidth;
-    navEl.classList.add(cls);
-    window.clearTimeout(this.dropletTimer);
-    this.dropletTimer = window.setTimeout(() => {
-      navEl.classList.remove('is-droplet-hover', 'is-droplet-click');
-    }, 700);
-  }
-
   private startHeroVideo(): void {
     const video = this.videoRef()?.nativeElement;
     if (!video) {
@@ -266,7 +252,6 @@ export class LandingComponent implements AfterViewInit {
     let frame = 0;
     const update = (): void => {
       frame = 0;
-      this.isScrolled.set(window.scrollY > 24);
 
       const section = this.narrativeRef()?.nativeElement;
       if (section) {
