@@ -548,7 +548,7 @@
                   </th>
                   <th class="p-4">Código / Barcode</th>
                   <th class="p-4 min-w-[280px]">Título y Autoría</th>
-                  <th class="p-4">Dewey / Ubicación</th>
+                  <th class="p-4">Signatura / Ubicación</th>
                   <th class="p-4">Copias (Disp / Total)</th>
                   <th class="p-4">Estado de Acervo</th>
                   <th class="p-4 text-right">Acciones</th>
@@ -615,17 +615,25 @@
                       </button>
                     </td>
 
-                    <!-- Dewey / Ubicación -->
+                    <!-- Signatura / Ubicación (solo datos reales) -->
                     <td class="p-4 whitespace-nowrap">
-                      <div class="font-mono font-bold text-indigo-700 text-[11px]">
-                        {{ book.dewey ?? '005.13 COR' }}
-                      </div>
+                      @if (book.dewey) {
+                        <div class="font-mono font-bold text-indigo-700 text-[11px]">
+                          {{ book.dewey }}
+                        </div>
+                      }
                       <div class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
                         <i class="pi pi-map-marker text-[10px] text-slate-400"></i>
-                        <span>
-                          {{ book.ubicacionPasillo ?? 'Pasillo A-01' }} ·
-                          {{ book.ubicacionEstante ?? 'Estante 01' }}
-                        </span>
+                        @if (book.ubicacionPasillo || book.ubicacionEstante) {
+                          <span>
+                            {{ book.ubicacionPasillo ?? '—' }} ·
+                            {{ book.ubicacionEstante ?? '—' }}
+                          </span>
+                        } @else if (book.formato === 'DIGITAL') {
+                          <span>Recurso digital</span>
+                        } @else {
+                          <span>Ubicación en la ficha</span>
+                        }
                       </div>
                     </td>
 
@@ -825,7 +833,12 @@
     <form [formGroup]="updateStatusForm" (ngSubmit)="submitStatusUpdate()" class="space-y-4 pt-2">
       <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
         <h4 class="text-xs font-bold text-slate-900">{{ book.titulo }}</h4>
-        <p class="text-[11px] text-slate-500">{{ book.autor }} · Dewey: {{ book.dewey }}</p>
+        <p class="text-[11px] text-slate-500">
+          {{ book.autor }}
+          @if (book.dewey) {
+            · Signatura: {{ book.dewey }}
+          }
+        </p>
       </div>
 
       <div>
