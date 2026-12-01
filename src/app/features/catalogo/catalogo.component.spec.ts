@@ -1,37 +1,84 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { Api } from '../../core/api/api';
-import { obtenerMisPrestamos_1 as obtenerMisPrestamos } from '../../core/api/fn/prestamos/obtener-mis-prestamos-1';
+import { buscarLibrosCatalogo } from '../../core/api/fn/catalogo/buscar-libros-catalogo';
+import { listarCategoriasCatalogo } from '../../core/api/fn/catalogo/listar-categorias-catalogo';
+import { obtenerRecomendacionesPorLector } from '../../core/api/fn/catalogo/obtener-recomendaciones-por-lector';
 import { AuthService } from '../../core/auth/auth.service';
-import { crearPanel } from '../lector/testing/prestamos.fixture';
 import { CatalogoComponent } from './catalogo.component';
+import { CatalogoPublicoService } from './services/catalogo-publico.service';
+import { crearTarjeta } from './testing/catalogo.fixture';
 
-interface UsuarioPrueba {
-  id: string;
-  nombre: string;
-  rol: string;
-  limiteLibros: number;
-  diasPrestamo: number;
+const RUTAS: Record<string, string> = {
+  ADMIN: '/admin',
+  BIBLIOTECARIO: '/bibliotecario',
+  LECTOR: '/lector',
+};
+
+function pagina(hasNextPage = false) {
+  return {
+    items: [crearTarjeta()],
+    meta: {
+      page: 1,
+      limit: 12,
+      totalItems: hasNextPage ? 20 : 1,
+      totalPages: hasNextPage ? 2 : 1,
+      hasNextPage,
+      hasPreviousPage: false,
+    },
+  };
 }
 
-describe('CatalogoComponent: accesos del lector', () => {
+describe('CatalogoComponent', () => {
   const invoke = vi.fn();
   let fixture: ComponentFixture<CatalogoComponent>;
 
   const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
+  const llamadas = (fn: unknown) => invoke.mock.calls.filter(([f]) => f === fn);
+  const ultimaBusqueda = () => llamadas(buscarLibrosCatalogo).at(-1)?.[1];
 
-  async function montar(rol: string | null): Promise<void> {
-    const usuario: UsuarioPrueba | null = rol
-      ? { id: 'u1', nombre: 'Ana', rol, limiteLibros: 5, diasPrestamo: 21 }
-      : null;
+  async function estabilizar(): Promise<void> {
+    for (let i = 0; i < 4; i++) {
+      fixture.detectChanges();
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+    fixture.detectChanges();
+  }
+
+  async function montar(
+    rol: string | null,
+    opciones: {
+      q?: string;
+      error?: boolean;
+      hasNextPage?: boolean;
+      previo?: (s: CatalogoPublicoService) => void;
+    } = {},
+  ): Promise<void> {
+    const usuario = rol ? { id: 'u1', nombre: 'Ana', rol } : null;
     invoke.mockReset();
-    invoke.mockImplementation((fn: unknown) =>
-      fn === obtenerMisPrestamos
-        ? Promise.resolve(crearPanel({ prestamosActivosCount: 2 }))
-        : Promise.resolve({ data: [], meta: { page: 1, limit: 12, totalItems: 0, totalPages: 1 } }),
-    );
+    invoke.mockImplementation((fn: unknown) => {
+      if (fn === listarCategoriasCatalogo) {
+        return Promise.resolve([
+          { id: 5, nombre: 'Tecnología', descripcion: null, totalLibros: 7 },
+          { id: 6, nombre: 'Historia', descripcion: null, totalLibros: 3 },
+        ]);
+      }
+      if (fn === obtenerRecomendacionesPorLector) {
+        return Promise.resolve([
+          {
+            ...crearTarjeta({ id: 'r1', titulo: 'Refactoring' }),
+            motivoRecomendacion: 'MISMO_AUTOR',
+          },
+        ]);
+      }
+      if (opciones.error) {
+        return Promise.reject({ error: { message: 'Catálogo fuera de servicio.' } });
+      }
+      return Promise.resolve(pagina(opciones.hasNextPage));
+    });
+
     TestBed.configureTestingModule({
       imports: [CatalogoComponent],
       providers: [
@@ -40,79 +87,185 @@ describe('CatalogoComponent: accesos del lector', () => {
         { provide: Api, useValue: { invoke } },
         {
           provide: AuthService,
-          useValue: { currentUser: signal(usuario), isAuthenticated: signal(!!usuario) },
+          useValue: {
+            currentUser: signal(usuario),
+            isAuthenticated: signal(!!usuario),
+            getRedirectUrlForRole: (r: string) => RUTAS[r] ?? '/lector',
+            logout: vi.fn(),
+          },
+        },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { queryParamMap: convertToParamMap(opciones.q ? { q: opciones.q } : {}) },
+          },
         },
       ],
     });
+    opciones.previo?.(TestBed.inject(CatalogoPublicoService));
     fixture = TestBed.createComponent(CatalogoComponent);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    await estabilizar();
   }
 
-  it('muestra al lector su conteo real y sus condiciones', async () => {
-    await montar('LECTOR');
-
-    expect(el().querySelector('a[href="/lector"]')?.textContent).toContain('2');
-    expect(el().textContent).toContain('5 libros simultáneos');
-    expect(el().textContent).toContain('21 días naturales');
-  });
-
-  it.each([null, 'ADMIN', 'BIBLIOTECARIO'])('no consulta préstamos de lector (%s)', async (rol) => {
-    await montar(rol);
-
-    expect(invoke).not.toHaveBeenCalledWith(obtenerMisPrestamos);
-    expect(el().textContent).not.toContain('7 días naturales');
-  });
-
-  it('ofrece los accesos del lector en móvil', async () => {
-    await montar('LECTOR');
-
-    const enlaces = [
-      ...el().querySelectorAll('nav[aria-label="Accesos móviles del lector"] a'),
-    ].map((a) => a.getAttribute('href'));
-    expect(enlaces).toEqual(['/catalogo', '/lector/credencial', '/lector']);
-  });
-
-  it('enlaza la guía del estudiante a la credencial', async () => {
-    await montar('LECTOR');
-
-    const guia = [...el().querySelectorAll('a')].find((a) =>
-      a.textContent?.includes('Guía del Estudiante'),
-    );
-    expect(guia?.getAttribute('href')).toBe('/lector/credencial');
-  });
-
-  it('abre y cierra el menú hamburguesa móvil con atributos ARIA y cierra al seleccionar opción', async () => {
-    await montar('LECTOR');
-
-    const toggle = el().querySelector<HTMLButtonElement>(
-      'button[aria-controls="catalogo-mobile-menu"]',
-    );
-    expect(toggle).not.toBeNull();
-    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
-    expect(el().querySelector('#catalogo-mobile-menu')).toBeNull();
-
-    toggle?.click();
-    fixture.detectChanges();
-    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
-    const menu = el().querySelector('#catalogo-mobile-menu');
-    expect(menu).not.toBeNull();
-
-    const link = menu?.querySelector<HTMLAnchorElement>('a[href="/lector/credencial"]');
-    expect(link).not.toBeNull();
-    link?.click();
-    fixture.detectChanges();
-    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
-    expect(el().querySelector('#catalogo-mobile-menu')).toBeNull();
-  });
-
-  it('renderiza la barra inferior móvil con acceso a catálogo, credencial QR y préstamos', async () => {
+  it('muestra el encabezado público al visitante, sin accesos del lector', async () => {
     await montar(null);
 
-    const bottomLinks = [
-      ...el().querySelectorAll('nav[aria-label="Navegación inferior móvil"] a'),
-    ].map((a) => a.getAttribute('href'));
-    expect(bottomLinks).toEqual(['/catalogo', '/lector/credencial', '/lector']);
+    expect(el().querySelector('header a.nav-link[href="/"]')?.textContent).toContain('Inicio');
+    expect(el().querySelector('header a.nav-link[href="/catalogo"]')?.textContent).toContain(
+      'Catálogo',
+    );
+    expect(el().querySelector('header a[href^="/login"]')?.textContent).toContain('Iniciar Sesión');
+    expect(el().querySelector('header button[aria-label*="modo"]')).not.toBeNull();
+    expect(el().textContent).not.toContain('Mi Credencial');
+    expect(el().textContent).not.toContain('Mis Préstamos');
+    expect(el().textContent).not.toContain('Recomendado para ti');
+    expect(llamadas(obtenerRecomendacionesPorLector)).toHaveLength(0);
+  });
+
+  it('muestra libros con disponibilidad y ubicación reales a todos', async () => {
+    await montar(null);
+
+    const texto = el().textContent ?? '';
+    expect(texto).toContain('Design Patterns');
+    expect(texto).toContain('Disponible ahora');
+    expect(texto).toContain('Pasillo A-02');
+    expect(texto).toContain('Estante 04');
+  });
+
+  it('al lector le da su panel y sus recomendaciones', async () => {
+    await montar('LECTOR');
+
+    expect(el().querySelector('header a[href="/lector"]')?.textContent).toContain('Mi panel');
+    expect(el().querySelector('header a[href^="/login"]')).toBeNull();
+    expect(llamadas(obtenerRecomendacionesPorLector)[0][1]).toEqual({ usuarioId: 'u1', limit: 6 });
+    expect(el().textContent).toContain('Recomendado para ti');
+    expect(el().textContent).toContain('Refactoring');
+    expect(el().textContent).toContain('Del mismo autor');
+  });
+
+  it('al personal lo manda a su panel y no le pide recomendaciones', async () => {
+    await montar('BIBLIOTECARIO');
+
+    expect(el().querySelector('header a[href="/bibliotecario"]')?.textContent).toContain(
+      'Mi panel',
+    );
+    expect(llamadas(obtenerRecomendacionesPorLector)).toHaveLength(0);
+    expect(el().textContent).not.toContain('Recomendado para ti');
+  });
+
+  it('lista las categorías reales con su conteo y filtra por una', async () => {
+    await montar(null);
+
+    const boton = [...el().querySelectorAll<HTMLButtonElement>('[data-categoria]')].find((b) =>
+      b.textContent?.includes('Historia'),
+    );
+    expect(boton?.textContent).toContain('3');
+    boton?.click();
+    await estabilizar();
+
+    expect(ultimaBusqueda()).toEqual(expect.objectContaining({ categoriaId: 6, page: 1 }));
+  });
+
+  it('envía la búsqueda, el formato, la disponibilidad y el orden al servidor', async () => {
+    await montar(null);
+
+    const buscador = el().querySelector<HTMLInputElement>('#busqueda-catalogo')!;
+    buscador.value = 'gamma';
+    buscador.dispatchEvent(new Event('input'));
+    el().querySelector<HTMLFormElement>('form[role="search"]')!.dispatchEvent(new Event('submit'));
+    await estabilizar();
+    expect(ultimaBusqueda()).toEqual(expect.objectContaining({ busqueda: 'gamma' }));
+
+    const formato = el().querySelector<HTMLSelectElement>('#formato-catalogo')!;
+    formato.value = 'DIGITAL';
+    formato.dispatchEvent(new Event('change'));
+    await estabilizar();
+    expect(ultimaBusqueda()).toEqual(expect.objectContaining({ formato: 'DIGITAL' }));
+
+    const disponibilidad = el().querySelector<HTMLSelectElement>('#disponibilidad-catalogo')!;
+    expect([...disponibilidad.options].map((o) => o.textContent?.trim())).toEqual([
+      'Todas',
+      'Disponible ahora',
+      'Solo consulta en sala',
+      'No disponible',
+    ]);
+    disponibilidad.value = 'NO_DISPONIBLE';
+    disponibilidad.dispatchEvent(new Event('change'));
+    await estabilizar();
+    expect(ultimaBusqueda()).toEqual(expect.objectContaining({ disponibilidad: 'NO_DISPONIBLE' }));
+    expect(ultimaBusqueda()).not.toHaveProperty('soloDisponibles');
+
+    const orden = el().querySelector<HTMLSelectElement>('#orden-catalogo')!;
+    orden.value = 'TITULO_ASC';
+    orden.dispatchEvent(new Event('change'));
+    await estabilizar();
+    expect(ultimaBusqueda()).toEqual(expect.objectContaining({ orden: 'TITULO_ASC', page: 1 }));
+  });
+
+  it('arranca con la búsqueda que llega en ?q=', async () => {
+    await montar(null, { q: 'patrones' });
+
+    expect(llamadas(buscarLibrosCatalogo)).toHaveLength(1);
+    expect(ultimaBusqueda()).toEqual(expect.objectContaining({ busqueda: 'patrones' }));
+  });
+
+  it('pasa de página en el servidor', async () => {
+    await montar(null, { hasNextPage: true });
+
+    el().querySelector<HTMLButtonElement>('button[aria-label="Página siguiente"]')!.click();
+    await estabilizar();
+
+    expect(ultimaBusqueda()).toEqual(expect.objectContaining({ page: 2 }));
+  });
+
+  it('abre la ficha pública del libro sin pedir sesión', async () => {
+    await montar(null);
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    el().querySelector<HTMLElement>('app-book-card article')!.click();
+
+    expect(navegar).toHaveBeenCalledWith(['/catalogo', 'l1']);
+    expect(el().textContent).not.toContain('Inicia sesión para');
+  });
+
+  it('muestra el error del backend y permite reintentar', async () => {
+    await montar(null, { error: true });
+
+    expect(el().textContent).toContain('Catálogo fuera de servicio.');
+    const antes = llamadas(buscarLibrosCatalogo).length;
+    el().querySelector<HTMLButtonElement>('[data-reintentar]')!.click();
+    await estabilizar();
+    expect(llamadas(buscarLibrosCatalogo).length).toBe(antes + 1);
+  });
+
+  it('al volver al catálogo conserva todos los filtros y los muestra', async () => {
+    await montar(null, {
+      previo: (s) => {
+        s.busqueda.set('borges');
+        s.categoriaId.set(6);
+        s.orden.set('TITULO_ASC');
+      },
+    });
+
+    expect(ultimaBusqueda()).toEqual(
+      expect.objectContaining({ busqueda: 'borges', categoriaId: 6, orden: 'TITULO_ASC' }),
+    );
+    expect(el().querySelector<HTMLInputElement>('#busqueda-catalogo')!.value).toBe('borges');
+    expect(el().querySelector<HTMLSelectElement>('#orden-catalogo')!.value).toBe('TITULO_ASC');
+  });
+
+  it('una búsqueda que llega en ?q= empieza con los demás filtros limpios', async () => {
+    await montar(null, {
+      q: 'patrones',
+      previo: (s) => {
+        s.categoriaId.set(6);
+        s.disponibilidad.set('PRESTAMO_EN_SALA');
+      },
+    });
+
+    const params = ultimaBusqueda();
+    expect(params).toEqual(expect.objectContaining({ busqueda: 'patrones', page: 1 }));
+    expect(params).not.toHaveProperty('categoriaId');
+    expect(params).not.toHaveProperty('disponibilidad');
   });
 });

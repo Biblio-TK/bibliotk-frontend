@@ -24,6 +24,16 @@ export interface BookCardItem {
   totalCopies?: number;
   ubicacionPasillo?: string | null;
   ubicacionEstante?: string | null;
+  /** Etiqueta del catálogo público; si existe, manda sobre el cálculo por copias. */
+  etiquetaDisponibilidad?: 'DISPONIBLE_AHORA' | 'PRESTAMO_EN_SALA' | 'NO_DISPONIBLE';
+}
+
+function conPrefijo(valor: string | null | undefined, prefijo: string): string | null {
+  const limpio = valor?.trim();
+  if (!limpio) {
+    return null;
+  }
+  return limpio.toLowerCase().startsWith(prefijo.toLowerCase()) ? limpio : `${prefijo} ${limpio}`;
 }
 
 /**
@@ -61,12 +71,12 @@ export class BookCardComponent<T extends BookCardItem = BookCardItem> {
     return raw ? `ISBN ${raw}` : 'Sin ISBN';
   });
 
-  protected readonly pasilloLabel = computed(
-    () => this.book().ubicacionPasillo?.trim() || 'Pasillo A-01',
+  protected readonly pasilloLabel = computed(() =>
+    conPrefijo(this.book().ubicacionPasillo, 'Pasillo'),
   );
 
-  protected readonly estanteLabel = computed(
-    () => this.book().ubicacionEstante?.trim() || 'Estante 01',
+  protected readonly estanteLabel = computed(() =>
+    conPrefijo(this.book().ubicacionEstante, 'Estante'),
   );
 
   protected onSelect(): void {
