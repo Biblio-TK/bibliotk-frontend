@@ -17,6 +17,7 @@ import type { UsuarioPublicoDto } from '../../../core/api/models/usuario-publico
 import { mensajeDeError } from '../../../core/services/api-error.util';
 
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_FOTO_URL_LENGTH = 2048; // Límite @MaxLength(2048) en CrearSolicitudUsuarioDto del backend
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 function passwordsMatchValidator(control: AbstractControl): ValidationErrors | null {
@@ -151,6 +152,7 @@ export class RegistroSolicitudComponent {
     }
 
     const val = this.formulario.getRawValue();
+    const fotoNormalizada = await this.normalizarFotografiaUrl(this.fotoPreview());
     const body: CrearSolicitudUsuarioDto = {
       matriculaOIdentificador: val.matriculaOIdentificador.trim(),
       nombre: val.nombre.trim(),
@@ -159,7 +161,7 @@ export class RegistroSolicitudComponent {
       password: val.password,
       telefono: val.telefono.trim() || null,
       carreraOArea: val.carreraOArea.trim() || null,
-      fotografiaUrl: this.fotoPreview(),
+      fotografiaUrl: fotoNormalizada,
     };
 
     this.enviando.set(true);
@@ -197,5 +199,43 @@ export class RegistroSolicitudComponent {
     } finally {
       this.enviando.set(false);
     }
+  }
+
+  /**
+   * Ajusta la fotografía al límite `@MaxLength(2048)` de `CrearSolicitudUsuarioDto` en backend,
+   * generando una miniatura compacta o enviando `null` si excede la longitud permitida.
+   */
+  private async normalizarFotografiaUrl(raw: string | null): Promise<string | null> {
+    if (!raw) return null;
+    if (raw.length <= MAX_FOTO_URL_LENGTH) return raw;
+    if (typeof document === 'undefined' || typeof Image === 'undefined') return null;
+
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 36;
+          canvas.height = 36;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(null);
+            return;
+          }
+          ctx.drawImage(img, 0, 0, 36, 36);
+          const webp = canvas.toDataURL('image/webp', 0.4);
+          if (webp.length <= MAX_FOTO_URL_LENGTH) {
+            resolve(webp);
+            return;
+          }
+          const jpeg = canvas.toDataURL('image/jpeg', 0.35);
+          resolve(jpeg.length <= MAX_FOTO_URL_LENGTH ? jpeg : null);
+        } catch {
+          resolve(null);
+        }
+      };
+      img.onerror = () => resolve(null);
+      img.src = raw;
+    });
   }
 }

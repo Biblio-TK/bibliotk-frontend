@@ -1,6 +1,13 @@
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  ApplicationConfig,
+  inject,
+  isDevMode,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { provideRouter } from '@angular/router';
+import { provideServiceWorker } from '@angular/service-worker';
 import Aura from '@primeuix/themes/aura';
 import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
@@ -9,6 +16,7 @@ import { environment } from '../environments/environment';
 import { routes } from './app.routes';
 import { provideApiConfiguration } from './core/api/api-configuration';
 import { authInterceptor } from './core/auth/auth.interceptor';
+import { OfflineSyncService } from './core/services/offline-sync.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -17,6 +25,14 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     provideApiConfiguration(environment.apiUrl),
     MessageService,
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: !isDevMode(),
+      registrationStrategy: 'registerWhenStable:30000',
+    }),
+    // Instancia el motor offline al arrancar para escuchar reconexiones aunque el panel no esté abierto.
+    provideAppInitializer(() => {
+      inject(OfflineSyncService);
+    }),
     providePrimeNG({
       theme: {
         preset: Aura,

@@ -41,6 +41,13 @@ export interface BuscarLibrosCatalogo$Params {
   soloDisponibles?: boolean;
 
   /**
+   * Filtra por la etiqueta de disponibilidad que muestra cada tarjeta
+   * ('DISPONIBLE_AHORA', 'PRESTAMO_EN_SALA' o 'NO_DISPONIBLE'). Usa la misma regla
+   * que `disponibilidad.etiquetaDisponibilidad`: un libro digital siempre está disponible.
+   */
+  disponibilidad?: 'DISPONIBLE_AHORA' | 'PRESTAMO_EN_SALA' | 'NO_DISPONIBLE';
+
+  /**
    * Criterio de ordenamiento de los resultados ('RELEVANCIA', 'TITULO_ASC', 'ANIO_DESC', 'MAS_RECIENTES').
    */
   orden?: 'RELEVANCIA' | 'TITULO_ASC' | 'ANIO_DESC' | 'MAS_RECIENTES';
@@ -60,6 +67,7 @@ export function buscarLibrosCatalogo(
     rb.query('categoriaId', params.categoriaId, {});
     rb.query('formato', params.formato, {});
     rb.query('soloDisponibles', params.soloDisponibles, {});
+    rb.query('disponibilidad', params.disponibilidad, {});
     rb.query('orden', params.orden, {});
   }
 

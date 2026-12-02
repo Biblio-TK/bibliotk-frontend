@@ -54,4 +54,27 @@ describe('LectorNavbarComponent', () => {
 
     expect(logout).toHaveBeenCalledTimes(1);
   });
+
+  it('abre y cierra el menú móvil accesible y muestra la barra inferior', () => {
+    const toggle = el().querySelector<HTMLButtonElement>(
+      'button[aria-controls="lector-mobile-menu"]',
+    );
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(el().querySelector('#lector-mobile-menu')).toBeNull();
+
+    toggle?.click();
+    fixture.detectChanges();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+    expect(el().querySelector('#lector-mobile-menu')).not.toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(el().querySelector('#lector-mobile-menu')).toBeNull();
+
+    const bottomLinks = [
+      ...el().querySelectorAll('nav[aria-label="Navegación inferior móvil"] a'),
+    ].map((a) => a.getAttribute('href'));
+    expect(bottomLinks).toEqual(['/catalogo', '/lector/credencial', '/lector']);
+  });
 });

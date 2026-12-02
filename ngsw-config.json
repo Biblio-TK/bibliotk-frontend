@@ -1,0 +1,55 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "navigationUrls": ["/**", "!/**/*.*", "!/**/*__*", "!/**/*__*/**", "!/api/**", "!/docs/**"],
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/favicon.ico", "/index.html", "/manifest.webmanifest", "/*.css", "/*.js"]
+      }
+    },
+    {
+      "name": "fonts-and-icons",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": [
+          "/fonts/**",
+          "/icons/**",
+          "/logo.png",
+          "/logo-bibliotk.png",
+          "/images/book-placeholder.svg",
+          "/assets/images/book-placeholder.webp"
+        ]
+      }
+    },
+    {
+      "name": "media-assets",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/assets/**", "/images/**", "/hero-poster*.jpg", "!**/*.mp4"]
+      }
+    }
+  ],
+  "dataGroups": [
+    {
+      "name": "api-catalogo",
+      "urls": [
+        "/api/catalogo/**",
+        "/api/libros/**",
+        "http://localhost:3000/catalogo/**",
+        "http://localhost:3000/libros/**"
+      ],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 100,
+        "maxAge": "1d",
+        "timeout": "5s"
+      }
+    }
+  ]
+}
