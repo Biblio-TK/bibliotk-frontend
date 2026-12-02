@@ -1,0 +1,543 @@
+<div
+  class="min-h-screen bg-[#f8fafc] text-slate-800 font-sans selection:bg-indigo-600 selection:text-white flex flex-col justify-between"
+>
+  <!-- Barra superior limpia -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+    <div class="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
+      <a routerLink="/" class="flex items-center gap-2.5 group focus:outline-hidden">
+        <div class="h-9 w-9 rounded-xl bg-linear-to-tr from-blue-700 to-indigo-600 p-0.5 shadow-xs">
+          <img src="/logo.png" alt="Biblio-TK" class="h-full w-full object-contain" />
+        </div>
+        <div class="flex flex-col">
+          <span class="font-display text-xl font-bold leading-none tracking-tight text-slate-900">
+            Biblio<span class="text-indigo-600">-TK</span>
+          </span>
+          <span class="font-mono text-[9px] font-bold uppercase tracking-widest text-slate-400">
+            Registro de Lectores
+          </span>
+        </div>
+      </a>
+
+      <div class="flex items-center gap-2.5">
+        <a
+          routerLink="/catalogo"
+          class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors"
+        >
+          <i class="pi pi-book text-xs text-indigo-600" aria-hidden="true"></i>
+          <span>Catálogo</span>
+        </a>
+        <a
+          routerLink="/login"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold transition-colors"
+        >
+          <span>Iniciar Sesión</span>
+          <i class="pi pi-arrow-right text-[10px]" aria-hidden="true"></i>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-10 flex-1">
+    @if (solicitudConfirmada(); as cuenta) {
+      <!-- Confirmación de solicitud enviada (estado PENDIENTE) -->
+      <section
+        data-testid="confirmacion-solicitud"
+        class="rounded-3xl border border-emerald-200 bg-white p-8 sm:p-10 shadow-sm text-center space-y-5"
+      >
+        <div
+          class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200"
+        >
+          <i class="pi pi-check-circle text-3xl" aria-hidden="true"></i>
+        </div>
+
+        <div class="space-y-2">
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 font-mono text-[11px] font-bold uppercase text-amber-800"
+          >
+            <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+            Estado: {{ cuenta.estado }}
+          </span>
+          <h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+            ¡Solicitud de inscripción enviada!
+          </h1>
+          <p class="mx-auto max-w-lg text-sm text-slate-600 leading-relaxed">
+            Gracias,
+            <strong class="text-slate-900">{{ cuenta.nombre }} {{ cuenta.apellidos }}</strong
+            >. Tu cuenta quedó registrada en estado <strong class="font-mono">PENDIENTE</strong> de
+            aprobación por el personal de biblioteca. Una vez validada, se activará tu
+            <strong>Credencial Digital QR</strong> y podrás iniciar sesión.
+          </p>
+        </div>
+
+        <div
+          class="mx-auto max-w-md rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left text-xs space-y-1.5 font-mono"
+        >
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-500">Matrícula / ID:</span>
+            <span class="font-bold text-slate-900">{{ cuenta.matriculaOIdentificador }}</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-500">Correo:</span>
+            <span class="font-semibold text-slate-800 truncate">{{ cuenta.email }}</span>
+          </div>
+          <div class="flex justify-between gap-2">
+            <span class="text-slate-500">Estado actual:</span>
+            <span class="font-bold text-amber-700">{{ cuenta.estado }}</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <a
+            routerLink="/login"
+            class="px-6 py-2.5 rounded-full bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold transition-colors"
+          >
+            Ir a Iniciar Sesión
+          </a>
+          <a
+            routerLink="/catalogo"
+            class="px-6 py-2.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
+          >
+            Explorar Catálogo Público
+          </a>
+        </div>
+      </section>
+    } @else {
+      <!-- Encabezado -->
+      <div class="mb-6 space-y-1.5">
+        <span class="font-mono text-[11px] font-bold uppercase tracking-widest text-indigo-600">
+          RF-01 · Solicitud de Acceso Institucional
+        </span>
+        <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+          Solicita tu inscripción a Biblio-TK
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500 max-w-2xl">
+          Completa tus datos y adjunta tu fotografía para tramitar tu credencial digital QR. El
+          personal bibliotecario revisará y activará tu cuenta.
+        </p>
+      </div>
+
+      <!-- Formulario -->
+      <form
+        [formGroup]="formulario"
+        (ngSubmit)="onSubmit()"
+        novalidate
+        class="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xs space-y-6"
+      >
+        @if (errorMensaje(); as errorMsg) {
+          <div
+            role="alert"
+            class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-medium text-rose-700 flex items-start gap-2.5"
+          >
+            <i class="pi pi-exclamation-circle text-sm mt-0.5 shrink-0" aria-hidden="true"></i>
+            <span>{{ errorMsg }}</span>
+          </div>
+        }
+
+        <!-- Sección 1: Fotografía para Credencial Digital QR -->
+        <div
+          class="flex flex-col sm:flex-row items-center gap-5 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 sm:p-5"
+        >
+          <div
+            class="h-24 w-24 shrink-0 overflow-hidden rounded-2xl border-2 border-dashed border-slate-300 bg-white flex items-center justify-center"
+          >
+            @if (fotoPreview(); as preview) {
+              <img
+                [src]="preview"
+                alt="Vista previa de fotografía para credencial"
+                class="h-full w-full object-cover"
+              />
+            } @else {
+              <div class="text-center text-slate-400">
+                <i class="pi pi-user text-2xl block" aria-hidden="true"></i>
+                <span class="font-mono text-[9px] uppercase">Foto QR</span>
+              </div>
+            }
+          </div>
+
+          <div class="flex-1 text-center sm:text-left space-y-2">
+            <h2 class="text-sm font-bold text-slate-900">Fotografía para Credencial Digital</h2>
+            <p class="text-xs text-slate-500">
+              Formato JPG, PNG o WebP (máx. 2 MB). Se utilizará exclusivamente en tu carnet digital
+              bibliotecario.
+            </p>
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+              <label
+                for="foto-solicitante"
+                class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 hover:bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors"
+              >
+                <i class="pi pi-camera text-xs" aria-hidden="true"></i>
+                <span>{{ fotoPreview() ? 'Cambiar fotografía' : 'Subir fotografía' }}</span>
+              </label>
+              <input
+                id="foto-solicitante"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                (change)="onFotoSeleccionada($event)"
+                class="sr-only"
+              />
+              @if (fotoPreview()) {
+                <button
+                  type="button"
+                  (click)="quitarFoto()"
+                  class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                >
+                  Quitar
+                </button>
+              }
+            </div>
+            @if (fotoNombre(); as nombreArchivo) {
+              <p class="font-mono text-[10px] text-emerald-700 truncate">
+                Archivo listo: {{ nombreArchivo }}
+              </p>
+            }
+            @if (errorFoto(); as errFoto) {
+              <p class="text-xs font-medium text-rose-600">{{ errFoto }}</p>
+            }
+          </div>
+        </div>
+
+        <!-- Sección 2: Datos Personales e Institucionales -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="reg-matricula" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Matrícula o Identificador Institucional *
+            </label>
+            <input
+              id="reg-matricula"
+              type="text"
+              formControlName="matriculaOIdentificador"
+              placeholder="Ej. 20260123 o DOC-0145"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-hidden"
+            />
+            @if (
+              formulario.controls.matriculaOIdentificador.touched &&
+              formulario.controls.matriculaOIdentificador.invalid
+            ) {
+              <p class="mt-1 text-[11px] text-rose-600">
+                Ingresa una matrícula o identificador válido (mín. 4 caracteres).
+              </p>
+            }
+          </div>
+
+          <div>
+            <label for="reg-email" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Correo Electrónico *
+            </label>
+            <input
+              id="reg-email"
+              type="email"
+              formControlName="email"
+              placeholder="tu.nombre@bibliotk.utt.edu.mx"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-hidden"
+            />
+            @if (formulario.controls.email.touched && formulario.controls.email.invalid) {
+              <p class="mt-1 text-[11px] text-rose-600">Ingresa un correo electrónico válido.</p>
+            }
+          </div>
+
+          <div>
+            <label for="reg-nombre" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Nombre(s) *
+            </label>
+            <input
+              id="reg-nombre"
+              type="text"
+              formControlName="nombre"
+              placeholder="Ej. Ana María"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-hidden"
+            />
+            @if (formulario.controls.nombre.touched && formulario.controls.nombre.invalid) {
+              <p class="mt-1 text-[11px] text-rose-600">El nombre es obligatorio.</p>
+            }
+          </div>
+
+          <div>
+            <label for="reg-apellidos" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Apellidos *
+            </label>
+            <input
+              id="reg-apellidos"
+              type="text"
+              formControlName="apellidos"
+              placeholder="Ej. López Martínez"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-hidden"
+            />
+            @if (formulario.controls.apellidos.touched && formulario.controls.apellidos.invalid) {
+              <p class="mt-1 text-[11px] text-rose-600">Los apellidos son obligatorios.</p>
+            }
+          </div>
+
+          <div>
+            <label for="reg-telefono" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Teléfono de Contacto *
+            </label>
+            <input
+              id="reg-telefono"
+              type="tel"
+              formControlName="telefono"
+              placeholder="Ej. 871 123 4567"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-hidden"
+            />
+            @if (formulario.controls.telefono.touched && formulario.controls.telefono.invalid) {
+              <p class="mt-1 text-[11px] text-rose-600">Ingresa un número telefónico válido.</p>
+            }
+          </div>
+
+          <div>
+            <label for="reg-carrera" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Carrera o Área Académica *
+            </label>
+            <input
+              id="reg-carrera"
+              type="text"
+              formControlName="carreraOArea"
+              placeholder="Ej. Ingeniería en Desarrollo de Software"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-hidden"
+            />
+            @if (
+              formulario.controls.carreraOArea.touched && formulario.controls.carreraOArea.invalid
+            ) {
+              <p class="mt-1 text-[11px] text-rose-600">Indica tu carrera o departamento.</p>
+            }
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="reg-direccion" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Dirección / Domicilio *
+            </label>
+            <input
+              id="reg-direccion"
+              type="text"
+              formControlName="direccion"
+              placeholder="Calle, número, colonia y ciudad"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-hidden"
+            />
+            @if (formulario.controls.direccion.touched && formulario.controls.direccion.invalid) {
+              <p class="mt-1 text-[11px] text-rose-600">
+                Ingresa tu dirección (mín. 6 caracteres).
+              </p>
+            }
+          </div>
+
+          <div>
+            <label for="reg-password" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Contraseña *
+            </label>
+            <div class="relative">
+              <input
+                id="reg-password"
+                [type]="mostrarPassword() ? 'text' : 'password'"
+                formControlName="password"
+                placeholder="Mínimo 8 caracteres"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 pr-10 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-hidden"
+              />
+              <button
+                type="button"
+                (click)="togglePassword()"
+                [attr.aria-label]="mostrarPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <i
+                  class="pi text-xs"
+                  [class.pi-eye-slash]="mostrarPassword()"
+                  [class.pi-eye]="!mostrarPassword()"
+                  aria-hidden="true"
+                ></i>
+              </button>
+            </div>
+            @if (formulario.controls.password.touched && formulario.controls.password.invalid) {
+              <p class="mt-1 text-[11px] text-rose-600">
+                La contraseña debe tener al menos 8 caracteres.
+              </p>
+            }
+          </div>
+
+          <div>
+            <label
+              for="reg-confirm-password"
+              class="block text-xs font-semibold text-slate-700 mb-1.5"
+            >
+              Confirmar Contraseña *
+            </label>
+            <input
+              id="reg-confirm-password"
+              [type]="mostrarPassword() ? 'text' : 'password'"
+              formControlName="confirmPassword"
+              placeholder="Repite tu contraseña"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-hidden"
+            />
+            @if (
+              formulario.controls.confirmPassword.touched && formulario.hasError('passwordMismatch')
+            ) {
+              <p class="mt-1 text-[11px] text-rose-600">Las contraseñas no coinciden.</p>
+            }
+          </div>
+        </div>
+
+        <!-- Sección 3: Consentimiento Obligatorio (Sec. 16.2 y 16.5) -->
+        <div class="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4 space-y-2">
+          <div class="flex items-start gap-3">
+            <input
+              id="reg-consentimiento"
+              type="checkbox"
+              formControlName="aceptaPrivacidadYReglamento"
+              class="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+            />
+            <label for="reg-consentimiento" class="text-xs text-slate-700 leading-relaxed">
+              He leído y acepto de manera explícita el
+              <button
+                type="button"
+                (click)="abrirModalLegal('PRIVACIDAD')"
+                class="font-semibold text-indigo-700 underline hover:text-indigo-900 cursor-pointer"
+              >
+                Aviso de Privacidad y Protección de Datos
+              </button>
+              y el
+              <button
+                type="button"
+                (click)="abrirModalLegal('REGLAMENTO')"
+                class="font-semibold text-indigo-700 underline hover:text-indigo-900 cursor-pointer"
+              >
+                Reglamento Interno de Préstamo Bibliotecario
+              </button>
+              de Biblio-TK. *
+            </label>
+          </div>
+          @if (
+            formulario.controls.aceptaPrivacidadYReglamento.touched &&
+            formulario.controls.aceptaPrivacidadYReglamento.invalid
+          ) {
+            <p class="text-[11px] font-medium text-rose-600 pl-7">
+              Debes aceptar el Aviso de Privacidad y el Reglamento Interno para continuar.
+            </p>
+          }
+        </div>
+
+        <!-- Acciones -->
+        <div class="flex flex-col-reverse sm:flex-row items-center justify-between gap-3 pt-2">
+          <a
+            routerLink="/login"
+            class="text-xs font-medium text-slate-500 hover:text-indigo-600 transition-colors"
+          >
+            ¿Ya tienes cuenta? Inicia sesión aquí
+          </a>
+
+          <button
+            type="submit"
+            [disabled]="enviando()"
+            class="w-full sm:w-auto px-7 py-3 rounded-full bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold tracking-tight inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            @if (enviando()) {
+              <i class="pi pi-spin pi-spinner text-xs" aria-hidden="true"></i>
+              <span>Enviando solicitud...</span>
+            } @else {
+              <span>Enviar Solicitud de Inscripción</span>
+              <i class="pi pi-send text-xs" aria-hidden="true"></i>
+            }
+          </button>
+        </div>
+      </form>
+    }
+  </main>
+
+  <footer
+    class="border-t border-slate-200/80 bg-white/80 py-5 text-center font-mono text-[11px] text-slate-400"
+  >
+    BIBLIO-TK · SISTEMA BIBLIOTECARIO INSTITUCIONAL
+  </footer>
+</div>
+
+<!-- Modal Aviso de Privacidad y Reglamento Interno (Sec. 16.2 y 16.5) -->
+<p-dialog
+  [header]="
+    pestanaLegal() === 'PRIVACIDAD'
+      ? 'Aviso de Privacidad y Protección de Datos'
+      : 'Reglamento Interno de Préstamo Bibliotecario'
+  "
+  [(visible)]="mostrarAvisoModal"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '94vw', maxWidth: '640px' }"
+>
+  <div class="space-y-4 text-xs text-slate-700 leading-relaxed">
+    <div class="flex gap-2 border-b border-slate-200 pb-3">
+      <button
+        type="button"
+        (click)="pestanaLegal.set('PRIVACIDAD')"
+        [class.bg-indigo-600]="pestanaLegal() === 'PRIVACIDAD'"
+        [class.text-white]="pestanaLegal() === 'PRIVACIDAD'"
+        [class.bg-slate-100]="pestanaLegal() !== 'PRIVACIDAD'"
+        [class.text-slate-600]="pestanaLegal() !== 'PRIVACIDAD'"
+        class="px-3.5 py-1.5 rounded-full font-semibold cursor-pointer transition-colors"
+      >
+        Aviso de Privacidad
+      </button>
+      <button
+        type="button"
+        (click)="pestanaLegal.set('REGLAMENTO')"
+        [class.bg-indigo-600]="pestanaLegal() === 'REGLAMENTO'"
+        [class.text-white]="pestanaLegal() === 'REGLAMENTO'"
+        [class.bg-slate-100]="pestanaLegal() !== 'REGLAMENTO'"
+        [class.text-slate-600]="pestanaLegal() !== 'REGLAMENTO'"
+        class="px-3.5 py-1.5 rounded-full font-semibold cursor-pointer transition-colors"
+      >
+        Reglamento de Préstamo
+      </button>
+    </div>
+
+    @if (pestanaLegal() === 'PRIVACIDAD') {
+      <div class="space-y-2.5">
+        <p class="font-bold text-slate-900">1. Responsable del Tratamiento de Datos</p>
+        <p>
+          La coordinación del Sistema Bibliotecario Institucional <strong>Biblio-TK</strong> es
+          responsable del resguardo y tratamiento de los datos personales recabados en este
+          formulario (nombre completo, matrícula, correo, teléfono, domicilio y fotografía).
+        </p>
+        <p class="font-bold text-slate-900">2. Finalidades del Uso</p>
+        <p>
+          Tus datos serán utilizados exclusivamente para: (a) verificar tu pertenencia institucional
+          y dictaminar el alta de cuenta, (b) emitir tu Credencial Digital con código QR, (c)
+          gestionar préstamos, devoluciones, avisos de vencimiento y multas en mostrador, y (d)
+          mantener la bitácora de auditoría institucional.
+        </p>
+        <p class="font-bold text-slate-900">3. Protección y Derechos ARCO</p>
+        <p>
+          Las contraseñas se almacenan encriptadas y ningún dato personal será compartido con
+          terceros ajenos a la institución. Podrás solicitar actualización o baja de tu expediente
+          directamente en mostrador de biblioteca.
+        </p>
+      </div>
+    } @else {
+      <div class="space-y-2.5">
+        <p class="font-bold text-slate-900">1. Vigencia de la Credencial Digital</p>
+        <p>
+          La credencial digital QR es personal e intransferible. Debe presentarse en mostrador para
+          cualquier préstamo o renovación de material bibliográfico.
+        </p>
+        <p class="font-bold text-slate-900">2. Límites y Plazos de Préstamo</p>
+        <p>
+          Cada lector activo puede mantener hasta <strong>3 ejemplares simultáneos</strong> por un
+          plazo estándar de <strong>14 días naturales</strong>, sujetos a disponibilidad y políticas
+          vigentes del sistema.
+        </p>
+        <p class="font-bold text-slate-900">3. Devolución, Multas y Condonaciones</p>
+        <p>
+          El retraso en la entrega genera una multa diaria conforme a la tarifa institucional
+          vigente, pagadera en efectivo en mostrador. Daños graves o extravío requieren reposición o
+          liquidación correspondiente. Cuentas con adeudos pendientes quedan bloqueadas para nuevos
+          préstamos hasta regularizar su situación.
+        </p>
+      </div>
+    }
+
+    <div class="pt-3 border-t border-slate-100 flex justify-end">
+      <button
+        type="button"
+        (click)="mostrarAvisoModal.set(false)"
+        class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold cursor-pointer"
+      >
+        Entendido
+      </button>
+    </div>
+  </div>
+</p-dialog>
