@@ -10,24 +10,16 @@ import { obtenerKpisUsuarios } from '../../core/api/fn/usuarios/obtener-kpis-usu
 import type { KpisUsuariosDto } from '../../core/api/models/kpis-usuarios-dto';
 import type { UsuarioConCredencialDto } from '../../core/api/models/usuario-con-credencial-dto';
 import { AuthService } from '../../core/auth/auth.service';
+import { ConfiguracionTarifasComponent } from '../multas/configuracion-tarifas.component';
 import { GestionMultasService } from '../multas/services/gestion-multas.service';
 import { DictamenDialogComponent } from '../usuarios/components/dictamen-dialog/dictamen-dialog.component';
 import {
   type AccionDictamen,
   DictamenUsuariosService,
 } from '../usuarios/services/dictamen-usuarios.service';
+import { AuditoriaLogsComponent } from './components/auditoria-logs/auditoria-logs.component';
 
 const SOLICITUDES_VISIBLES = 5;
-import { ConfiguracionTarifasComponent } from '../multas/configuracion-tarifas.component';
-
-interface AuditLog {
-  id: string;
-  modulo: string;
-  accion: string;
-  usuario: string;
-  ip: string;
-  fecha: string;
-}
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -40,6 +32,7 @@ interface AuditLog {
     ToastModule,
     ConfiguracionTarifasComponent,
     DictamenDialogComponent,
+    AuditoriaLogsComponent,
   ],
   templateUrl: './admin-dashboard.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -147,33 +140,6 @@ export class AdminDashboardComponent implements OnInit {
       this.librosRegistrados.set(null);
     }
   }
-
-  protected readonly auditLogs = signal<AuditLog[]>([
-    {
-      id: 'log-1',
-      modulo: 'AUTH',
-      accion: 'INICIO_SESION_EXITOSO',
-      usuario: 'admin@bibliotk.utt.edu.mx',
-      ip: '127.0.0.1',
-      fecha: 'Hace unos momentos',
-    },
-    {
-      id: 'log-2',
-      modulo: 'CIRCULACION',
-      accion: 'PRESTAMO_REGISTRADO',
-      usuario: 'bibliotecario@bibliotk.utt.edu.mx',
-      ip: '192.168.1.45',
-      fecha: 'Hace 24 minutos',
-    },
-    {
-      id: 'log-3',
-      modulo: 'SISTEMA',
-      accion: 'INICIALIZACION_BD',
-      usuario: 'SISTEMA_FLYWAY',
-      ip: '127.0.0.1',
-      fecha: 'Hoy, 08:00 AM',
-    },
-  ]);
 
   protected onLogout(): void {
     this.authService.logout();
