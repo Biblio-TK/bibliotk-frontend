@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '../../../core/auth/auth.service';
+import { ThemeService } from '../../../core/theme/theme.service';
 import { LoginComponent } from './login.component';
 
 describe('LoginComponent: estado de la cuenta', () => {
@@ -118,5 +119,42 @@ describe('LoginComponent: estado de la cuenta', () => {
     await new Promise((resolve) => setTimeout(resolve));
 
     expect(navigate).toHaveBeenCalledWith(destino);
+  });
+
+  it('alterna entre modo claro y modo oscuro con ThemeService desde /login', () => {
+    TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [
+        provideRouter([]),
+        MessageService,
+        {
+          provide: AuthService,
+          useValue: { isAuthenticated: () => false, currentUser: () => null },
+        },
+      ],
+    });
+    const themeService = TestBed.inject(ThemeService);
+    const login = TestBed.createComponent(LoginComponent);
+    login.detectChanges();
+    const raiz = login.nativeElement as HTMLElement;
+
+    const btnTema = (): HTMLButtonElement | null =>
+      raiz.querySelector('button[aria-label*="Cambiar a modo"]');
+
+    const inicialOscuro = themeService.isDark();
+    expect(btnTema()?.getAttribute('aria-label')).toBe(
+      inicialOscuro ? 'Cambiar a modo Día' : 'Cambiar a modo Noche',
+    );
+
+    btnTema()?.click();
+    login.detectChanges();
+
+    expect(themeService.isDark()).toBe(!inicialOscuro);
+    expect(document.documentElement.getAttribute('data-theme')).toBe(
+      !inicialOscuro ? 'dark' : 'light',
+    );
+    expect(btnTema()?.getAttribute('aria-label')).toBe(
+      !inicialOscuro ? 'Cambiar a modo Día' : 'Cambiar a modo Noche',
+    );
   });
 });

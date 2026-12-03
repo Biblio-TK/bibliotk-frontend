@@ -47,3 +47,68 @@
     animation: none;
   }
 }
+
+/* Blindaje frente a estilos claros por defecto de PrimeNG en ambos temas */
+:host ::ng-deep input.liquid-glass-input.p-inputtext {
+  background-color: var(--input-bg) !important;
+  border: 1px solid var(--input-border) !important;
+  color: var(--color-ink) !important;
+  caret-color: var(--color-ink);
+}
+
+:host ::ng-deep input.liquid-glass-input.p-inputtext::placeholder {
+  color: var(--color-ink-muted) !important;
+  opacity: 0.85;
+}
+
+:host ::ng-deep input.liquid-glass-input.p-inputtext:focus,
+:host ::ng-deep input.liquid-glass-input.p-inputtext.p-focus {
+  border-color: var(--input-focus) !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18) !important;
+  outline: none;
+}
+
+:host ::ng-deep input.liquid-glass-input.p-inputtext:-webkit-autofill,
+:host ::ng-deep input.liquid-glass-input.p-inputtext:-webkit-autofill:hover,
+:host ::ng-deep input.liquid-glass-input.p-inputtext:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-ink) !important;
+  box-shadow: 0 0 0 1000px var(--theme-surface) inset !important;
+  border-color: var(--input-border) !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+:host ::ng-deep .p-checkbox .p-checkbox-box {
+  background-color: var(--input-bg) !important;
+  border-color: var(--input-border) !important;
+}
+
+:host ::ng-deep .p-checkbox.p-checkbox-checked .p-checkbox-box {
+  background-color: var(--color-brand-indigo) !important;
+  border-color: var(--color-brand-indigo) !important;
+  color: #ffffff !important;
+}
+
+:host ::ng-deep button.btn-solid-brand.p-button {
+  background-color: #1e3a8a !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+}
+
+:host ::ng-deep button.btn-solid-brand.p-button:hover:not(:disabled) {
+  background-color: #2547a8 !important;
+}
+
+:host-context([data-theme='dark']) ::ng-deep button.btn-solid-brand.p-button {
+  background-color: #2563eb !important;
+  border-color: rgba(191, 219, 254, 0.24) !important;
+  color: #ffffff !important;
+}
+
+:host-context([data-theme='dark']) ::ng-deep button.btn-solid-brand.p-button:hover:not(:disabled) {
+  background-color: #3b82f6 !important;
+}
+
+:host-context([data-theme='dark']) ::ng-deep input.liquid-glass-input.p-inputtext:focus,
+:host-context([data-theme='dark']) ::ng-deep input.liquid-glass-input.p-inputtext.p-focus {
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.24) !important;
+}

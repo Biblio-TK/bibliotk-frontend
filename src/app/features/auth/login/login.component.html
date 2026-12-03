@@ -33,7 +33,7 @@
 <!-- 3. CONTENEDOR PRINCIPAL (90% central): Simple, limpio y sin neón      -->
 <!-- --------------------------------------------------------------------- -->
 <div
-  class="min-h-screen w-full flex flex-col items-center justify-center py-6 sm:py-10 font-sans antialiased relative z-10 text-ink selection:bg-brand-navy selection:text-white transition-colors duration-500"
+  class="min-h-screen w-full overflow-x-hidden flex flex-col items-center justify-center px-4 sm:px-0 py-6 sm:py-10 font-sans antialiased relative z-10 text-ink selection:bg-brand-navy selection:text-white transition-colors duration-500"
 >
   <!-- Barra Superior Simple -->
   <div class="stage-90 mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -128,10 +128,10 @@
         @if (errorMessage()) {
           <div
             role="alert"
-            class="mt-4 p-3.5 rounded-2xl bg-red-500/12 border border-red-400/35 text-red-700 dark:text-red-200 text-xs flex items-start gap-2.5 font-sans animate-fadeIn"
+            class="mt-4 p-3.5 rounded-2xl bg-red-500/12 dark:bg-red-500/20 border border-red-500/35 dark:border-red-400/45 text-red-700 dark:text-red-200 text-xs flex items-start gap-2.5 font-sans animate-fadeIn"
           >
             <svg
-              class="w-4 h-4 text-red-500 shrink-0 mt-0.5"
+              class="w-4 h-4 text-red-600 dark:text-red-300 shrink-0 mt-0.5"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -175,7 +175,7 @@
               loginForm.controls.identifier.touched &&
               loginForm.controls.identifier.errors?.['required']
             ) {
-              <p class="font-sans text-red-500 text-[11px] font-medium mt-1">
+              <p class="font-sans text-red-600 dark:text-red-300 text-[11px] font-medium mt-1">
                 Ingresa tu matrícula o correo institucional.
               </p>
             }
@@ -207,6 +207,7 @@
                 pRipple
                 (click)="togglePasswordVisibility()"
                 class="absolute right-3 text-ink-muted hover:text-ink transition-colors p-1.5 rounded-lg focus:outline-none cursor-pointer z-10"
+                [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Ver contraseña'"
                 [title]="showPassword() ? 'Ocultar contraseña' : 'Ver contraseña'"
               >
                 <i [class]="showPassword() ? 'pi pi-eye-slash text-sm' : 'pi pi-eye text-sm'"></i>
@@ -216,7 +217,7 @@
               loginForm.controls.password.touched &&
               loginForm.controls.password.errors?.['required']
             ) {
-              <p class="font-sans text-red-500 text-[11px] font-medium mt-1">
+              <p class="font-sans text-red-600 dark:text-red-300 text-[11px] font-medium mt-1">
                 Ingresa tu contraseña de acceso.
               </p>
             }
