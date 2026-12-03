@@ -57,8 +57,8 @@ export class DictamenUsuariosService {
     accion: AccionDictamen,
     motivo = '',
   ): Promise<DictamenUsuarioResponseDto | null> {
-    const aprobadoPorId = this.currentUser()?.id;
-    if (!aprobadoPorId) {
+    // El backend toma al operador del token de sesión; aquí solo se evita enviar sin sesión.
+    if (!this.currentUser()?.id) {
       throw new Error('Tu sesión no es válida. Vuelve a iniciar sesión.');
     }
 
@@ -72,7 +72,6 @@ export class DictamenUsuariosService {
 
     const body: DictaminarUsuarioDto = {
       nuevoEstado: ESTADO_POR_ACCION[accion],
-      aprobadoPorId,
       ...(requiereMotivo(accion) ? { motivoRechazoOSuspension: motivoLimpio } : {}),
     };
 

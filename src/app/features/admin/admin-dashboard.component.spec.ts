@@ -146,7 +146,7 @@ describe('AdminDashboardComponent', () => {
 
     expect(invoke).toHaveBeenCalledWith(dictaminarUsuario, {
       id: 's0',
-      body: { nuevoEstado: 'ACTIVO', aprobadoPorId: 'admin-1' },
+      body: { nuevoEstado: 'ACTIVO' },
     });
     expect(invoke.mock.calls.slice(antes).map(([fn]) => fn)).toContain(obtenerKpisUsuarios);
     expect(texto('[data-testid="kpi-solicitudes"]')).toContain('6');
