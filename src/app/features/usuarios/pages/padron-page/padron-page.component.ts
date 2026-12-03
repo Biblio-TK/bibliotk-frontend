@@ -403,7 +403,7 @@ export class PadronPageComponent implements OnInit {
     }
 
     const valores = this.formulario.getRawValue();
-    const cuerpo: CrearAlumnoAdminDto = {
+    const cuerpo: Omit<CrearAlumnoAdminDto, 'password'> & { password?: string } = {
       matriculaOIdentificador: valores.matriculaOIdentificador.trim(),
       nombre: valores.nombre.trim(),
       apellidos: valores.apellidos.trim(),
@@ -425,7 +425,8 @@ export class PadronPageComponent implements OnInit {
 
     try {
       if (this.modoFormulario() === 'CREAR') {
-        await this.padron.crearAlumno(cuerpo);
+        // El validador garantiza la contraseña al crear.
+        await this.padron.crearAlumno({ ...cuerpo, password });
         this.messageService.add({
           severity: 'success',
           summary: 'Alumno registrado',

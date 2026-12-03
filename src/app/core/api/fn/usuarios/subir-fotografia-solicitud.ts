@@ -7,26 +7,34 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { PrestamoResumenLectorDto } from '../../models/prestamo-resumen-lector-dto';
+import { UploadArchivoResponseDto } from '../../models/upload-archivo-response-dto';
 
-export interface ObtenerMisPrestamos$Params {}
+export interface SubirFotografiaSolicitud$Params {
+  body: {
+    /**
+     * Fotografía oficial (JPEG, PNG o WebP, máximo 2 MB).
+     */
+    foto: Blob;
+  };
+}
 
-export function obtenerMisPrestamos(
+export function subirFotografiaSolicitud(
   http: HttpClient,
   rootUrl: string,
-  params?: ObtenerMisPrestamos$Params,
+  params: SubirFotografiaSolicitud$Params,
   context?: HttpContext,
-): Observable<StrictHttpResponse<Array<PrestamoResumenLectorDto>>> {
-  const rb = new RequestBuilder(rootUrl, obtenerMisPrestamos.PATH, 'get');
+): Observable<StrictHttpResponse<UploadArchivoResponseDto>> {
+  const rb = new RequestBuilder(rootUrl, subirFotografiaSolicitud.PATH, 'post');
   if (params) {
+    rb.body(params.body, 'multipart/form-data');
   }
 
   return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Array<PrestamoResumenLectorDto>>;
+      return r as StrictHttpResponse<UploadArchivoResponseDto>;
     }),
   );
 }
 
-obtenerMisPrestamos.PATH = '/circulacion/mis-prestamos';
+subirFotografiaSolicitud.PATH = '/usuarios/solicitud/foto';

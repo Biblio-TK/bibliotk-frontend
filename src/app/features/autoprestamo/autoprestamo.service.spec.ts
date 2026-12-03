@@ -1,12 +1,18 @@
 import { TestBed } from '@angular/core/testing';
 import { Api } from '../../core/api/api';
-import { obtenerDetalleLibroCatalogo } from '../../core/api/fn/catalogo/obtener-detalle-libro-catalogo';
 import { getBooksInventory } from '../../core/api/fn/libros/get-books-inventory';
+import { previsualizarEjemplarPrestamo } from '../../core/api/fn/prestamos/previsualizar-ejemplar-prestamo';
 import { registrarPrestamo } from '../../core/api/fn/prestamos/registrar-prestamo';
 import { obtenerMiCredencial } from '../../core/api/fn/usuarios/obtener-mi-credencial';
 import type { MiCredencialDigitalResponseDto } from '../../core/api/models/mi-credencial-digital-response-dto';
 import { crearPrestamo } from '../lector/testing/prestamos.fixture';
 import { AutoprestamoService } from './autoprestamo.service';
+import {
+  CODIGO_INEXISTENTE,
+  CODIGO_PRESTADO,
+  ISBN_ALGORITMOS,
+  responderVistaPrevia,
+} from './testing/vista-previa.fixture';
 
 function credencial(
   cambios: Partial<MiCredencialDigitalResponseDto['estadoCirculacion']> = {},
@@ -44,67 +50,24 @@ function credencial(
   };
 }
 
-const libro = {
-  id: 'l1',
-  titulo: 'Introducción a los Algoritmos',
-  autor: 'Thomas H. Cormen',
-  isbn: '9780262033848',
-  portadaUrl: '',
-};
-
-const detalle = (disponibles: number) => ({
-  id: 'l1',
-  titulo: libro.titulo,
-  autores: [{ id: 1, nombreCompleto: 'Thomas H. Cormen', esAutorPrincipal: true }],
-  portadaUrl: '',
-  ejemplares: [
-    ...Array.from({ length: disponibles }, (_, i) => ({
-      id: `e${i}`,
-      codigoInventario: `BTK-2026-00${i}`,
-      estado: 'DISPONIBLE',
-      pasillo: 'A-02',
-      estante: '04',
-      nivelRepisa: null,
-      signaturaTopografica: '005.13 COR',
-    })),
-    {
-      id: 'eP',
-      codigoInventario: 'BTK-2026-PRE',
-      estado: 'PRESTADO',
-      pasillo: 'A-02',
-      estante: '04',
-      nivelRepisa: null,
-      signaturaTopografica: '005.13 COR',
-    },
-  ],
-});
-
 describe('AutoprestamoService', () => {
   const invoke = vi.fn();
   let service: AutoprestamoService;
-  let disponibles = 2;
   let expediente = credencial();
 
   const llamadasA = (fn: unknown): unknown[][] =>
     invoke.mock.calls.filter(([llamada]) => llamada === fn);
 
   beforeEach(async () => {
-    disponibles = 2;
     expediente = credencial();
     invoke.mockReset();
     invoke.mockImplementation(
-      (fn: unknown, params?: { body?: { identificadorEjemplar: string } }) => {
+      (fn: unknown, params?: { body?: { identificadorEjemplar: string }; codigo?: string }) => {
         if (fn === obtenerMiCredencial) {
           return Promise.resolve(expediente);
         }
-        if (fn === getBooksInventory) {
-          return Promise.resolve({
-            data: [libro],
-            meta: { page: 1, limit: 5, totalItems: 1, totalPages: 1 },
-          });
-        }
-        if (fn === obtenerDetalleLibroCatalogo) {
-          return Promise.resolve(detalle(disponibles));
+        if (fn === previsualizarEjemplarPrestamo) {
+          return responderVistaPrevia(params?.codigo ?? '');
         }
         if (fn === registrarPrestamo) {
           const codigo = params?.body?.identificadorEjemplar ?? '';
@@ -167,25 +130,63 @@ describe('AutoprestamoService', () => {
     expect(service.elegibilidad()?.motivo).toContain(palabra);
   });
 
-  it('agrega por ISBN con título y un ejemplar disponible distinto cada vez', async () => {
-    await service.agregar(' 9780262033848 ');
-    await service.agregar('9780262033848');
+  it('agrega por ISBN con la vista previa verificada sin usar endpoints de personal', async () => {
+    await service.agregar(' 978-0262033848 ');
 
-    expect(service.bandeja().map((item) => item.titulo)).toEqual([libro.titulo, libro.titulo]);
-    expect(service.bandeja().map((item) => item.identificador)).toEqual([
-      'BTK-2026-000',
-      'BTK-2026-001',
+    expect(llamadasA(previsualizarEjemplarPrestamo)).toEqual([
+      [previsualizarEjemplarPrestamo, { codigo: ISBN_ALGORITMOS }],
     ]);
-    await expect(service.agregar('9780262033848')).rejects.toThrow(
-      'No hay más ejemplares disponibles',
+    expect(llamadasA(getBooksInventory)).toHaveLength(0);
+    expect(service.bandeja()).toEqual([
+      {
+        identificador: 'BTK-2026-000',
+        titulo: 'Introducción a los Algoritmos',
+        autor: 'Thomas H. Cormen, Charles E. Leiserson',
+        signatura: '005.13 COR',
+        ubicacion: 'A-02 · 04',
+        portadaUrl: 'https://covers.example.test/algoritmos.jpg',
+        libroId: 'l1',
+      },
+    ]);
+  });
+
+  it('pide escanear el código BTK si el mismo ISBN vuelve a dar un ejemplar de la bandeja', async () => {
+    await service.agregar(ISBN_ALGORITMOS);
+
+    await expect(service.agregar(ISBN_ALGORITMOS)).rejects.toThrow('escanea su código BTK');
+    expect(service.bandeja()).toHaveLength(1);
+  });
+
+  it('agrega un código de ejemplar con su ficha real consultada al servidor', async () => {
+    await service.agregar('btk-2026-777');
+
+    expect(llamadasA(previsualizarEjemplarPrestamo)).toEqual([
+      [previsualizarEjemplarPrestamo, { codigo: 'BTK-2026-777' }],
+    ]);
+    expect(service.bandeja()[0]).toEqual(
+      expect.objectContaining({
+        identificador: 'BTK-2026-777',
+        titulo: 'Introducción a los Algoritmos',
+        portadaUrl: 'https://covers.example.test/algoritmos.jpg',
+      }),
     );
   });
 
-  it('agrega un código de ejemplar para verificarlo al confirmar', async () => {
-    await service.agregar('btk-2026-777');
+  it('rechaza de inmediato un código inexistente', async () => {
+    await expect(service.agregar(CODIGO_INEXISTENTE)).rejects.toThrow('No se encontró');
+    expect(service.bandeja()).toEqual([]);
+  });
 
-    expect(service.bandeja()[0]).toEqual(
-      expect.objectContaining({ identificador: 'BTK-2026-777', verificado: false }),
+  it('rechaza de inmediato un ejemplar no disponible con el motivo del servidor', async () => {
+    await expect(service.agregar(CODIGO_PRESTADO)).rejects.toThrow('actualmente prestado');
+    expect(service.bandeja()).toEqual([]);
+  });
+
+  it('usa un mensaje propio si el servidor no explica el error', async () => {
+    invoke.mockImplementationOnce(() => Promise.reject({ status: 500 }));
+
+    await expect(service.agregar('BTK-2026-777')).rejects.toThrow(
+      'No fue posible consultar el libro',
     );
   });
 

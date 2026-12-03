@@ -38,7 +38,7 @@ export interface CrearSolicitudUsuarioDto {
   nombre: string;
 
   /**
-   * Contraseña de acceso en texto plano (se almacena encriptada mediante bcrypt).
+   * Contraseña de acceso en texto plano (se almacena encriptada mediante bcrypt; mínimo 8 caracteres, 1 mayúscula, 1 minúscula, 1 número y 1 carácter especial).
    */
   password: string;
 

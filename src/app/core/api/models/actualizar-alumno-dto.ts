@@ -13,7 +13,7 @@ export interface ActualizarAlumnoDto {
   carreraOArea?: string | null;
 
   /**
-   * Plazo máximo en días autorizado para préstamos del alumno.
+   * Plazo máximo en días autorizado para préstamos del alumno (entre 1 y 30).
    */
   diasPrestamo?: number;
 
@@ -23,7 +23,7 @@ export interface ActualizarAlumnoDto {
   email?: string;
 
   /**
-   * Fecha límite de vigencia de la credencial digital QR en formato ISO 8601 (opcional).
+   * Fecha límite de vigencia futura para la credencial digital QR en formato ISO 8601 (opcional).
    */
   fechaExpiracionCredencial?: string | null;
 
@@ -33,7 +33,7 @@ export interface ActualizarAlumnoDto {
   fotografiaUrl?: string | null;
 
   /**
-   * Cantidad máxima de libros permitidos en préstamo simultáneo.
+   * Cantidad máxima de libros permitidos en préstamo simultáneo (entre 0 y 10).
    */
   limiteLibros?: number;
 
@@ -48,7 +48,7 @@ export interface ActualizarAlumnoDto {
   nombre?: string;
 
   /**
-   * Contraseña de acceso en texto plano (opcional). Si se omite, se utiliza la matrícula como contraseña por defecto.
+   * Contraseña de acceso en texto plano (obligatoria; mínimo 8 caracteres, 1 mayúscula, 1 minúscula, 1 número y 1 carácter especial).
    */
   password?: string;
 

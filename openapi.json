@@ -3,7 +3,8 @@
   "paths": {
     "/": {
       "get": {
-        "operationId": "AppController_getHello",
+        "description": "Devuelve un mensaje básico de respuesta del servidor.",
+        "operationId": "getHello",
         "parameters": [],
         "responses": {
           "200": {
@@ -17,7 +18,145 @@
             }
           }
         },
-        "tags": ["App"]
+        "summary": "Saludo inicial de la API",
+        "tags": ["Salud"]
+      }
+    },
+    "/health": {
+      "get": {
+        "description": "Ejecuta una verificación ligera contra PostgreSQL para confirmar que la API y la base de datos están operativas.",
+        "operationId": "checkHealth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Servidor y base de datos operativos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthCheckResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No hay conexión disponible con la base de datos."
+          }
+        },
+        "summary": "Verificar salud del servidor y base de datos",
+        "tags": ["Salud"]
+      }
+    },
+    "/uploads/{folder}/{filename}": {
+      "get": {
+        "description": "Recupera y transmite un archivo público almacenado en el object storage (MinIO/S3) bajo /uploads/:folder/:filename.",
+        "operationId": "obtenerArchivoSubido",
+        "parameters": [
+          {
+            "name": "folder",
+            "required": true,
+            "in": "path",
+            "description": "Carpeta lógica del objeto almacenado ('usuarios', 'portadas' o 'documentos').",
+            "schema": {
+              "example": "usuarios",
+              "type": "string",
+              "enum": ["usuarios", "portadas", "documentos"]
+            }
+          },
+          {
+            "name": "filename",
+            "required": true,
+            "in": "path",
+            "description": "Nombre seguro del archivo con extensión (sin rutas ni secuencias '..').",
+            "schema": {
+              "maxLength": 255,
+              "pattern": "^[a-zA-Z0-9._-]+$",
+              "example": "8e6a6a5e-6a8e-4c92-a3e1-4c2f9f7b1a10.webp",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Flujo binario del archivo solicitado."
+          },
+          "400": {
+            "description": "Ruta o nombre de archivo no válido."
+          },
+          "404": {
+            "description": "Archivo no encontrado."
+          }
+        },
+        "summary": "Obtener archivo almacenado",
+        "tags": ["Almacenamiento"]
+      }
+    },
+    "/storage/upload": {
+      "post": {
+        "description": "Permite al personal autorizado almacenar imágenes (usuarios, portadas) o documentos digitales (PDF, EPUB) en MinIO/S3.",
+        "operationId": "subirArchivoStorage",
+        "parameters": [
+          {
+            "name": "carpeta",
+            "required": true,
+            "in": "query",
+            "description": "Carpeta lógica destino dentro del bucket ('usuarios', 'portadas' o 'documentos').",
+            "schema": {
+              "default": "documentos",
+              "example": "documentos",
+              "type": "string",
+              "enum": ["usuarios", "portadas", "documentos"]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Archivo a subir: JPEG/PNG/WebP (máx. 2 MB) para usuarios/portadas o PDF/EPUB (máx. 10 MB) para documentos."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Archivo validado y almacenado exitosamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadArchivoResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Archivo faltante, tipo MIME inválido o contenido corrupto."
+          },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
+          "403": {
+            "description": "Sin permisos para subir archivos al almacenamiento."
+          },
+          "413": {
+            "description": "El archivo excede el tamaño máximo permitido."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Subir imagen o documento digital",
+        "tags": ["Almacenamiento"]
       }
     },
     "/auth/login": {
@@ -50,6 +189,9 @@
           },
           "403": {
             "description": "La cuenta del usuario no se encuentra activa (PENDIENTE, RECHAZADO, SUSPENDIDO o INACTIVO)."
+          },
+          "429": {
+            "description": "Demasiados intentos de inicio de sesión. Intente nuevamente en un minuto."
           }
         },
         "summary": "Iniciar sesión y obtener token JWT",
@@ -86,7 +228,7 @@
     },
     "/libros/isbn/{isbn}": {
       "get": {
-        "description": "Consulta los metadatos bibliográficos de un libro por su código ISBN-10 o ISBN-13 en el catálogo local, Google Books API y OpenLibrary API.",
+        "description": "Consulta los metadatos bibliográficos de un libro por su código ISBN-10 o ISBN-13 (y su equivalente convertido) en el catálogo local, Google Books, OpenLibrary (Books, Edition y Search) y Crossref, fusionando campos faltantes.",
         "operationId": "lookupBookByIsbn",
         "parameters": [
           {
@@ -103,7 +245,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Resultado de la búsqueda de metadatos (incluye indicador found y fuente LOCAL_DB, GOOGLE_BOOKS, OPEN_LIBRARY o NONE).",
+            "description": "Resultado de la búsqueda de metadatos (incluye indicador found y fuente LOCAL_DB, GOOGLE_BOOKS, OPEN_LIBRARY, CROSSREF o NONE).",
             "content": {
               "application/json": {
                 "schema": {
@@ -114,8 +256,19 @@
           },
           "400": {
             "description": "El formato del ISBN proporcionado no es válido."
+          },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
+          "403": {
+            "description": "Sin permisos para gestionar el inventario bibliográfico."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "Autocompletar metadatos por ISBN",
         "tags": ["Libros"]
       }
@@ -149,10 +302,21 @@
           "400": {
             "description": "Datos de entrada inválidos en el formulario de inventario."
           },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
+          "403": {
+            "description": "Sin permisos para gestionar el inventario bibliográfico."
+          },
           "409": {
             "description": "Conflicto de unicidad en el código ISBN o en los códigos de inventario generados."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "Registrar libro y lote de ejemplares",
         "tags": ["Libros"]
       },
@@ -251,8 +415,19 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
+          "403": {
+            "description": "Sin permisos para gestionar el inventario bibliográfico."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "Listar inventario de libros",
         "tags": ["Libros"]
       }
@@ -298,11 +473,186 @@
           "400": {
             "description": "Identificador UUID inválido o cuerpo de actualización vacío."
           },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
+          "403": {
+            "description": "Sin permisos para gestionar el inventario bibliográfico."
+          },
           "404": {
             "description": "No existe un ejemplar físico con el ID especificado."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "Actualizar estado o ubicación de ejemplar",
+        "tags": ["Libros"]
+      }
+    },
+    "/libros/{id}/ejemplares": {
+      "get": {
+        "description": "Retorna la ficha bibliográfica y todos los ejemplares físicos asociados, incluyendo copias en estado BAJA o EXTRAVIADO y datos administrativos internos.",
+        "operationId": "getBookCopiesAdmin",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Identificador único UUID del libro.",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ficha bibliográfica y listado completo de ejemplares.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookCopiesAdminResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El identificador UUID del libro no es válido."
+          },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
+          "403": {
+            "description": "Sin permisos para consultar ejemplares administrativos."
+          },
+          "404": {
+            "description": "No existe un libro con el identificador especificado."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar ejemplares físicos de un libro",
+        "tags": ["Libros"]
+      }
+    },
+    "/libros/{id}": {
+      "patch": {
+        "description": "Actualiza los metadatos bibliográficos de un libro existente (título, ISBN, autor, editorial, categoría, portada, entre otros) y registra el cambio en auditoría.",
+        "operationId": "updateBookMetadata",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Identificador único UUID del libro.",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBookDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ficha bibliográfica actualizada correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador UUID inválido o cuerpo de actualización vacío."
+          },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
+          "403": {
+            "description": "Sin permisos para editar fichas bibliográficas."
+          },
+          "404": {
+            "description": "No existe un libro con el identificador especificado."
+          },
+          "409": {
+            "description": "El ISBN proporcionado ya pertenece a otro libro."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Actualizar ficha bibliográfica de un libro",
+        "tags": ["Libros"]
+      },
+      "delete": {
+        "description": "Marca todos los ejemplares del título en estado BAJA y registra la operación en auditoría, siempre que ningún ejemplar se encuentre actualmente prestado.",
+        "operationId": "retireBook",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Identificador único UUID del libro.",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Libro dado de baja lógica correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetireBookResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El identificador UUID del libro no es válido."
+          },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
+          "403": {
+            "description": "Sin permisos para dar de baja libros."
+          },
+          "404": {
+            "description": "No existe un libro con el identificador especificado."
+          },
+          "409": {
+            "description": "El libro cuenta con ejemplares actualmente en préstamo y no puede darse de baja."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Baja lógica de un libro y sus ejemplares",
         "tags": ["Libros"]
       }
     },
@@ -597,8 +947,9 @@
     },
     "/circulacion/mis-prestamos": {
       "get": {
-        "description": "Devuelve los ejemplares en poder del lector autenticado con su fecha límite, días restantes y nivel de urgencia.",
-        "operationId": "obtenerMisPrestamos",
+        "deprecated": true,
+        "description": "Endpoint legado mantenido por compatibilidad. Devuelve los ejemplares en poder del lector autenticado con su fecha límite, días restantes y nivel de urgencia. Utilice preferentemente GET /prestamos/mis-prestamos.",
+        "operationId": "obtenerCirculacionMisPrestamos",
         "parameters": [],
         "responses": {
           "200": {
@@ -626,13 +977,13 @@
             "bearer": []
           }
         ],
-        "summary": "Obtener mis préstamos activos",
+        "summary": "Obtener mis préstamos activos (legado)",
         "tags": ["Circulación"]
       }
     },
     "/usuarios/solicitud": {
       "post": {
-        "description": "Crea una nueva cuenta de lector en estado PENDIENTE verificando que la matrícula y el correo no estén duplicados.",
+        "description": "Verifica el token anti-bot de Google reCAPTCHA y crea una nueva cuenta de lector en estado PENDIENTE comprobando que la matrícula y el correo no estén duplicados.",
         "operationId": "crearSolicitudUsuario",
         "parameters": [],
         "requestBody": {
@@ -657,13 +1008,67 @@
             }
           },
           "400": {
-            "description": "Datos de entrada inválidos."
+            "description": "Datos de entrada inválidos o token reCAPTCHA ausente/vacío."
+          },
+          "403": {
+            "description": "Verificación anti-bot (reCAPTCHA) rechazada, expirada o no disponible."
           },
           "409": {
             "description": "La matrícula o el correo electrónico ya están registrados."
+          },
+          "429": {
+            "description": "Demasiadas solicitudes de registro desde esta dirección. Intente nuevamente en un minuto."
           }
         },
         "summary": "Registrar solicitud de inscripción",
+        "tags": ["Usuarios"]
+      }
+    },
+    "/usuarios/solicitud/foto": {
+      "post": {
+        "description": "Valida tipo MIME/firma binaria y tamaño máximo (2 MB), almacena la fotografía en MinIO y devuelve la URL relativa para enviarla en POST /usuarios/solicitud.",
+        "operationId": "subirFotografiaSolicitud",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["foto"],
+                "properties": {
+                  "foto": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Fotografía oficial (JPEG, PNG o WebP, máximo 2 MB)."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Fotografía validada y almacenada exitosamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadArchivoResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Archivo faltante, formato no permitido o imagen corrupta."
+          },
+          "413": {
+            "description": "La fotografía excede el tamaño máximo de 2 MB."
+          },
+          "429": {
+            "description": "Demasiadas subidas de fotografía desde esta dirección. Intente nuevamente en un minuto."
+          }
+        },
+        "summary": "Subir fotografía para solicitud de inscripción",
         "tags": ["Usuarios"]
       }
     },
@@ -833,6 +1238,254 @@
         "tags": ["Usuarios"]
       }
     },
+    "/usuarios/personal": {
+      "get": {
+        "description": "Consulta paginadamente las cuentas del personal con rol ADMIN o BIBLIOTECARIO permitiendo filtrar por rol, estado o término de búsqueda.",
+        "operationId": "listarPersonal",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Número de página a consultar (comenzando desde 1).",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Cantidad de registros por página (entre 1 y 100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "rol",
+            "required": false,
+            "in": "query",
+            "description": "Filtro opcional por rol de personal ('ADMIN' o 'BIBLIOTECARIO').",
+            "schema": {
+              "example": "BIBLIOTECARIO",
+              "type": "string",
+              "enum": ["ADMIN", "BIBLIOTECARIO"]
+            }
+          },
+          {
+            "name": "estado",
+            "required": false,
+            "in": "query",
+            "description": "Filtro opcional por estado de la cuenta ('ACTIVO', 'SUSPENDIDO' o 'INACTIVO').",
+            "schema": {
+              "example": "ACTIVO",
+              "type": "string",
+              "enum": ["ACTIVO", "SUSPENDIDO", "INACTIVO"]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Búsqueda parcial por nombre, apellidos, identificador de empleado o correo electrónico.",
+            "schema": {
+              "maxLength": 150,
+              "example": "BIB-0001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado de cuentas de personal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedPersonalResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
+          "403": {
+            "description": "Solo un administrador puede consultar la gestión de personal."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar personal de biblioteca",
+        "tags": ["Usuarios"]
+      },
+      "post": {
+        "description": "Crea una cuenta activa de personal con rol ADMIN o BIBLIOTECARIO y registra el evento en la bitácora de auditoría.",
+        "operationId": "crearPersonal",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrearPersonalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Cuenta de personal creada exitosamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioPublicoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos de entrada inválidos."
+          },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
+          "403": {
+            "description": "Solo un administrador puede crear cuentas de personal."
+          },
+          "409": {
+            "description": "El identificador o correo electrónico ya están registrados."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Registrar personal de biblioteca",
+        "tags": ["Usuarios"]
+      }
+    },
+    "/usuarios/personal/{id}": {
+      "patch": {
+        "description": "Modifica datos generales, rol (ADMIN/BIBLIOTECARIO) o estado operativo (ACTIVO/SUSPENDIDO/INACTIVO) de una cuenta de personal con registro en auditoría.",
+        "operationId": "actualizarPersonal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Identificador único UUID v4 del usuario en `public.usuarios`.",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActualizarPersonalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cuenta de personal actualizada correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioPublicoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos o el usuario objetivo no pertenece al personal."
+          },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
+          "403": {
+            "description": "Solo un administrador puede modificar personal, y no puede degradar ni desactivar su propia cuenta."
+          },
+          "404": {
+            "description": "Cuenta de personal no encontrada."
+          },
+          "409": {
+            "description": "El identificador o correo electrónico ya están registrados."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Actualizar datos, rol o estado de personal",
+        "tags": ["Usuarios"]
+      },
+      "delete": {
+        "description": "Cambia el estado de una cuenta de personal (ADMIN o BIBLIOTECARIO) a INACTIVO y registra el evento en auditoría.",
+        "operationId": "darDeBajaPersonal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Identificador único UUID v4 del usuario en `public.usuarios`.",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cuenta de personal dada de baja correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioPublicoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El usuario objetivo no pertenece al personal."
+          },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
+          "403": {
+            "description": "Solo un administrador puede dar de baja personal y no puede darse de baja a sí mismo."
+          },
+          "404": {
+            "description": "Cuenta de personal no encontrada."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Baja lógica de personal de biblioteca",
+        "tags": ["Usuarios"]
+      }
+    },
     "/usuarios/{id}/dictaminar": {
       "patch": {
         "description": "Actualiza el estado de una cuenta a ACTIVO, RECHAZADO o SUSPENDIDO. Al aprobarse, emite o reactiva automáticamente su credencial digital QR.",
@@ -874,6 +1527,9 @@
           "400": {
             "description": "Datos inválidos o falta el motivo de rechazo/suspensión."
           },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
           "403": {
             "description": "Sin permisos para dictaminar."
           },
@@ -887,6 +1543,77 @@
           }
         ],
         "summary": "Dictaminar estado de usuario",
+        "tags": ["Usuarios"]
+      }
+    },
+    "/usuarios/{id}/foto": {
+      "patch": {
+        "description": "Sube una nueva fotografía oficial a MinIO, actualiza fotografiaUrl en PostgreSQL y elimina la fotografía anterior si pertenecía al almacenamiento local.",
+        "operationId": "actualizarFotografiaUsuario",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Identificador único UUID v4 del usuario en `public.usuarios`.",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["foto"],
+                "properties": {
+                  "foto": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Fotografía oficial (JPEG, PNG o WebP, máximo 2 MB)."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Fotografía del usuario actualizada correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioPublicoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Archivo faltante, formato no permitido o imagen corrupta."
+          },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
+          "403": {
+            "description": "Sin permisos para actualizar fotografías de usuarios."
+          },
+          "404": {
+            "description": "Usuario no encontrado."
+          },
+          "413": {
+            "description": "La fotografía excede el tamaño máximo de 2 MB."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Actualizar fotografía de usuario",
         "tags": ["Usuarios"]
       }
     },
@@ -1096,13 +1823,21 @@
               }
             }
           },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
           "403": {
-            "description": "Usuario no activo o credencial inactiva/expirada."
+            "description": "Sin permisos para consultar esta credencial, usuario no activo o credencial inactiva/expirada."
           },
           "404": {
             "description": "Usuario o credencial no encontrada."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "Obtener credencial digital",
         "tags": ["Usuarios"]
       }
@@ -1135,13 +1870,21 @@
               }
             }
           },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
           "403": {
-            "description": "Credencial inactiva/expirada o cuenta no activa."
+            "description": "Sin permisos para validar credenciales en mostrador, credencial inactiva/expirada o cuenta no activa."
           },
           "404": {
             "description": "Código QR no encontrado."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "Validar código QR",
         "tags": ["Usuarios"]
       }
@@ -1351,6 +2094,56 @@
         "tags": ["Prestamos"]
       }
     },
+    "/prestamos/preview-ejemplar": {
+      "get": {
+        "description": "Consulta la ficha pública de un libro y verifica la disponibilidad de un ejemplar a partir de su código de inventario (BTK-...) o ISBN antes de confirmar el autopréstamo, sin exponer datos administrativos.",
+        "operationId": "previsualizarEjemplarPrestamo",
+        "parameters": [
+          {
+            "name": "codigo",
+            "required": true,
+            "in": "query",
+            "description": "Código de inventario del ejemplar (ej. BTK-2026-CC0001), código ISBN-10/ISBN-13 o UUID del ejemplar físico.",
+            "schema": {
+              "maxLength": 64,
+              "example": "BTK-2026-CC0001",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Vista previa pública del ejemplar disponible para préstamo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewEjemplarPrestamoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El parámetro codigo es obligatorio o tiene un formato inválido."
+          },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
+          "404": {
+            "description": "No se encontró ningún ejemplar o libro con el código o ISBN proporcionado."
+          },
+          "409": {
+            "description": "El ejemplar o título existe pero no cuenta con copias disponibles para préstamo a domicilio (PRESTADO, SOLO_SALA, EN_REPARACION, EXTRAVIADO o BAJA)."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Previsualizar ejemplar por código o ISBN para autopréstamo",
+        "tags": ["Prestamos"]
+      }
+    },
     "/prestamos/{id}": {
       "get": {
         "description": "Devuelve la información detallada del préstamo, lector y ejemplar para visualización o generación de comprobante digital.",
@@ -1392,6 +2185,54 @@
           }
         ],
         "summary": "Obtener detalle de un préstamo por ID",
+        "tags": ["Prestamos"]
+      }
+    },
+    "/prestamos/devolver-por-ejemplar": {
+      "post": {
+        "description": "Localiza el préstamo activo o vencido a partir del código de inventario, UUID del ejemplar físico o ISBN y procesa la devolución con inspección física y cálculo de multas.",
+        "operationId": "registrarDevolucionPorEjemplar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrarDevolucionPorEjemplarDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Devolución registrada exitosamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoDevolucionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos o falta la nota obligatoria al reportar daños físicos."
+          },
+          "403": {
+            "description": "Solo el personal de biblioteca puede procesar devoluciones manuales."
+          },
+          "404": {
+            "description": "No existe un préstamo activo o vencido para el ejemplar o ISBN proporcionado."
+          },
+          "409": {
+            "description": "Existen múltiples préstamos vigentes para el ISBN proporcionado; escanee el código de inventario específico."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Registrar devolución escaneando ejemplar o ISBN",
         "tags": ["Prestamos"]
       }
     },
@@ -2051,7 +2892,6 @@
               "enum": [
                 "MONTO_MULTA_DIARIA",
                 "DIAS_PRESTAMO_DEFAULT",
-                "LIMITE_LIBROS_DEFAULT",
                 "MAX_LIBROS_DEFAULT",
                 "MAX_RENOVACIONES"
               ]
@@ -2150,6 +2990,175 @@
         "summary": "Consultar multas de un usuario",
         "tags": ["Multas"]
       }
+    },
+    "/sync/batch": {
+      "post": {
+        "description": "Procesa cronológicamente operaciones capturadas en modo offline garantizando idempotencia por idTransaccionLocal y registrando resultados o conflictos en cola_sincronizacion_offline.",
+        "operationId": "sincronizarLoteOffline",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncBatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lote procesado con detalle individual por operación (SINCRONIZADO, DUPLICADO_OMITIDO o CONFLICTO).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncBatchResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Estructura o parámetros inválidos en el lote recibido."
+          },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
+          "403": {
+            "description": "Solo el personal de biblioteca (ADMIN o BIBLIOTECARIO) puede sincronizar lotes offline."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sincronizar lote de operaciones offline",
+        "tags": ["SyncOffline"]
+      }
+    },
+    "/sync/historial": {
+      "get": {
+        "description": "Devuelve el listado paginado de operaciones registradas en cola_sincronizacion_offline con filtros por tipo, resultado, terminal, operador y rango de fechas.",
+        "operationId": "listarHistorialSincronizacion",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Número de página (inicia en 1).",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Cantidad de registros por página (máximo 100).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "example": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "tipoOperacion",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar por tipo de operación (`PRESTAMO` o `DEVOLUCION`).",
+            "schema": {
+              "example": "PRESTAMO",
+              "type": "string",
+              "enum": ["PRESTAMO", "DEVOLUCION"]
+            }
+          },
+          {
+            "name": "sincronizadoExitosamente",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar por resultado de sincronización (`true` exitosas, `false` con conflicto).",
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "terminalOrigen",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar por nombre o identificador parcial de la terminal origen.",
+            "schema": {
+              "maxLength": 100,
+              "example": "MOSTRADOR-PWA-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "bibliotecarioId",
+            "required": false,
+            "in": "query",
+            "description": "Filtrar por UUID del bibliotecario o administrador que ejecutó la sincronización.",
+            "schema": {
+              "format": "uuid",
+              "example": "11111111-1111-4111-8111-111111111111",
+              "type": "string"
+            }
+          },
+          {
+            "name": "fechaDesde",
+            "required": false,
+            "in": "query",
+            "description": "Fecha inicial (ISO 8601) sobre la fecha de sincronización (`createdAt`).",
+            "schema": {
+              "example": "2026-11-01T00:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "fechaHasta",
+            "required": false,
+            "in": "query",
+            "description": "Fecha final (ISO 8601) sobre la fecha de sincronización (`createdAt`).",
+            "schema": {
+              "example": "2026-11-30T23:59:59.999Z",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado del historial de sincronización offline.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedHistorialSyncResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtros o rango de fechas inválidos."
+          },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
+          "403": {
+            "description": "Solo el personal de biblioteca (ADMIN o BIBLIOTECARIO) puede consultar el historial offline."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar historial de sincronización offline",
+        "tags": ["SyncOffline"]
+      }
     }
   },
   "info": {
@@ -2169,6 +3178,53 @@
       }
     },
     "schemas": {
+      "HealthCheckResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Estado general del servidor ('ok').",
+            "example": "ok"
+          },
+          "database": {
+            "type": "string",
+            "description": "Estado de conectividad con PostgreSQL ('up').",
+            "example": "up"
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "Fecha y hora de la verificación en formato ISO 8601.",
+            "example": "2026-11-29T21:20:00.000Z"
+          }
+        },
+        "required": ["status", "database", "timestamp"]
+      },
+      "UploadArchivoResponseDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "URL pública relativa para visualizar o descargar el archivo almacenado.",
+            "example": "/uploads/usuarios/8e6a6a5e-6a8e-4c92-a3e1-4c2f9f7b1a10.webp"
+          },
+          "key": {
+            "type": "string",
+            "description": "Clave única del objeto dentro del bucket S3/MinIO.",
+            "example": "usuarios/8e6a6a5e-6a8e-4c92-a3e1-4c2f9f7b1a10.webp"
+          },
+          "mimeType": {
+            "type": "string",
+            "description": "Tipo MIME validado del archivo almacenado.",
+            "example": "image/webp"
+          },
+          "size": {
+            "type": "number",
+            "description": "Tamaño del archivo en bytes.",
+            "example": 142850
+          }
+        },
+        "required": ["url", "key", "mimeType", "size"]
+      },
       "LoginDto": {
         "type": "object",
         "properties": {
@@ -2399,9 +3455,9 @@
           },
           "source": {
             "type": "string",
-            "description": "Origen de los metadatos encontrados ('LOCAL_DB', 'GOOGLE_BOOKS', 'OPEN_LIBRARY' o 'NONE').",
+            "description": "Origen de los metadatos encontrados ('LOCAL_DB', 'GOOGLE_BOOKS', 'OPEN_LIBRARY', 'CROSSREF' o 'NONE').",
             "example": "GOOGLE_BOOKS",
-            "enum": ["LOCAL_DB", "GOOGLE_BOOKS", "OPEN_LIBRARY", "NONE"]
+            "enum": ["LOCAL_DB", "GOOGLE_BOOKS", "OPEN_LIBRARY", "CROSSREF", "NONE"]
           },
           "isbn": {
             "type": "string",
@@ -2670,11 +3726,11 @@
             "example": "/assets/images/book-placeholder.webp"
           },
           "formato": {
-            "type": "string",
             "description": "Tipo de material (`libros.formato`: 'FISICO' o 'DIGITAL').",
             "example": "FISICO",
             "default": "FISICO",
-            "enum": ["FISICO", "DIGITAL"]
+            "enum": ["FISICO", "DIGITAL"],
+            "type": "string"
           },
           "urlRecursoDigital": {
             "type": "string",
@@ -3126,6 +4182,144 @@
             "maxLength": 1000
           }
         }
+      },
+      "BookCopiesAdminResponseDto": {
+        "type": "object",
+        "properties": {
+          "book": {
+            "description": "Ficha bibliográfica del libro consultado.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookDto"
+              }
+            ]
+          },
+          "copies": {
+            "description": "Listado completo de ejemplares físicos del título, incluyendo estado BAJA, EXTRAVIADO y datos administrativos.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookCopyDto"
+            }
+          }
+        },
+        "required": ["book", "copies"]
+      },
+      "UpdateBookDto": {
+        "type": "object",
+        "properties": {
+          "isbn": {
+            "type": "string",
+            "nullable": true,
+            "description": "Código ISBN-10 o ISBN-13 del libro (o null para obras sin ISBN).",
+            "example": "9780132350884",
+            "pattern": "^(?:\\d{9}[\\dX]|\\d{13})$"
+          },
+          "titulo": {
+            "type": "string",
+            "description": "Título principal de la obra bibliográfica.",
+            "example": "Clean Code",
+            "maxLength": 255
+          },
+          "subtitulo": {
+            "type": "string",
+            "nullable": true,
+            "description": "Subtítulo complementario del libro.",
+            "example": "A Handbook of Agile Software Craftsmanship",
+            "maxLength": 255
+          },
+          "autor": {
+            "type": "string",
+            "description": "Nombre completo del autor o autores separados por coma.",
+            "example": "Robert C. Martin",
+            "maxLength": 255
+          },
+          "editorial": {
+            "type": "string",
+            "nullable": true,
+            "description": "Casa editorial responsable de la publicación.",
+            "example": "Prentice Hall",
+            "maxLength": 120
+          },
+          "anioPublicacion": {
+            "type": "number",
+            "nullable": true,
+            "description": "Año de publicación del libro.",
+            "example": 2008,
+            "minimum": 1001,
+            "maximum": 2027
+          },
+          "edicion": {
+            "type": "string",
+            "nullable": true,
+            "description": "Número o nombre de la edición.",
+            "example": "2da Edición",
+            "maxLength": 50
+          },
+          "idioma": {
+            "type": "string",
+            "nullable": true,
+            "description": "Idioma principal del material.",
+            "example": "Español",
+            "maxLength": 40
+          },
+          "numeroPaginas": {
+            "type": "number",
+            "nullable": true,
+            "description": "Cantidad total de páginas de la obra.",
+            "example": 464,
+            "minimum": 1
+          },
+          "descripcion": {
+            "type": "string",
+            "nullable": true,
+            "description": "Sinopsis o descripción del contenido del libro.",
+            "example": "Manual de buenas prácticas de ingeniería de software."
+          },
+          "portadaUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Enlace a la imagen de portada del libro.",
+            "example": "https://covers.openlibrary.org/b/isbn/9780132350884-L.jpg",
+            "maxLength": 2048
+          },
+          "formato": {
+            "type": "string",
+            "description": "Formato del material ('FISICO' o 'DIGITAL').",
+            "example": "FISICO",
+            "enum": ["FISICO", "DIGITAL"]
+          },
+          "urlRecursoDigital": {
+            "type": "string",
+            "nullable": true,
+            "description": "Enlace de acceso o descarga para recursos digitales."
+          },
+          "categoria": {
+            "type": "string",
+            "nullable": true,
+            "description": "Categoría temática principal asignada al libro.",
+            "example": "Tecnología",
+            "maxLength": 80
+          }
+        }
+      },
+      "RetireBookResponseDto": {
+        "type": "object",
+        "properties": {
+          "book": {
+            "description": "Ficha bibliográfica dada de baja.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookDto"
+              }
+            ]
+          },
+          "ejemplaresDadosDeBaja": {
+            "type": "number",
+            "description": "Cantidad de ejemplares físicos actualizados a estado BAJA.",
+            "example": 3
+          }
+        },
+        "required": ["book", "ejemplaresDadosDeBaja"]
       },
       "CategoriaResumenLibroDto": {
         "type": "object",
@@ -4042,7 +5236,7 @@
           },
           "password": {
             "type": "string",
-            "description": "Contraseña de acceso en texto plano (se almacena encriptada mediante bcrypt).",
+            "description": "Contraseña de acceso en texto plano (se almacena encriptada mediante bcrypt; mínimo 8 caracteres, 1 mayúscula, 1 minúscula, 1 número y 1 carácter especial).",
             "example": "BiblioTK#2026",
             "minLength": 8,
             "maxLength": 72
@@ -4068,15 +5262,15 @@
             "example": "Ingeniería en Sistemas Computacionales",
             "maxLength": 120
           },
-          "recaptchaToken": {
-            "type": "string",
-            "description": "Token de verificación anti-bot generado por Google reCAPTCHA en el cliente.",
-            "example": "03AFcWeA7-token-ejemplo-recaptcha"
-          },
           "aceptaTerminos": {
             "type": "boolean",
             "description": "Conformidad explícita del solicitante autorizando la integración de su fotografía en la credencial digital y controles de acceso (Sección 16.5).",
             "example": true
+          },
+          "recaptchaToken": {
+            "type": "string",
+            "description": "Token de verificación anti-bot generado por Google reCAPTCHA en el cliente.",
+            "example": "03AFcWeA7-token-ejemplo-recaptcha"
           }
         },
         "required": [
@@ -4176,6 +5370,17 @@
             "nullable": true,
             "description": "Motivo registrado en caso de rechazo o suspensión de la cuenta."
           },
+          "aceptoTerminos": {
+            "type": "boolean",
+            "description": "Indica si el usuario otorgó su consentimiento legal para protección de datos y uso de fotografía (Sección 16.5).",
+            "example": true
+          },
+          "fechaConsentimientoDatos": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Fecha y hora en que el usuario otorgó su consentimiento legal de protección de datos."
+          },
           "ultimoAcceso": {
             "format": "date-time",
             "type": "string",
@@ -4209,6 +5414,8 @@
           "aprobadoPorId",
           "fechaAprobacion",
           "motivoRechazoOSuspension",
+          "aceptoTerminos",
+          "fechaConsentimientoDatos",
           "ultimoAcceso",
           "createdAt",
           "updatedAt"
@@ -4400,6 +5607,17 @@
             "nullable": true,
             "description": "Motivo registrado en caso de rechazo o suspensión de la cuenta."
           },
+          "aceptoTerminos": {
+            "type": "boolean",
+            "description": "Indica si el usuario otorgó su consentimiento legal para protección de datos y uso de fotografía (Sección 16.5).",
+            "example": true
+          },
+          "fechaConsentimientoDatos": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true,
+            "description": "Fecha y hora en que el usuario otorgó su consentimiento legal de protección de datos."
+          },
           "ultimoAcceso": {
             "format": "date-time",
             "type": "string",
@@ -4453,6 +5671,8 @@
           "aprobadoPorId",
           "fechaAprobacion",
           "motivoRechazoOSuspension",
+          "aceptoTerminos",
+          "fechaConsentimientoDatos",
           "ultimoAcceso",
           "createdAt",
           "updatedAt",
@@ -4541,10 +5761,10 @@
           },
           "password": {
             "type": "string",
-            "description": "Contraseña de acceso en texto plano (opcional). Si se omite, se utiliza la matrícula como contraseña por defecto.",
+            "description": "Contraseña de acceso en texto plano (obligatoria; mínimo 8 caracteres, 1 mayúscula, 1 minúscula, 1 número y 1 carácter especial).",
             "example": "AlumnoPass2026!",
-            "minLength": 6,
-            "maxLength": 100
+            "minLength": 8,
+            "maxLength": 72
           },
           "telefono": {
             "type": "string",
@@ -4569,24 +5789,26 @@
           },
           "limiteLibros": {
             "type": "number",
-            "description": "Cantidad máxima de libros permitidos en préstamo simultáneo.",
+            "description": "Cantidad máxima de libros permitidos en préstamo simultáneo (entre 0 y 10).",
             "example": 3,
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 10
           },
           "diasPrestamo": {
             "type": "number",
-            "description": "Plazo máximo en días autorizado para préstamos del alumno.",
+            "description": "Plazo máximo en días autorizado para préstamos del alumno (entre 1 y 30).",
             "example": 14,
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 30
           },
           "fechaExpiracionCredencial": {
             "type": "string",
             "nullable": true,
-            "description": "Fecha límite de vigencia de la credencial digital QR en formato ISO 8601 (opcional).",
-            "example": "2026-12-31T23:59:59.000Z"
+            "description": "Fecha límite de vigencia futura para la credencial digital QR en formato ISO 8601 (opcional).",
+            "example": "2028-12-31T23:59:59.000Z"
           }
         },
-        "required": ["matriculaOIdentificador", "nombre", "apellidos", "email"]
+        "required": ["matriculaOIdentificador", "nombre", "apellidos", "email", "password"]
       },
       "ExpedienteCredencialQrDto": {
         "type": "object",
@@ -4610,6 +5832,173 @@
         },
         "required": ["usuario", "credencialQr"]
       },
+      "PaginatedPersonalResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "description": "Listado de cuentas de personal administrativo y bibliotecario.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsuarioPublicoDto"
+            }
+          },
+          "meta": {
+            "description": "Metadatos de paginación de la consulta.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MetadatosPaginacionUsuariosDto"
+              }
+            ]
+          }
+        },
+        "required": ["data", "meta"]
+      },
+      "CrearPersonalDto": {
+        "type": "object",
+        "properties": {
+          "matriculaOIdentificador": {
+            "type": "string",
+            "description": "Identificador o clave de empleado institucional única.",
+            "example": "BIB-0002",
+            "minLength": 3,
+            "maxLength": 50
+          },
+          "nombre": {
+            "type": "string",
+            "description": "Nombre(s) de pila del integrante del personal.",
+            "example": "Laura Sofía",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "apellidos": {
+            "type": "string",
+            "description": "Apellidos del integrante del personal.",
+            "example": "Mendoza Herrera",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "description": "Correo electrónico institucional único del personal.",
+            "example": "laura.mendoza@bibliotk.edu.mx",
+            "maxLength": 150,
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "description": "Contraseña de acceso inicial del personal (mínimo 8 caracteres, 1 mayúscula, 1 minúscula, 1 número y 1 carácter especial).",
+            "example": "BiblioStaff#2026",
+            "minLength": 8,
+            "maxLength": 72
+          },
+          "rol": {
+            "type": "string",
+            "description": "Rol asignado dentro del personal de biblioteca ('ADMIN' o 'BIBLIOTECARIO').",
+            "example": "BIBLIOTECARIO",
+            "enum": ["ADMIN", "BIBLIOTECARIO"]
+          },
+          "telefono": {
+            "type": "string",
+            "nullable": true,
+            "description": "Teléfono de contacto opcional.",
+            "example": "8712345678",
+            "maxLength": 20
+          },
+          "carreraOArea": {
+            "type": "string",
+            "nullable": true,
+            "description": "Área o departamento de adscripción opcional.",
+            "example": "Dirección de Biblioteca",
+            "maxLength": 120
+          },
+          "fotografiaUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL o ruta de fotografía de perfil opcional.",
+            "maxLength": 2048
+          }
+        },
+        "required": ["matriculaOIdentificador", "nombre", "apellidos", "email", "password", "rol"]
+      },
+      "ActualizarPersonalDto": {
+        "type": "object",
+        "properties": {
+          "matriculaOIdentificador": {
+            "type": "string",
+            "description": "Nuevo identificador de empleado institucional (opcional).",
+            "example": "BIB-0002",
+            "minLength": 3,
+            "maxLength": 50
+          },
+          "nombre": {
+            "type": "string",
+            "description": "Nombre(s) de pila actualizados (opcional).",
+            "example": "Laura Sofía",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "apellidos": {
+            "type": "string",
+            "description": "Apellidos actualizados (opcional).",
+            "example": "Mendoza Herrera",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "description": "Correo electrónico institucional actualizado (opcional).",
+            "example": "laura.mendoza@bibliotk.edu.mx",
+            "maxLength": 150,
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "description": "Nueva contraseña de acceso (opcional; si se envía debe tener mínimo 8 caracteres, 1 mayúscula, 1 minúscula, 1 número y 1 carácter especial).",
+            "example": "NuevaClave#2026",
+            "minLength": 8,
+            "maxLength": 72
+          },
+          "rol": {
+            "type": "string",
+            "description": "Nuevo rol administrativo ('ADMIN' o 'BIBLIOTECARIO') (opcional).",
+            "example": "ADMIN",
+            "enum": ["ADMIN", "BIBLIOTECARIO"]
+          },
+          "estado": {
+            "type": "string",
+            "description": "Nuevo estado operativo de la cuenta ('ACTIVO', 'SUSPENDIDO' o 'INACTIVO') (opcional).",
+            "example": "SUSPENDIDO",
+            "enum": ["ACTIVO", "SUSPENDIDO", "INACTIVO"]
+          },
+          "motivoRechazoOSuspension": {
+            "type": "string",
+            "nullable": true,
+            "description": "Motivo de suspensión o baja administrativa (opcional).",
+            "example": "Cambio de adscripción laboral.",
+            "maxLength": 500
+          },
+          "telefono": {
+            "type": "string",
+            "nullable": true,
+            "description": "Teléfono de contacto actualizado (opcional).",
+            "example": "8712345678",
+            "maxLength": 20
+          },
+          "carreraOArea": {
+            "type": "string",
+            "nullable": true,
+            "description": "Área o departamento de adscripción actualizado (opcional).",
+            "example": "Coordinación de Acervo",
+            "maxLength": 120
+          },
+          "fotografiaUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL o ruta de fotografía de perfil actualizada (opcional).",
+            "maxLength": 2048
+          }
+        }
+      },
       "DictaminarUsuarioDto": {
         "type": "object",
         "properties": {
@@ -4629,8 +6018,8 @@
           "fechaExpiracionCredencial": {
             "type": "string",
             "nullable": true,
-            "description": "Fecha límite opcional de vigencia para la credencial digital QR en formato ISO 8601 (aplicable al aprobar a 'ACTIVO').",
-            "example": "2027-06-30T23:59:59.000Z"
+            "description": "Fecha límite opcional de vigencia futura para la credencial digital QR en formato ISO 8601 (aplicable al aprobar a 'ACTIVO').",
+            "example": "2028-12-31T23:59:59.000Z"
           }
         },
         "required": ["nuevoEstado"]
@@ -4692,10 +6081,10 @@
           },
           "password": {
             "type": "string",
-            "description": "Contraseña de acceso en texto plano (opcional). Si se omite, se utiliza la matrícula como contraseña por defecto.",
+            "description": "Contraseña de acceso en texto plano (obligatoria; mínimo 8 caracteres, 1 mayúscula, 1 minúscula, 1 número y 1 carácter especial).",
             "example": "AlumnoPass2026!",
-            "minLength": 6,
-            "maxLength": 100
+            "minLength": 8,
+            "maxLength": 72
           },
           "telefono": {
             "type": "string",
@@ -4720,21 +6109,23 @@
           },
           "limiteLibros": {
             "type": "number",
-            "description": "Cantidad máxima de libros permitidos en préstamo simultáneo.",
+            "description": "Cantidad máxima de libros permitidos en préstamo simultáneo (entre 0 y 10).",
             "example": 3,
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 10
           },
           "diasPrestamo": {
             "type": "number",
-            "description": "Plazo máximo en días autorizado para préstamos del alumno.",
+            "description": "Plazo máximo en días autorizado para préstamos del alumno (entre 1 y 30).",
             "example": 14,
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 30
           },
           "fechaExpiracionCredencial": {
             "type": "string",
             "nullable": true,
-            "description": "Fecha límite de vigencia de la credencial digital QR en formato ISO 8601 (opcional).",
-            "example": "2026-12-31T23:59:59.000Z"
+            "description": "Fecha límite de vigencia futura para la credencial digital QR en formato ISO 8601 (opcional).",
+            "example": "2028-12-31T23:59:59.000Z"
           }
         }
       },
@@ -4932,6 +6323,11 @@
             "description": "UUID único generado localmente durante el modo offline para prevenir duplicados al sincronizar.",
             "example": "550e8400-e29b-41d4-a716-446655440000",
             "format": "uuid"
+          },
+          "timestampEventoLocal": {
+            "type": "string",
+            "description": "Marca de tiempo ISO 8601 en la que ocurrió el evento originalmente en la terminal offline (RF-18..20).",
+            "example": "2026-11-29T18:30:00.000Z"
           }
         },
         "required": ["identificadorUsuario", "identificadorEjemplar"]
@@ -5302,9 +6698,106 @@
         },
         "required": ["items", "meta"]
       },
-      "RegistrarDevolucionDto": {
+      "PreviewEjemplarPrestamoDto": {
         "type": "object",
         "properties": {
+          "ejemplarId": {
+            "type": "string",
+            "description": "Identificador UUID del ejemplar físico disponible.",
+            "example": "660e8400-e29b-41d4-a716-446655440001"
+          },
+          "libroId": {
+            "type": "string",
+            "description": "Identificador UUID de la ficha bibliográfica (libro).",
+            "example": "770e8400-e29b-41d4-a716-446655440002"
+          },
+          "titulo": {
+            "type": "string",
+            "description": "Título de la obra bibliográfica.",
+            "example": "Clean Code: Manual de desarrollo ágil de software"
+          },
+          "autores": {
+            "description": "Lista de autores de la obra bibliográfica.",
+            "example": ["Robert C. Martin"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isbn": {
+            "type": "string",
+            "nullable": true,
+            "description": "Código ISBN-10 o ISBN-13 del libro, si cuenta con uno registrado.",
+            "example": "9780132350884"
+          },
+          "portadaUrl": {
+            "type": "string",
+            "description": "URL pública de la imagen de portada del libro.",
+            "example": "https://covers.openlibrary.org/b/isbn/9780132350884-L.jpg"
+          },
+          "codigoInventario": {
+            "type": "string",
+            "description": "Código de inventario único adherido al ejemplar físico disponible.",
+            "example": "BTK-2026-CC0001"
+          },
+          "signaturaTopografica": {
+            "type": "string",
+            "description": "Signatura topográfica del ejemplar.",
+            "example": "QA76.73.C153 M37"
+          },
+          "pasillo": {
+            "type": "string",
+            "description": "Pasillo físico de ubicación del ejemplar.",
+            "example": "Pasillo A-1"
+          },
+          "estante": {
+            "type": "string",
+            "description": "Estante o anaquel físico de ubicación del ejemplar.",
+            "example": "Estante 2"
+          },
+          "nivelRepisa": {
+            "type": "string",
+            "nullable": true,
+            "description": "Nivel de repisa donde se encuentra el ejemplar, si está especificado.",
+            "example": "Nivel 1"
+          },
+          "estado": {
+            "type": "string",
+            "description": "Estado operativo actual del ejemplar físico.",
+            "example": "DISPONIBLE",
+            "enum": ["DISPONIBLE", "PRESTADO", "SOLO_SALA", "EN_REPARACION", "EXTRAVIADO", "BAJA"]
+          },
+          "disponibleParaPrestamo": {
+            "type": "boolean",
+            "description": "Indica si el ejemplar está disponible para préstamo a domicilio / autopréstamo.",
+            "example": true
+          }
+        },
+        "required": [
+          "ejemplarId",
+          "libroId",
+          "titulo",
+          "autores",
+          "isbn",
+          "portadaUrl",
+          "codigoInventario",
+          "signaturaTopografica",
+          "pasillo",
+          "estante",
+          "nivelRepisa",
+          "estado",
+          "disponibleParaPrestamo"
+        ]
+      },
+      "RegistrarDevolucionPorEjemplarDto": {
+        "type": "object",
+        "properties": {
+          "identificadorEjemplar": {
+            "type": "string",
+            "description": "Código de inventario, UUID del ejemplar físico o código ISBN escaneado en mostrador.",
+            "example": "BTK-2026-CC0001",
+            "maxLength": 100
+          },
           "devueltoConDanos": {
             "type": "boolean",
             "description": "Resultado de la inspección física obligatoria al recibir el ejemplar en mostrador (RF-09).",
@@ -5327,9 +6820,25 @@
             "description": "Monto económico en MXN a cobrar por concepto de daño al material, si aplica.",
             "example": 0,
             "minimum": 0
+          },
+          "creadoOffline": {
+            "type": "boolean",
+            "description": "Indica si la devolución se capturó originalmente en modo offline en IndexedDB (RF-18..20).",
+            "example": false
+          },
+          "idTransaccionLocal": {
+            "type": "string",
+            "description": "UUID único generado localmente durante el modo offline para trazabilidad e idempotencia.",
+            "example": "550e8400-e29b-41d4-a716-446655440000",
+            "format": "uuid"
+          },
+          "timestampEventoLocal": {
+            "type": "string",
+            "description": "Marca de tiempo ISO 8601 en la que se recibió el material originalmente en la terminal offline.",
+            "example": "2026-11-29T18:30:00.000Z"
           }
         },
-        "required": ["devueltoConDanos"]
+        "required": ["identificadorEjemplar", "devueltoConDanos"]
       },
       "MultaGeneradaResumenDto": {
         "type": "object",
@@ -5389,6 +6898,51 @@
           }
         },
         "required": ["prestamo", "multasGeneradas", "mensajeResumen"]
+      },
+      "RegistrarDevolucionDto": {
+        "type": "object",
+        "properties": {
+          "devueltoConDanos": {
+            "type": "boolean",
+            "description": "Resultado de la inspección física obligatoria al recibir el ejemplar en mostrador (RF-09).",
+            "example": false
+          },
+          "notasDevolucion": {
+            "type": "string",
+            "description": "Observaciones del bibliotecario sobre la condición física o incidentes en la devolución.",
+            "example": "Ejemplar entregado en óptimas condiciones.",
+            "maxLength": 500
+          },
+          "estadoEjemplarDestino": {
+            "type": "string",
+            "description": "Estado físico destino para el ejemplar tras su recepción (por defecto DISPONIBLE o EN_REPARACION si presenta daños).",
+            "example": "DISPONIBLE",
+            "enum": ["DISPONIBLE", "EN_REPARACION", "EXTRAVIADO", "BAJA"]
+          },
+          "montoMultaDano": {
+            "type": "number",
+            "description": "Monto económico en MXN a cobrar por concepto de daño al material, si aplica.",
+            "example": 0,
+            "minimum": 0
+          },
+          "creadoOffline": {
+            "type": "boolean",
+            "description": "Indica si la devolución se capturó originalmente en modo offline en IndexedDB (RF-18..20).",
+            "example": false
+          },
+          "idTransaccionLocal": {
+            "type": "string",
+            "description": "UUID único generado localmente durante el modo offline para trazabilidad e idempotencia.",
+            "example": "550e8400-e29b-41d4-a716-446655440000",
+            "format": "uuid"
+          },
+          "timestampEventoLocal": {
+            "type": "string",
+            "description": "Marca de tiempo ISO 8601 en la que se recibió el material originalmente en la terminal offline.",
+            "example": "2026-11-29T18:30:00.000Z"
+          }
+        },
+        "required": ["devueltoConDanos"]
       },
       "OperadorAuditoriaResumenDto": {
         "type": "object",
@@ -5682,12 +7236,6 @@
             "example": 250,
             "minimum": 0.01
           },
-          "gestionadaPorId": {
-            "type": "string",
-            "description": "ID del bibliotecario o administrador que registra la multa.",
-            "example": "660e8400-e29b-41d4-a716-446655440001",
-            "format": "uuid"
-          },
           "detallesAdicionales": {
             "type": "string",
             "description": "Descripción del daño o del extravío del ejemplar.",
@@ -5934,12 +7482,6 @@
       "PagarMultaEfectivoDto": {
         "type": "object",
         "properties": {
-          "gestionadaPorId": {
-            "type": "string",
-            "description": "ID del bibliotecario o administrador que recibe el pago.",
-            "example": "660e8400-e29b-41d4-a716-446655440001",
-            "format": "uuid"
-          },
           "folioReciboEfectivo": {
             "type": "string",
             "description": "Folio del recibo de pago en efectivo (se genera automáticamente si no se envía).",
@@ -5951,12 +7493,6 @@
       "CondonarMultaDto": {
         "type": "object",
         "properties": {
-          "gestionadaPorId": {
-            "type": "string",
-            "description": "ID del administrador o bibliotecario que autoriza la condonación.",
-            "example": "660e8400-e29b-41d4-a716-446655440001",
-            "format": "uuid"
-          },
           "justificacionCondonacion": {
             "type": "string",
             "description": "Motivo de la condonación (mínimo 10 caracteres).",
@@ -6069,12 +7605,6 @@
             "description": "Nuevo valor del parámetro.",
             "example": "20.00",
             "maxLength": 255
-          },
-          "actualizadoPorId": {
-            "type": "string",
-            "description": "ID del administrador que actualiza el valor.",
-            "example": "660e8400-e29b-41d4-a716-446655440001",
-            "format": "uuid"
           }
         },
         "required": ["valor"]
@@ -6117,6 +7647,359 @@
           "tieneBloqueoPorAdeudo",
           "multas"
         ]
+      },
+      "SyncOperacionPayloadDto": {
+        "type": "object",
+        "properties": {
+          "identificadorUsuario": {
+            "type": "string",
+            "description": "Token QR escaneado, matrícula o UUID del lector (requerido para `PRESTAMO`).",
+            "example": "20260001",
+            "maxLength": 150
+          },
+          "identificadorEjemplar": {
+            "type": "string",
+            "description": "Código de inventario, ISBN o UUID del ejemplar físico (requerido para `PRESTAMO` y opcional para `DEVOLUCION`).",
+            "example": "BTK-2026-CC0001",
+            "maxLength": 100
+          },
+          "prestamoId": {
+            "type": "string",
+            "description": "Identificador UUID de un préstamo existente en línea (para `DEVOLUCION`).",
+            "example": "66666666-6666-4666-8666-666666666666",
+            "format": "uuid"
+          },
+          "prestamoIdTransaccionLocal": {
+            "type": "string",
+            "description": "UUID local (`idTransaccionLocal`) de un préstamo creado offline cuando la devolución ocurrió antes de sincronizarlo.",
+            "example": "550e8400-e29b-41d4-a716-446655440000",
+            "format": "uuid"
+          },
+          "devueltoConDanos": {
+            "type": "boolean",
+            "description": "Resultado de la inspección física al recibir el ejemplar (para `DEVOLUCION`).",
+            "example": false
+          },
+          "notasDevolucion": {
+            "type": "string",
+            "description": "Observaciones sobre la condición física o incidentes en la devolución.",
+            "example": "Ejemplar entregado en óptimas condiciones.",
+            "maxLength": 500
+          },
+          "estadoEjemplarDestino": {
+            "type": "string",
+            "description": "Estado físico destino para el ejemplar tras su recepción (`DISPONIBLE`, `EN_REPARACION`, `EXTRAVIADO` o `BAJA`).",
+            "example": "DISPONIBLE",
+            "enum": ["DISPONIBLE", "EN_REPARACION", "EXTRAVIADO", "BAJA"]
+          },
+          "montoMultaDano": {
+            "type": "number",
+            "description": "Monto económico en MXN a cobrar por concepto de daño al material, si aplica.",
+            "example": 0,
+            "minimum": 0
+          }
+        }
+      },
+      "SyncOperacionItemDto": {
+        "type": "object",
+        "properties": {
+          "idTransaccionLocal": {
+            "type": "string",
+            "description": "UUID único generado localmente en IndexedDB para idempotencia de la operación.",
+            "example": "550e8400-e29b-41d4-a716-446655440000",
+            "format": "uuid"
+          },
+          "tipoOperacion": {
+            "type": "string",
+            "description": "Tipo de operación capturada offline (`PRESTAMO` o `DEVOLUCION`).",
+            "example": "PRESTAMO",
+            "enum": ["PRESTAMO", "DEVOLUCION"]
+          },
+          "timestampEventoLocal": {
+            "type": "string",
+            "description": "Marca de tiempo ISO 8601 en la que ocurrió la operación en la terminal local (usada para ordenar cronológicamente).",
+            "example": "2026-11-29T18:30:00.000Z"
+          },
+          "terminalOrigen": {
+            "type": "string",
+            "description": "Identificador de la terminal o dispositivo PWA origen de esta operación (sobrescribe al del lote si se indica).",
+            "example": "MOSTRADOR-PWA-01",
+            "maxLength": 100
+          },
+          "payload": {
+            "description": "Datos de la operación de préstamo o devolución capturados offline.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SyncOperacionPayloadDto"
+              }
+            ]
+          }
+        },
+        "required": ["idTransaccionLocal", "tipoOperacion", "timestampEventoLocal", "payload"]
+      },
+      "SyncBatchDto": {
+        "type": "object",
+        "properties": {
+          "terminalOrigen": {
+            "type": "string",
+            "description": "Identificador de la terminal o dispositivo PWA que envía el lote de sincronización.",
+            "example": "MOSTRADOR-PWA-01",
+            "maxLength": 100
+          },
+          "operaciones": {
+            "description": "Arreglo de operaciones capturadas offline (entre 1 y 100 operaciones por lote).",
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncOperacionItemDto"
+            }
+          }
+        },
+        "required": ["operaciones"]
+      },
+      "SyncBatchResumenDto": {
+        "type": "object",
+        "properties": {
+          "totalRecibidas": {
+            "type": "number",
+            "description": "Total de operaciones recibidas en el lote.",
+            "example": 3
+          },
+          "sincronizadas": {
+            "type": "number",
+            "description": "Operaciones sincronizadas exitosamente en esta ejecución.",
+            "example": 2
+          },
+          "duplicadasOmitidas": {
+            "type": "number",
+            "description": "Operaciones ya procesadas previamente y omitidas por idempotencia.",
+            "example": 1
+          },
+          "conflictos": {
+            "type": "number",
+            "description": "Operaciones que presentaron conflicto y quedaron registradas para revisión.",
+            "example": 0
+          }
+        },
+        "required": ["totalRecibidas", "sincronizadas", "duplicadasOmitidas", "conflictos"]
+      },
+      "SyncOperacionResultadoDto": {
+        "type": "object",
+        "properties": {
+          "idTransaccionLocal": {
+            "type": "string",
+            "description": "UUID local de la operación procesada.",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "tipoOperacion": {
+            "type": "string",
+            "description": "Tipo de operación ejecutada (`PRESTAMO` o `DEVOLUCION`).",
+            "example": "PRESTAMO",
+            "enum": ["PRESTAMO", "DEVOLUCION"]
+          },
+          "timestampEventoLocal": {
+            "type": "string",
+            "description": "Marca de tiempo del evento original en la terminal offline.",
+            "example": "2026-11-29T18:30:00.000Z"
+          },
+          "estado": {
+            "type": "string",
+            "description": "Resultado individual de la sincronización (`SINCRONIZADO`, `DUPLICADO_OMITIDO` o `CONFLICTO`).",
+            "example": "SINCRONIZADO",
+            "enum": ["SINCRONIZADO", "DUPLICADO_OMITIDO", "CONFLICTO"]
+          },
+          "mensaje": {
+            "type": "string",
+            "description": "Detalle descriptivo del resultado o motivo del conflicto.",
+            "example": "Préstamo sincronizado correctamente."
+          },
+          "prestamoId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Identificador UUID del préstamo creado o devuelto (nulo si hubo conflicto).",
+            "example": "66666666-6666-4666-8666-666666666666"
+          },
+          "colaId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Identificador UUID del registro en `cola_sincronizacion_offline`.",
+            "example": "77777777-7777-4777-8777-777777777777"
+          }
+        },
+        "required": [
+          "idTransaccionLocal",
+          "tipoOperacion",
+          "timestampEventoLocal",
+          "estado",
+          "mensaje",
+          "prestamoId",
+          "colaId"
+        ]
+      },
+      "SyncBatchResponseDto": {
+        "type": "object",
+        "properties": {
+          "terminalOrigen": {
+            "type": "string",
+            "description": "Terminal origen asignada al lote.",
+            "example": "MOSTRADOR-PWA-01"
+          },
+          "fechaSincronizacion": {
+            "type": "string",
+            "description": "Marca de tiempo ISO 8601 en la que el servidor procesó el lote.",
+            "example": "2026-11-29T20:00:00.000Z"
+          },
+          "resumen": {
+            "description": "Conteo agregado por resultado del lote.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SyncBatchResumenDto"
+              }
+            ]
+          },
+          "resultados": {
+            "description": "Resultado detallado por cada operación ordenada cronológicamente.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncOperacionResultadoDto"
+            }
+          }
+        },
+        "required": ["terminalOrigen", "fechaSincronizacion", "resumen", "resultados"]
+      },
+      "HistorialSyncItemDto": {
+        "type": "object",
+        "properties": {
+          "payloadDatos": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Carga útil JSON almacenada de la operación offline."
+          },
+          "id": {
+            "type": "string",
+            "description": "UUID del registro en `cola_sincronizacion_offline`.",
+            "example": "77777777-7777-4777-8777-777777777777"
+          },
+          "idTransaccionLocal": {
+            "type": "string",
+            "description": "UUID local único de la transacción originada offline.",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "terminalOrigen": {
+            "type": "string",
+            "description": "Terminal o dispositivo PWA origen.",
+            "example": "MOSTRADOR-PWA-01"
+          },
+          "bibliotecarioId": {
+            "type": "string",
+            "nullable": true,
+            "description": "UUID del bibliotecario o administrador que sincronizó la operación.",
+            "example": "11111111-1111-4111-8111-111111111111"
+          },
+          "bibliotecarioNombre": {
+            "type": "string",
+            "nullable": true,
+            "description": "Nombre completo del operador que sincronizó la operación.",
+            "example": "Ana Sofía Mendoza"
+          },
+          "tipoOperacion": {
+            "type": "string",
+            "description": "Tipo de operación (`PRESTAMO` o `DEVOLUCION`).",
+            "example": "PRESTAMO",
+            "enum": ["PRESTAMO", "DEVOLUCION"]
+          },
+          "timestampEventoLocal": {
+            "type": "string",
+            "description": "Marca de tiempo ISO 8601 del evento original en la terminal offline.",
+            "example": "2026-11-29T18:30:00.000Z"
+          },
+          "sincronizadoExitosamente": {
+            "type": "boolean",
+            "description": "Indica si la operación se sincronizó sin conflictos.",
+            "example": true
+          },
+          "mensajeErrorConflicto": {
+            "type": "string",
+            "nullable": true,
+            "description": "Mensaje descriptivo del error o conflicto cuando `sincronizadoExitosamente` es `false`."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Fecha y hora en que se registró la entrada en la cola del servidor.",
+            "example": "2026-11-29T20:00:00.000Z"
+          }
+        },
+        "required": [
+          "payloadDatos",
+          "id",
+          "idTransaccionLocal",
+          "terminalOrigen",
+          "bibliotecarioId",
+          "bibliotecarioNombre",
+          "tipoOperacion",
+          "timestampEventoLocal",
+          "sincronizadoExitosamente",
+          "mensajeErrorConflicto",
+          "createdAt"
+        ]
+      },
+      "SyncPaginationMetaDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "description": "Página actual.",
+            "example": 1
+          },
+          "limit": {
+            "type": "number",
+            "description": "Cantidad de registros por página.",
+            "example": 20
+          },
+          "totalItems": {
+            "type": "number",
+            "description": "Total de registros encontrados.",
+            "example": 12
+          },
+          "totalPages": {
+            "type": "number",
+            "description": "Total de páginas disponibles.",
+            "example": 1
+          },
+          "hasPreviousPage": {
+            "type": "boolean",
+            "description": "Indica si existe una página anterior.",
+            "example": false
+          },
+          "hasNextPage": {
+            "type": "boolean",
+            "description": "Indica si existe una página siguiente.",
+            "example": false
+          }
+        },
+        "required": ["page", "limit", "totalItems", "totalPages", "hasPreviousPage", "hasNextPage"]
+      },
+      "PaginatedHistorialSyncResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Listado paginado de registros de sincronización offline.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistorialSyncItemDto"
+            }
+          },
+          "meta": {
+            "description": "Metadatos de paginación.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SyncPaginationMetaDto"
+              }
+            ]
+          }
+        },
+        "required": ["items", "meta"]
       }
     }
   }

@@ -89,6 +89,7 @@ export class CarnetPdfService {
   ): Promise<void> {
     await this.generarCarnet(
       {
+        aceptoTerminos: false,
         apellidos: usuario.apellidos,
         aprobadoPorId: null,
         carreraOArea: usuario.facultadOArea ?? usuario.carreraOArea ?? null,
@@ -97,6 +98,7 @@ export class CarnetPdfService {
         email: usuario.email,
         estado: this.toEstadoUsuario(usuario.estado),
         fechaAprobacion: credencial.fechaEmision,
+        fechaConsentimientoDatos: null,
         fotografiaUrl: usuario.fotografiaUrl,
         id: usuario.id,
         limiteLibros: usuario.limiteLibros,

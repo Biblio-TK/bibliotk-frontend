@@ -14,12 +14,7 @@ export interface ActualizarConfiguracionMultas$Params {
   /**
    * Clave del parámetro a modificar.
    */
-  clave:
-    | 'MONTO_MULTA_DIARIA'
-    | 'DIAS_PRESTAMO_DEFAULT'
-    | 'LIMITE_LIBROS_DEFAULT'
-    | 'MAX_LIBROS_DEFAULT'
-    | 'MAX_RENOVACIONES';
+  clave: 'MONTO_MULTA_DIARIA' | 'DIAS_PRESTAMO_DEFAULT' | 'MAX_LIBROS_DEFAULT' | 'MAX_RENOVACIONES';
   body: ActualizarConfiguracionDto;
 }
 

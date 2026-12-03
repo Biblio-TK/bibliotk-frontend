@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Api } from '../../../core/api/api';
-import { obtenerMisPrestamos_1 as obtenerMisPrestamos } from '../../../core/api/fn/prestamos/obtener-mis-prestamos-1';
+import { obtenerMisPrestamos } from '../../../core/api/fn/prestamos/obtener-mis-prestamos';
 import { renovarPrestamo } from '../../../core/api/fn/prestamos/renovar-prestamo';
 import type { PanelLectorPrestamosDto } from '../../../core/api/models/panel-lector-prestamos-dto';
 import type { PrestamoDetalladoDto } from '../../../core/api/models/prestamo-detallado-dto';

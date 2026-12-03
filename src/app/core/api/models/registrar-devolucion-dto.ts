@@ -3,6 +3,11 @@
 
 export interface RegistrarDevolucionDto {
   /**
+   * Indica si la devolución se capturó originalmente en modo offline en IndexedDB (RF-18..20).
+   */
+  creadoOffline?: boolean;
+
+  /**
    * Resultado de la inspección física obligatoria al recibir el ejemplar en mostrador (RF-09).
    */
   devueltoConDanos: boolean;
@@ -13,6 +18,11 @@ export interface RegistrarDevolucionDto {
   estadoEjemplarDestino?: 'DISPONIBLE' | 'EN_REPARACION' | 'EXTRAVIADO' | 'BAJA';
 
   /**
+   * UUID único generado localmente durante el modo offline para trazabilidad e idempotencia.
+   */
+  idTransaccionLocal?: string;
+
+  /**
    * Monto económico en MXN a cobrar por concepto de daño al material, si aplica.
    */
   montoMultaDano?: number;
@@ -21,4 +31,9 @@ export interface RegistrarDevolucionDto {
    * Observaciones del bibliotecario sobre la condición física o incidentes en la devolución.
    */
   notasDevolucion?: string;
+
+  /**
+   * Marca de tiempo ISO 8601 en la que se recibió el material originalmente en la terminal offline.
+   */
+  timestampEventoLocal?: string;
 }

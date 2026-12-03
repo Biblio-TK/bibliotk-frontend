@@ -254,8 +254,18 @@
                         >{{ item.signatura }}</span
                       >
                     }
+                    <span
+                      class="ml-1 inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700"
+                      ><i class="pi pi-verified text-[9px]" aria-hidden="true"></i>Disponible</span
+                    >
                     <p class="mt-1 font-bold break-words text-slate-900">{{ item.titulo }}</p>
                     <p class="text-xs text-slate-500">{{ item.autor }}</p>
+                    @if (item.ubicacion) {
+                      <p class="text-xs text-slate-500">
+                        <i class="pi pi-map-marker text-[10px]" aria-hidden="true"></i>
+                        {{ item.ubicacion }}
+                      </p>
+                    }
                     <p class="mt-1 text-xs text-slate-500">
                       Cód: <span class="font-mono">{{ item.identificador }}</span> ·
                       <span class="text-indigo-700"

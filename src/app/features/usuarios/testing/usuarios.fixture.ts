@@ -4,6 +4,7 @@ export function crearUsuario(
   cambios: Partial<UsuarioConCredencialDto> = {},
 ): UsuarioConCredencialDto {
   return {
+    aceptoTerminos: true,
     apellidos: 'Méndez Ruiz',
     aprobadoPorId: null,
     carreraOArea: 'Ingeniería en Software',
@@ -14,6 +15,7 @@ export function crearUsuario(
     email: 'claudia@ejemplo.test',
     estado: 'PENDIENTE',
     fechaAprobacion: null,
+    fechaConsentimientoDatos: null,
     fotografiaUrl: null,
     id: 'u-solicitud',
     limiteLibros: 3,

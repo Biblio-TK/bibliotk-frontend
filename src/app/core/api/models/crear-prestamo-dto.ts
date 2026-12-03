@@ -21,4 +21,9 @@ export interface CrearPrestamoDto {
    * Token QR escaneado, matrícula/identificador o UUID del lector.
    */
   identificadorUsuario: string;
+
+  /**
+   * Marca de tiempo ISO 8601 en la que ocurrió el evento originalmente en la terminal offline (RF-18..20).
+   */
+  timestampEventoLocal?: string;
 }

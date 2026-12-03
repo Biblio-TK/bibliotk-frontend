@@ -6,9 +6,4 @@ export interface PagarMultaEfectivoDto {
    * Folio del recibo de pago en efectivo (se genera automáticamente si no se envía).
    */
   folioReciboEfectivo?: string;
-
-  /**
-   * ID del bibliotecario o administrador que recibe el pago.
-   */
-  gestionadaPorId?: string;
 }

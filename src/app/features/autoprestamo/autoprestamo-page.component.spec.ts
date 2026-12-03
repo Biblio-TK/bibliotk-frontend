@@ -3,12 +3,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { Api } from '../../core/api/api';
+import { previsualizarEjemplarPrestamo } from '../../core/api/fn/prestamos/previsualizar-ejemplar-prestamo';
 import { registrarPrestamo } from '../../core/api/fn/prestamos/registrar-prestamo';
 import { obtenerMiCredencial } from '../../core/api/fn/usuarios/obtener-mi-credencial';
 import type { MiCredencialDigitalResponseDto } from '../../core/api/models/mi-credencial-digital-response-dto';
 import { AuthService } from '../../core/auth/auth.service';
 import { crearPrestamo } from '../lector/testing/prestamos.fixture';
 import { AutoprestamoPageComponent, INACTIVIDAD_MS } from './autoprestamo-page.component';
+import { CODIGO_PRESTADO, responderVistaPrevia } from './testing/vista-previa.fixture';
 import { TicketPdfService } from './ticket-pdf.service';
 
 function expediente(adeudo = 0): MiCredencialDigitalResponseDto {
@@ -90,9 +92,12 @@ describe('AutoprestamoPageComponent', () => {
     logout.mockReset();
     descargar.mockReset();
     invoke.mockImplementation(
-      (fn: unknown, params?: { body?: { identificadorEjemplar: string } }) => {
+      (fn: unknown, params?: { body?: { identificadorEjemplar: string }; codigo?: string }) => {
         if (fn === obtenerMiCredencial) {
           return Promise.resolve(datos);
+        }
+        if (fn === previsualizarEjemplarPrestamo) {
+          return responderVistaPrevia(params?.codigo ?? '');
         }
         if (fn === registrarPrestamo) {
           const codigo = params?.body?.identificadorEjemplar ?? '';
@@ -172,6 +177,27 @@ describe('AutoprestamoPageComponent', () => {
 
     boton('Quitar').click();
     await estabilizar();
+    expect(texto()).toContain('Bandeja: 0');
+  });
+
+  it('muestra la vista previa verificada del libro en la bandeja', async () => {
+    await escanear('BTK-2026-777');
+
+    const item = el().querySelector('ul li');
+    expect(item?.textContent).toContain('Introducción a los Algoritmos');
+    expect(item?.textContent).toContain('Thomas H. Cormen, Charles E. Leiserson');
+    expect(item?.textContent).toContain('005.13 COR');
+    expect(item?.textContent).toContain('A-02 · 04');
+    expect(item?.textContent).toContain('Disponible');
+    expect(item?.querySelector('img')?.getAttribute('src')).toBe(
+      'https://covers.example.test/algoritmos.jpg',
+    );
+  });
+
+  it('no agrega a la bandeja un ejemplar no disponible y explica por qué', async () => {
+    await escanear(CODIGO_PRESTADO);
+
+    expect(el().querySelector('[role="alert"]')?.textContent).toContain('actualmente prestado');
     expect(texto()).toContain('Bandeja: 0');
   });
 
