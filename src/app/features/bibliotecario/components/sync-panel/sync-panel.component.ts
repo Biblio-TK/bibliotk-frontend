@@ -60,15 +60,6 @@ export class SyncPanelComponent {
     );
   }
 
-  protected alternarSimulacionOffline(): void {
-    this.observer.toggleSimularOffline();
-    this.mensajeAccion.set(
-      this.observer.simulatedOffline()
-        ? 'Modo offline simulado activado. Las operaciones se encolarán localmente.'
-        : 'Modo offline simulado desactivado. Verificando conexión con el servidor…',
-    );
-  }
-
   protected async reintentar(item: TransaccionOfflineItem): Promise<void> {
     await this.offlineDb.reactivarItem(item.idTransaccionLocal);
     if (!this.observer.isOnline()) {

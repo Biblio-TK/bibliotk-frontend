@@ -15,7 +15,6 @@ describe('SyncPanelComponent', () => {
   const connectionStatus = signal<'ONLINE' | 'OFFLINE' | 'DEGRADED'>('ONLINE');
   const latencyMs = signal(42);
   const isSyncing = signal(false);
-  const simulatedOffline = signal(false);
   const ultimoResultado = signal<ResultadoSincronizacionCola | null>(null);
 
   const offlineDb = {
@@ -45,9 +44,7 @@ describe('SyncPanelComponent', () => {
     connectionStatus,
     latencyMs,
     isSyncing,
-    simulatedOffline,
     lastChecked: signal(new Date()),
-    toggleSimularOffline: vi.fn(),
     verificarSaludInmediata: vi.fn(),
   };
 
@@ -68,12 +65,10 @@ describe('SyncPanelComponent', () => {
     connectionStatus.set('ONLINE');
     latencyMs.set(42);
     isSyncing.set(false);
-    simulatedOffline.set(false);
     ultimoResultado.set(null);
     offlineDb.purgarSincronizados.mockReset().mockResolvedValue(0);
     offlineDb.reactivarItem.mockReset().mockResolvedValue(undefined);
     offlineDb.eliminarItem.mockReset().mockResolvedValue(undefined);
-    observer.toggleSimularOffline.mockReset();
     offlineSync.sincronizarCola.mockReset().mockResolvedValue({
       totalProcesados: 0,
       exitosos: 0,
@@ -104,6 +99,14 @@ describe('SyncPanelComponent', () => {
     expect(texto).toContain('Sincronizados');
     expect(texto).toContain('Conflictos');
     expect(texto).toContain('42 ms');
+  });
+
+  it('no ofrece al usuario un botón para simular caídas de red', () => {
+    const fixture = crearComponente();
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+    expect(texto).not.toContain('Simular Caída de Red');
+    expect(texto).not.toContain('Restaurar Conexión');
   });
 
   it('ejecuta sincronizarCola() al hacer clic en Forzar Sincronización', async () => {

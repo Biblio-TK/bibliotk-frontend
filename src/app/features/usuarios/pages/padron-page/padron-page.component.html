@@ -36,7 +36,8 @@
       <button
         type="button"
         (click)="abrirNuevoAlumno()"
-        class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 active:scale-95"
+        [disabled]="sinConexion()"
+        class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100"
       >
         <i class="pi pi-user-plus text-xs"></i>
         <span>Nuevo Usuario</span>
@@ -48,6 +49,20 @@
       </button>
     </div>
   </div>
+
+  @if (sinConexion()) {
+    <div
+      role="alert"
+      data-testid="aviso-sin-conexion"
+      class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800"
+    >
+      <i class="pi pi-wifi-off mt-0.5 text-sm" aria-hidden="true"></i>
+      <div class="flex-1">
+        <p class="font-semibold">Sin conexión con el servidor</p>
+        <p class="mt-0.5 text-amber-700">{{ mensajeSinConexion }}</p>
+      </div>
+    </div>
+  }
 
   @if (padron.error()) {
     <div
@@ -626,7 +641,8 @@
               <button
                 type="button"
                 (click)="abrirDictamen(usuario, accion)"
-                class="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold"
+                [disabled]="sinConexion()"
+                class="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
                 [class.bg-emerald-600]="accion === 'APROBAR' || accion === 'REACTIVAR'"
                 [class.text-white]="accion !== 'RECHAZAR'"
                 [class.bg-amber-600]="accion === 'SUSPENDER'"
@@ -651,7 +667,7 @@
           <button
             type="button"
             (click)="solicitarRegeneracion()"
-            [disabled]="usuario.estado !== 'ACTIVO'"
+            [disabled]="usuario.estado !== 'ACTIVO' || sinConexion()"
             class="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <i class="pi pi-refresh text-xs"></i>
@@ -663,7 +679,8 @@
           <button
             type="button"
             (click)="abrirEdicion(usuario)"
-            class="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+            [disabled]="sinConexion()"
+            class="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <i class="pi pi-pencil text-xs"></i>
             Editar datos
@@ -671,7 +688,8 @@
           <button
             type="button"
             (click)="solicitarBaja()"
-            class="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100"
+            [disabled]="sinConexion()"
+            class="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <i class="pi pi-user-minus text-xs"></i>
             Dar de baja
@@ -889,7 +907,7 @@
       </button>
       <button
         type="submit"
-        [disabled]="guardando()"
+        [disabled]="guardando() || sinConexion()"
         class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
       >
         @if (guardando()) {
@@ -959,7 +977,7 @@
         <button
           type="button"
           (click)="confirmarAccion()"
-          [disabled]="procesandoConfirmacion()"
+          [disabled]="procesandoConfirmacion() || sinConexion()"
           [class]="
             pendiente.tipo === 'BAJA'
               ? 'inline-flex cursor-pointer items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60'

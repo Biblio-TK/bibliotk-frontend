@@ -7,12 +7,14 @@ import { listarUsuarios } from '../../../../core/api/fn/usuarios/listar-usuarios
 import { obtenerKpisUsuarios } from '../../../../core/api/fn/usuarios/obtener-kpis-usuarios';
 import type { UsuarioConCredencialDto } from '../../../../core/api/models/usuario-con-credencial-dto';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { ConnectivityObserverService } from '../../../../core/services/connectivity-observer.service';
 import { PadronUsuariosService } from '../../services/padron-usuarios.service';
 import { crearUsuario } from '../../testing/usuarios.fixture';
-import { PadronPageComponent } from './padron-page.component';
+import { MENSAJE_SIN_CONEXION, PadronPageComponent } from './padron-page.component';
 
 describe('PadronPageComponent: dictamen', () => {
   const invoke = vi.fn();
+  const isOnline = signal(true);
   let fixture: ComponentFixture<PadronPageComponent>;
   let usuarios: UsuarioConCredencialDto[] = [];
 
@@ -59,6 +61,7 @@ describe('PadronPageComponent: dictamen', () => {
         motivoRechazoOSuspension: 'Datos falsos',
       }),
     ];
+    isOnline.set(true);
     invoke.mockReset();
     invoke.mockImplementation((fn: unknown) => {
       if (fn === listarUsuarios) {
@@ -86,6 +89,7 @@ describe('PadronPageComponent: dictamen', () => {
         MessageService,
         { provide: Api, useValue: { invoke } },
         { provide: AuthService, useValue: { currentUser: signal({ id: 'personal-1' }) } },
+        { provide: ConnectivityObserverService, useValue: { isOnline } },
       ],
     });
     TestBed.inject(PadronUsuariosService).estado.set(null);
@@ -138,5 +142,61 @@ describe('PadronPageComponent: dictamen', () => {
     const despues = invoke.mock.calls.slice(antes).map(([fn]) => fn);
     expect(despues).toContain(listarUsuarios);
     expect(despues).toContain(obtenerKpisUsuarios);
+  });
+
+  describe('sin conexión', () => {
+    const avisos = (): string => document.body.textContent ?? '';
+    const desconectar = async (): Promise<void> => {
+      isOnline.set(false);
+      await estabilizar();
+    };
+
+    it('muestra un aviso de que la gestión de usuarios requiere conexión', async () => {
+      expect(el().querySelector('[data-testid="aviso-sin-conexion"]')).toBeNull();
+
+      await desconectar();
+
+      const aviso = el().querySelector('[data-testid="aviso-sin-conexion"]');
+      expect(aviso?.textContent).toContain(MENSAJE_SIN_CONEXION);
+    });
+
+    it('deshabilita el alta y no abre el formulario con F4', async () => {
+      const toast = vi.spyOn(TestBed.inject(MessageService), 'add');
+      await desconectar();
+
+      expect(boton('Nuevo Usuario', el()).disabled).toBe(true);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'F4' }));
+      await estabilizar();
+
+      expect(avisos()).not.toContain('Registrar Alumno');
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ severity: 'warn', detail: MENSAJE_SIN_CONEXION }),
+      );
+    });
+
+    it('deshabilita dictamen, edición, baja y regeneración del carnet', async () => {
+      await abrirFila(1);
+      await desconectar();
+
+      const dictamen = [
+        ...document.body.querySelectorAll<HTMLButtonElement>(
+          '[data-testid="acciones-dictamen"] button',
+        ),
+      ];
+      expect(dictamen.length).toBeGreaterThan(0);
+      expect(dictamen.every((b) => b.disabled)).toBe(true);
+      expect(boton('Editar datos').disabled).toBe(true);
+      expect(boton('Dar de baja').disabled).toBe(true);
+      expect(boton('Regenerar QR').disabled).toBe(true);
+    });
+
+    it('vuelve a habilitar las acciones al recuperar la conexión', async () => {
+      await desconectar();
+      isOnline.set(true);
+      await estabilizar();
+
+      expect(boton('Nuevo Usuario', el()).disabled).toBe(false);
+      expect(el().querySelector('[data-testid="aviso-sin-conexion"]')).toBeNull();
+    });
   });
 });

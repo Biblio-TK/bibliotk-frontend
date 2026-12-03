@@ -65,19 +65,4 @@ describe('ConnectivityObserverService', () => {
       expect.objectContaining({ method: 'GET', cache: 'no-store' }),
     );
   });
-
-  it('permite simular una caída de red y restaurarla desde el panel', async () => {
-    fetchMock.mockResolvedValue(new Response('ok', { status: 200 }));
-    service = TestBed.inject(ConnectivityObserverService);
-
-    service.toggleSimularOffline();
-    expect(service.simulatedOffline()).toBe(true);
-    expect(service.connectionStatus()).toBe('OFFLINE');
-
-    service.toggleSimularOffline();
-    await vi.waitFor(() => {
-      expect(service.connectionStatus()).toBe('ONLINE');
-    });
-    expect(service.simulatedOffline()).toBe(false);
-  });
 });

@@ -24,6 +24,7 @@ import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import type { CrearAlumnoAdminDto } from '../../../../core/api/models/crear-alumno-admin-dto';
 import type { KpisUsuariosDto } from '../../../../core/api/models/kpis-usuarios-dto';
 import type { UsuarioConCredencialDto } from '../../../../core/api/models/usuario-con-credencial-dto';
+import { ConnectivityObserverService } from '../../../../core/services/connectivity-observer.service';
 import { DictamenDialogComponent } from '../../components/dictamen-dialog/dictamen-dialog.component';
 import { CarnetPdfService } from '../../services/carnet-pdf.service';
 import type { AccionDictamen } from '../../services/dictamen-usuarios.service';
@@ -36,6 +37,10 @@ const FILTROS_ESTADO: { valor: EstadoCuenta | null; texto: string }[] = [
   { valor: 'RECHAZADO', texto: 'Rechazados' },
   { valor: 'SUSPENDIDO', texto: 'Suspendidos' },
 ];
+
+/** El modo offline solo encola préstamos y devoluciones; la gestión de usuarios requiere red. */
+export const MENSAJE_SIN_CONEXION =
+  'La gestión de usuarios requiere conexión a internet. El modo sin conexión solo aplica a préstamos y devoluciones.';
 
 const ACCIONES_POR_ESTADO: Partial<Record<EstadoCuenta, AccionDictamen[]>> = {
   PENDIENTE: ['APROBAR', 'RECHAZAR'],
@@ -106,11 +111,14 @@ export class PadronPageComponent implements OnInit {
   private readonly carnetPdf = inject(CarnetPdfService);
   private readonly messageService = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly conectividad = inject(ConnectivityObserverService);
 
   private readonly buscador = viewChild<ElementRef<HTMLInputElement>>('buscador');
   private readonly busqueda$ = new Subject<string>();
   private readonly fotosFallidas = signal<ReadonlySet<string>>(new Set());
 
+  protected readonly sinConexion = computed<boolean>(() => !this.conectividad.isOnline());
+  protected readonly mensajeSinConexion = MENSAJE_SIN_CONEXION;
   protected readonly terminoBusqueda = signal<string>('');
   protected readonly filtrosEstado = FILTROS_ESTADO;
   protected readonly enDictamen = signal<FilaPadron | null>(null);
@@ -256,6 +264,9 @@ export class PadronPageComponent implements OnInit {
   }
 
   protected abrirDictamen(usuario: FilaPadron, accion: AccionDictamen): void {
+    if (!this.requiereConexion()) {
+      return;
+    }
     this.enDictamen.set(usuario);
     this.accionDictamen.set(accion);
   }
@@ -293,6 +304,9 @@ export class PadronPageComponent implements OnInit {
   }
 
   protected abrirNuevoAlumno(): void {
+    if (!this.requiereConexion()) {
+      return;
+    }
     this.modoFormulario.set('CREAR');
     this.usuarioEditando.set(null);
     this.formulario.reset({
@@ -312,6 +326,9 @@ export class PadronPageComponent implements OnInit {
   }
 
   protected abrirEdicion(usuario: FilaPadron): void {
+    if (!this.requiereConexion()) {
+      return;
+    }
     this.modoFormulario.set('EDITAR');
     this.usuarioEditando.set(usuario);
     this.formulario.reset({
@@ -339,6 +356,9 @@ export class PadronPageComponent implements OnInit {
   }
 
   protected async guardarAlumno(): Promise<void> {
+    if (!this.requiereConexion()) {
+      return;
+    }
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
       return;
@@ -452,6 +472,9 @@ export class PadronPageComponent implements OnInit {
   }
 
   protected solicitarRegeneracion(): void {
+    if (!this.requiereConexion()) {
+      return;
+    }
     const usuario = this.usuarioCarnet();
     if (!usuario) {
       return;
@@ -460,6 +483,9 @@ export class PadronPageComponent implements OnInit {
   }
 
   protected solicitarBaja(): void {
+    if (!this.requiereConexion()) {
+      return;
+    }
     const usuario = this.usuarioCarnet();
     if (!usuario) {
       return;
@@ -475,6 +501,9 @@ export class PadronPageComponent implements OnInit {
   }
 
   protected async confirmarAccion(): Promise<void> {
+    if (!this.requiereConexion()) {
+      return;
+    }
     const pendiente = this.confirmacion();
     if (!pendiente) {
       return;
@@ -605,6 +634,19 @@ export class PadronPageComponent implements OnInit {
 
     const dia = String(valor.getDate()).padStart(2, '0');
     return `${dia} / ${MESES_CORTOS[valor.getMonth()]} / ${valor.getFullYear()}`;
+  }
+
+  /** Avisa y devuelve `false` si no hay conexión para una operación de escritura. */
+  private requiereConexion(): boolean {
+    if (!this.sinConexion()) {
+      return true;
+    }
+    this.messageService.add({
+      severity: 'warn',
+      summary: 'Se requiere conexión',
+      detail: MENSAJE_SIN_CONEXION,
+    });
+    return false;
   }
 
   private aFila(usuario: UsuarioConCredencialDto): FilaPadron {

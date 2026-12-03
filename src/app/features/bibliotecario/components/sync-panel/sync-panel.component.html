@@ -79,11 +79,6 @@
           Operando con persistencia local en IndexedDB.
         }
       </p>
-      @if (observer.simulatedOffline()) {
-        <p class="mt-2 rounded-lg bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-700">
-          Caída de red simulada para pruebas
-        </p>
-      }
     </article>
 
     <!-- Operaciones en buffer -->
@@ -179,25 +174,6 @@
     >
       <i class="pi pi-trash text-xs"></i>
       Depurar Sincronizados
-    </button>
-
-    <button
-      type="button"
-      (click)="alternarSimulacionOffline()"
-      class="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold transition-colors hover:opacity-90"
-      [class.border-amber-300]="!observer.simulatedOffline()"
-      [class.bg-amber-50]="!observer.simulatedOffline()"
-      [class.text-amber-800]="!observer.simulatedOffline()"
-      [class.border-emerald-300]="observer.simulatedOffline()"
-      [class.bg-emerald-50]="observer.simulatedOffline()"
-      [class.text-emerald-800]="observer.simulatedOffline()"
-    >
-      <i
-        class="pi text-xs"
-        [class.pi-power-off]="!observer.simulatedOffline()"
-        [class.pi-refresh]="observer.simulatedOffline()"
-      ></i>
-      {{ observer.simulatedOffline() ? 'Restaurar Conexión' : 'Simular Caída de Red' }}
     </button>
 
     <span class="ml-auto text-[10px] font-mono text-slate-400">
