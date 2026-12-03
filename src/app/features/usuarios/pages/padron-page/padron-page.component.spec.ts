@@ -199,4 +199,34 @@ describe('PadronPageComponent: dictamen', () => {
       expect(el().querySelector('[data-testid="aviso-sin-conexion"]')).toBeNull();
     });
   });
+
+  describe('modal del carnet', () => {
+    const carnetAbierto = (): boolean =>
+      document.body.querySelector('[data-testid="cerrar-carnet"]') !== null;
+
+    it('se cierra con el botón visible de cerrar', async () => {
+      await abrirFila(1);
+      expect(carnetAbierto()).toBe(true);
+
+      const cerrar = document.body.querySelector<HTMLButtonElement>(
+        '[data-testid="cerrar-carnet"]',
+      );
+      expect(cerrar?.getAttribute('aria-label')).toBe('Cerrar');
+      cerrar?.click();
+      await estabilizar();
+
+      expect(carnetAbierto()).toBe(false);
+    });
+
+    it('se cierra al hacer clic fuera del cuadro', async () => {
+      await abrirFila(1);
+      const mascara = document.body.querySelector<HTMLElement>('.p-dialog-mask');
+      expect(mascara).not.toBeNull();
+
+      mascara?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      await estabilizar();
+
+      expect(carnetAbierto()).toBe(false);
+    });
+  });
 });

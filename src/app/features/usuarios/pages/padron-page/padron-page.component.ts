@@ -25,6 +25,7 @@ import type { CrearAlumnoAdminDto } from '../../../../core/api/models/crear-alum
 import type { KpisUsuariosDto } from '../../../../core/api/models/kpis-usuarios-dto';
 import type { UsuarioConCredencialDto } from '../../../../core/api/models/usuario-con-credencial-dto';
 import { ConnectivityObserverService } from '../../../../core/services/connectivity-observer.service';
+import { BloquearCierreDialogoDirective } from '../../../../shared/directives/bloquear-cierre-dialogo.directive';
 import { DictamenDialogComponent } from '../../components/dictamen-dialog/dictamen-dialog.component';
 import { CarnetPdfService } from '../../services/carnet-pdf.service';
 import type { AccionDictamen } from '../../services/dictamen-usuarios.service';
@@ -101,7 +102,13 @@ const MESES_CORTOS = [
 @Component({
   selector: 'app-padron-page',
   standalone: true,
-  imports: [DictamenDialogComponent, FormsModule, ReactiveFormsModule, DialogModule],
+  imports: [
+    BloquearCierreDialogoDirective,
+    DictamenDialogComponent,
+    FormsModule,
+    ReactiveFormsModule,
+    DialogModule,
+  ],
   templateUrl: './padron-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

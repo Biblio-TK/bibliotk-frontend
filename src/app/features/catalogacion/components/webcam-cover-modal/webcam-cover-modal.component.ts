@@ -14,8 +14,13 @@ import { FormsModule } from '@angular/forms';
   standalone: true,
   imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown.escape)': 'closeModal()',
+  },
   template: `
     <div
+      data-testid="modal-backdrop"
+      (mousedown)="onBackdropMouseDown($event)"
       class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in"
     >
       <div
@@ -317,5 +322,12 @@ export class WebcamCoverModalComponent implements OnDestroy {
   protected closeModal(): void {
     this.stopWebcam();
     this.closed.emit();
+  }
+
+  /** Cierra solo si el clic empieza en el fondo, no dentro del cuadro. */
+  protected onBackdropMouseDown(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.closeModal();
+    }
   }
 }
