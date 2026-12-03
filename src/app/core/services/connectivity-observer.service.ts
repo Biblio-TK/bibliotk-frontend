@@ -22,7 +22,6 @@ export class ConnectivityObserverService {
   public readonly latencyMs = signal<number>(0);
   public readonly lastChecked = signal<Date>(new Date());
   public readonly isSyncing = signal<boolean>(false);
-  public readonly simulatedOffline = signal<boolean>(false);
 
   private readonly reconexionEvent$ = new Subject<void>();
   public readonly onReconnected$ = this.reconexionEvent$.asObservable();
@@ -49,9 +48,7 @@ export class ConnectivityObserverService {
     interval(HEARTBEAT_MS)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
-        if (!this.simulatedOffline()) {
-          void this.verificarSaludInmediata();
-        }
+        void this.verificarSaludInmediata();
       });
 
     void this.verificarSaludInmediata();
@@ -59,11 +56,6 @@ export class ConnectivityObserverService {
 
   public async verificarSaludInmediata(): Promise<boolean> {
     if (typeof window === 'undefined') {
-      return false;
-    }
-
-    if (this.simulatedOffline()) {
-      this.marcarOffline();
       return false;
     }
 
@@ -107,19 +99,6 @@ export class ConnectivityObserverService {
     } finally {
       globalThis.clearTimeout(temporizador);
     }
-  }
-
-  /** Permite simular desconexión desde el panel para pruebas de contingencia. */
-  public toggleSimularOffline(): void {
-    const nuevo = !this.simulatedOffline();
-    this.simulatedOffline.set(nuevo);
-
-    if (nuevo) {
-      this.marcarOffline();
-      return;
-    }
-
-    void this.verificarSaludInmediata();
   }
 
   private marcarOffline(): void {
