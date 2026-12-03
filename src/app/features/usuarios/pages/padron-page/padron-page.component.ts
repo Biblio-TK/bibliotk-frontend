@@ -25,6 +25,16 @@ import type { CrearAlumnoAdminDto } from '../../../../core/api/models/crear-alum
 import type { KpisUsuariosDto } from '../../../../core/api/models/kpis-usuarios-dto';
 import type { UsuarioConCredencialDto } from '../../../../core/api/models/usuario-con-credencial-dto';
 import { ConnectivityObserverService } from '../../../../core/services/connectivity-observer.service';
+import { RequisitosContrasenaComponent } from '../../../../shared/components/requisitos-contrasena/requisitos-contrasena.component';
+import {
+  DIAS_PRESTAMO,
+  LIMITE_LIBROS,
+  PASSWORD_MAX_LENGTH,
+  contrasenaRobusta,
+  fechaNoPasada,
+  finDelDiaLocalIso,
+  hoyLocal,
+} from '../../../../shared/validators/usuario.validators';
 import { BloquearCierreDialogoDirective } from '../../../../shared/directives/bloquear-cierre-dialogo.directive';
 import { DictamenDialogComponent } from '../../components/dictamen-dialog/dictamen-dialog.component';
 import { CarnetPdfService } from '../../services/carnet-pdf.service';
@@ -108,6 +118,7 @@ const MESES_CORTOS = [
     FormsModule,
     ReactiveFormsModule,
     DialogModule,
+    RequisitosContrasenaComponent,
   ],
   templateUrl: './padron-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -153,6 +164,9 @@ export class PadronPageComponent implements OnInit {
   protected readonly modoFormulario = signal<ModoFormulario>('CREAR');
   protected readonly usuarioEditando = signal<FilaPadron | null>(null);
   protected readonly guardando = signal<boolean>(false);
+  protected readonly fechaMinimaHoy = signal<string>(hoyLocal());
+  protected readonly limiteLibros = LIMITE_LIBROS;
+  protected readonly diasPrestamo = DIAS_PRESTAMO;
 
   protected readonly confirmacion = signal<Confirmacion | null>(null);
   protected readonly procesandoConfirmacion = signal<boolean>(false);
@@ -176,7 +190,11 @@ export class PadronPageComponent implements OnInit {
     }),
     password: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.minLength(6), Validators.maxLength(100)],
+      validators: [
+        Validators.required,
+        contrasenaRobusta,
+        Validators.maxLength(PASSWORD_MAX_LENGTH),
+      ],
     }),
     telefono: new FormControl('', {
       nonNullable: true,
@@ -192,13 +210,24 @@ export class PadronPageComponent implements OnInit {
     }),
     limiteLibros: new FormControl(3, {
       nonNullable: true,
-      validators: [Validators.min(0)],
+      validators: [
+        Validators.required,
+        Validators.min(LIMITE_LIBROS.min),
+        Validators.max(LIMITE_LIBROS.max),
+      ],
     }),
     diasPrestamo: new FormControl(14, {
       nonNullable: true,
-      validators: [Validators.min(1)],
+      validators: [
+        Validators.required,
+        Validators.min(DIAS_PRESTAMO.min),
+        Validators.max(DIAS_PRESTAMO.max),
+      ],
     }),
-    fechaExpiracionCredencial: new FormControl('', { nonNullable: true }),
+    fechaExpiracionCredencial: new FormControl('', {
+      nonNullable: true,
+      validators: [fechaNoPasada],
+    }),
   });
 
   ngOnInit(): void {
@@ -316,6 +345,7 @@ export class PadronPageComponent implements OnInit {
     }
     this.modoFormulario.set('CREAR');
     this.usuarioEditando.set(null);
+    this.prepararFormulario('CREAR');
     this.formulario.reset({
       matriculaOIdentificador: '',
       nombre: '',
@@ -338,6 +368,7 @@ export class PadronPageComponent implements OnInit {
     }
     this.modoFormulario.set('EDITAR');
     this.usuarioEditando.set(usuario);
+    this.prepararFormulario('EDITAR');
     this.formulario.reset({
       matriculaOIdentificador: usuario.matriculaOIdentificador,
       nombre: usuario.nombre,
@@ -382,7 +413,7 @@ export class PadronPageComponent implements OnInit {
       carreraOArea: valores.carreraOArea.trim() || null,
       limiteLibros: valores.limiteLibros,
       diasPrestamo: valores.diasPrestamo,
-      fechaExpiracionCredencial: this.fechaAIso(valores.fechaExpiracionCredencial),
+      fechaExpiracionCredencial: finDelDiaLocalIso(valores.fechaExpiracionCredencial),
     };
 
     const password = valores.password.trim();
@@ -643,6 +674,21 @@ export class PadronPageComponent implements OnInit {
     return `${dia} / ${MESES_CORTOS[valor.getMonth()]} / ${valor.getFullYear()}`;
   }
 
+  /**
+   * Al crear, la contraseña es obligatoria; al editar puede quedar vacía (no se cambia),
+   * pero si se escribe debe cumplir la misma política robusta.
+   */
+  private prepararFormulario(modo: ModoFormulario): void {
+    const password = this.formulario.controls.password;
+    password.setValidators(
+      modo === 'CREAR'
+        ? [Validators.required, contrasenaRobusta, Validators.maxLength(PASSWORD_MAX_LENGTH)]
+        : [contrasenaRobusta, Validators.maxLength(PASSWORD_MAX_LENGTH)],
+    );
+    password.updateValueAndValidity();
+    this.fechaMinimaHoy.set(hoyLocal());
+  }
+
   /** Avisa y devuelve `false` si no hay conexión para una operación de escritura. */
   private requiereConexion(): boolean {
     if (!this.sinConexion()) {
@@ -742,15 +788,5 @@ export class PadronPageComponent implements OnInit {
     }
 
     return resultado;
-  }
-
-  private fechaAIso(valor: string): string | null {
-    const limpio = valor.trim();
-    if (limpio.length === 0) {
-      return null;
-    }
-
-    const fecha = new Date(`${limpio}T23:59:59.000Z`);
-    return Number.isNaN(fecha.getTime()) ? null : fecha.toISOString();
   }
 }

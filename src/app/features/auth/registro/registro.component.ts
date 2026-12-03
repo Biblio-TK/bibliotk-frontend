@@ -25,6 +25,11 @@ import {
   type PestanaLegal,
 } from '../../../shared/components/aviso-legal/aviso-legal.component';
 import { RecaptchaComponent } from '../../../shared/components/recaptcha/recaptcha.component';
+import { RequisitosContrasenaComponent } from '../../../shared/components/requisitos-contrasena/requisitos-contrasena.component';
+import {
+  PASSWORD_MAX_LENGTH,
+  contrasenaRobusta,
+} from '../../../shared/validators/usuario.validators';
 
 const texto = (max: number, requerido = false): FormControl<string> =>
   new FormControl('', {
@@ -48,7 +53,13 @@ function contrasenasIguales(grupo: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-registro',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, AvisoLegalComponent, RecaptchaComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    AvisoLegalComponent,
+    RecaptchaComponent,
+    RequisitosContrasenaComponent,
+  ],
   templateUrl: './registro.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -72,7 +83,11 @@ export class RegistroComponent {
       }),
       password: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.required, Validators.minLength(8), Validators.maxLength(72)],
+        validators: [
+          Validators.required,
+          contrasenaRobusta,
+          Validators.maxLength(PASSWORD_MAX_LENGTH),
+        ],
       }),
       confirmacion: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
       carrera: texto(120),

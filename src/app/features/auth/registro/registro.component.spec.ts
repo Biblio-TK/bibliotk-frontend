@@ -54,8 +54,8 @@ describe('RegistroComponent', () => {
     escribir('apellidos', 'Méndez Ruiz');
     escribir('matricula', '20269001');
     escribir('email', 'claudia@ejemplo.test');
-    escribir('password', 'ClaveSegura1');
-    escribir('confirmacion', 'ClaveSegura1');
+    escribir('password', 'ClaveSegura1!');
+    escribir('confirmacion', 'ClaveSegura1!');
     aceptarAviso();
   };
 
@@ -88,7 +88,7 @@ describe('RegistroComponent', () => {
         apellidos: 'Méndez Ruiz',
         matriculaOIdentificador: '20269001',
         email: 'claudia@ejemplo.test',
-        password: 'ClaveSegura1',
+        password: 'ClaveSegura1!',
         aceptaTerminos: true,
         recaptchaToken: 'token-1',
       },
@@ -120,15 +120,47 @@ describe('RegistroComponent', () => {
   it('no envía si las contraseñas no coinciden o son cortas', async () => {
     llenarObligatorios();
     await marcarCaptcha();
-    escribir('confirmacion', 'OtraClave1');
+    escribir('confirmacion', 'OtraClave1!');
     await enviar();
     expect(el().textContent).toContain('Las contraseñas no coinciden');
 
     escribir('password', 'corta');
     escribir('confirmacion', 'corta');
     await enviar();
-    expect(el().textContent).toContain('al menos 8 caracteres');
+    expect(el().querySelector('[data-error="password"]')?.textContent).toContain(
+      'no cumple todos los requisitos',
+    );
     expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['sin carácter especial', 'ClaveSegura1'],
+    ['sin mayúscula', 'clavesegura1!'],
+    ['sin minúscula', 'CLAVESEGURA1!'],
+    ['sin número', 'ClaveSegura!'],
+    ['de 7 caracteres', 'Clave1!'],
+  ])('rechaza una contraseña %s', async (_caso, clave) => {
+    llenarObligatorios();
+    await marcarCaptcha();
+    escribir('password', clave);
+    escribir('confirmacion', clave);
+    await enviar();
+
+    expect(el().querySelector('[data-error="password"]')).not.toBeNull();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('marca en vivo los requisitos de la contraseña que ya se cumplen', async () => {
+    escribir('password', 'clave1');
+    await estabilizar();
+    const cumple = (id: string): string | null | undefined =>
+      el().querySelector(`[data-requisito="${id}"]`)?.getAttribute('data-cumple');
+
+    expect(cumple('minuscula')).toBe('true');
+    expect(cumple('numero')).toBe('true');
+    expect(cumple('mayuscula')).toBe('false');
+    expect(cumple('especial')).toBe('false');
+    expect(cumple('longitud')).toBe('false');
   });
 
   it('muestra el conflicto del backend y conserva lo escrito', async () => {
