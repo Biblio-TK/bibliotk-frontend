@@ -177,10 +177,11 @@ describe('CatalogoComponent', () => {
     expect(ultimaBusqueda()).toEqual(expect.objectContaining({ busqueda: 'gamma' }));
 
     const formato = el().querySelector<HTMLSelectElement>('#formato-catalogo')!;
-    formato.value = 'DIGITAL';
+    expect([...formato.options].map((o) => o.value)).not.toContain('DIGITAL');
+    formato.value = 'FISICO';
     formato.dispatchEvent(new Event('change'));
     await estabilizar();
-    expect(ultimaBusqueda()).toEqual(expect.objectContaining({ formato: 'DIGITAL' }));
+    expect(ultimaBusqueda()).toEqual(expect.objectContaining({ formato: 'FISICO' }));
 
     const disponibilidad = el().querySelector<HTMLSelectElement>('#disponibilidad-catalogo')!;
     expect([...disponibilidad.options].map((o) => o.textContent?.trim())).toEqual([

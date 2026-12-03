@@ -116,9 +116,7 @@ export class CatalogoComponent implements OnInit {
   }
 
   protected elegirFormato(valor: string): void {
-    this.catalogo.formato.set(
-      valor === 'FISICO' || valor === 'DIGITAL' ? (valor as FormatoCatalogo) : null,
-    );
+    this.catalogo.formato.set(valor === 'FISICO' ? ('FISICO' as FormatoCatalogo) : null);
     this.buscar();
   }
 
