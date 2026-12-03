@@ -2,12 +2,15 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 import { Api } from '../../../../core/api/api';
+import { actualizarAlumno } from '../../../../core/api/fn/usuarios/actualizar-alumno';
+import { crearAlumno } from '../../../../core/api/fn/usuarios/crear-alumno';
 import { dictaminarUsuario } from '../../../../core/api/fn/usuarios/dictaminar-usuario';
 import { listarUsuarios } from '../../../../core/api/fn/usuarios/listar-usuarios';
 import { obtenerKpisUsuarios } from '../../../../core/api/fn/usuarios/obtener-kpis-usuarios';
 import type { UsuarioConCredencialDto } from '../../../../core/api/models/usuario-con-credencial-dto';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ConnectivityObserverService } from '../../../../core/services/connectivity-observer.service';
+import { hoyLocal } from '../../../../shared/validators/usuario.validators';
 import { PadronUsuariosService } from '../../services/padron-usuarios.service';
 import { crearUsuario } from '../../testing/usuarios.fixture';
 import { MENSAJE_SIN_CONEXION, PadronPageComponent } from './padron-page.component';
@@ -227,6 +230,137 @@ describe('PadronPageComponent: dictamen', () => {
       await estabilizar();
 
       expect(carnetAbierto()).toBe(false);
+    });
+  });
+
+  describe('validaciones del formulario de alumno', () => {
+    const campo = (id: string): HTMLInputElement => {
+      const encontrado = document.body.querySelector<HTMLInputElement>(`#${id}`);
+      if (!encontrado) {
+        throw new Error(`No existe el campo ${id}`);
+      }
+      return encontrado;
+    };
+    const escribir = (id: string, valor: string): void => {
+      const input = campo(id);
+      input.value = valor;
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('blur'));
+    };
+    const error = (nombre: string): string | null =>
+      document.body.querySelector(`[data-error="${nombre}"]`)?.textContent?.trim() ?? null;
+    const guardar = async (): Promise<void> => {
+      document.body.querySelector('form')?.dispatchEvent(new Event('submit'));
+      await estabilizar();
+    };
+    const llamadas = (fn: unknown): unknown[][] => invoke.mock.calls.filter(([f]) => f === fn);
+    const abrirAlta = async (): Promise<void> => {
+      boton('Nuevo Usuario', el()).click();
+      await estabilizar();
+      escribir('matricula', '20269999');
+      escribir('nombre', 'Pedro');
+      escribir('apellidos', 'López');
+      escribir('email', 'pedro@ejemplo.test');
+      await estabilizar();
+    };
+    const abrirEdicionDe = async (indice: number): Promise<void> => {
+      await abrirFila(indice);
+      boton('Editar datos').click();
+      await estabilizar();
+    };
+
+    it('exige contraseña al crear un usuario', async () => {
+      await abrirAlta();
+      await guardar();
+
+      expect(error('password')).toContain('obligatoria');
+      expect(llamadas(crearAlumno)).toHaveLength(0);
+    });
+
+    it('rechaza al crear una contraseña que no cumple la política robusta', async () => {
+      await abrirAlta();
+      escribir('password', 'clavesegura1');
+      await guardar();
+
+      expect(error('password')).toContain('no cumple');
+      expect(
+        document.body.querySelector('[data-requisito="mayuscula"]')?.getAttribute('data-cumple'),
+      ).toBe('false');
+      expect(llamadas(crearAlumno)).toHaveLength(0);
+    });
+
+    it('crea el usuario con contraseña robusta y vigencia de hoy al final del día local', async () => {
+      await abrirAlta();
+      escribir('password', 'ClaveSegura1!');
+      escribir('vigencia', hoyLocal());
+      await guardar();
+
+      const [[, { body }]] = llamadas(crearAlumno) as [
+        [unknown, { body: Record<string, unknown> }],
+      ];
+      expect(body['password']).toBe('ClaveSegura1!');
+      const [anio, mes, dia] = hoyLocal().split('-').map(Number);
+      expect(body['fechaExpiracionCredencial']).toBe(
+        new Date(anio, mes - 1, dia, 23, 59, 59).toISOString(),
+      );
+    });
+
+    it('al editar permite dejar la contraseña vacía y no la envía', async () => {
+      await abrirEdicionDe(1);
+      await guardar();
+
+      const [[, params]] = llamadas(actualizarAlumno) as [
+        [unknown, { body: Record<string, unknown> }],
+      ];
+      expect(params.body).not.toHaveProperty('password');
+    });
+
+    it('al editar rechaza una contraseña escrita que no es robusta', async () => {
+      await abrirEdicionDe(1);
+      escribir('password', 'corta');
+      await guardar();
+
+      expect(error('password')).toContain('no cumple');
+      expect(llamadas(actualizarAlumno)).toHaveLength(0);
+    });
+
+    it('limita los libros a 0..10 y los días a 1..30', async () => {
+      await abrirAlta();
+      expect(campo('limite').getAttribute('min')).toBe('0');
+      expect(campo('limite').getAttribute('max')).toBe('10');
+      expect(campo('dias').getAttribute('min')).toBe('1');
+      expect(campo('dias').getAttribute('max')).toBe('30');
+
+      escribir('password', 'ClaveSegura1!');
+      escribir('limite', '11');
+      escribir('dias', '31');
+      await guardar();
+      expect(error('limiteLibros')).toContain('entre 0 y 10');
+      expect(error('diasPrestamo')).toContain('entre 1 y 30');
+      expect(llamadas(crearAlumno)).toHaveLength(0);
+
+      escribir('limite', '-1');
+      escribir('dias', '0');
+      await estabilizar();
+      expect(error('limiteLibros')).not.toBeNull();
+      expect(error('diasPrestamo')).not.toBeNull();
+
+      escribir('limite', '10');
+      escribir('dias', '30');
+      await guardar();
+      expect(llamadas(crearAlumno)).toHaveLength(1);
+    });
+
+    it('no permite una vigencia en el pasado', async () => {
+      await abrirAlta();
+      expect(campo('vigencia').getAttribute('min')).toBe(hoyLocal());
+
+      escribir('password', 'ClaveSegura1!');
+      escribir('vigencia', '2020-01-01');
+      await guardar();
+
+      expect(error('fechaExpiracionCredencial')).toContain('fecha pasada');
+      expect(llamadas(crearAlumno)).toHaveLength(0);
     });
   });
 });
