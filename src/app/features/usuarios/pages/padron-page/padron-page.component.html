@@ -502,6 +502,7 @@
 <p-dialog
   [(visible)]="carnetAbierto"
   [modal]="true"
+  [dismissableMask]="true"
   [showHeader]="false"
   [style]="{ width: '94vw', maxWidth: '460px' }"
   [draggable]="false"
@@ -510,6 +511,20 @@
 >
   @if (usuarioCarnet(); as usuario) {
     <div class="p-5">
+      <div class="mb-3 flex items-center justify-between">
+        <p class="text-[10px] font-mono font-bold tracking-widest text-slate-500 uppercase">
+          Carnet digital
+        </p>
+        <button
+          type="button"
+          (click)="carnetAbierto.set(false)"
+          aria-label="Cerrar"
+          data-testid="cerrar-carnet"
+          class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+        >
+          <i class="pi pi-times text-sm" aria-hidden="true"></i>
+        </button>
+      </div>
       <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
         <!-- Cabecera institucional -->
         <div class="flex items-center justify-between gap-3 bg-slate-900 px-4 py-3.5">
@@ -704,6 +719,8 @@
 <p-dialog
   [(visible)]="formularioAbierto"
   [modal]="true"
+  [appBloquearCierre]="guardando()"
+  [dismissableMask]="true"
   [draggable]="false"
   [resizable]="false"
   [style]="{ width: '94vw', maxWidth: '680px' }"
@@ -924,6 +941,8 @@
   [visible]="confirmacion() !== null"
   (visibleChange)="cerrarConfirmacion()"
   [modal]="true"
+  [appBloquearCierre]="procesandoConfirmacion()"
+  [dismissableMask]="true"
   [draggable]="false"
   [resizable]="false"
   [showHeader]="false"

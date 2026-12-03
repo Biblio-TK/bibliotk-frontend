@@ -472,6 +472,8 @@
   [visible]="accion() !== null"
   (visibleChange)="!$event && cerrarAccion()"
   [modal]="true"
+  [appBloquearCierre]="enviando()"
+  [dismissableMask]="true"
   [draggable]="false"
   [resizable]="false"
   [header]="accion()?.tipo === 'COBRAR' ? 'Cobro en efectivo' : 'Condonar multa'"
@@ -549,6 +551,8 @@
 <p-dialog
   [(visible)]="sancionVisible"
   [modal]="true"
+  [appBloquearCierre]="enviando()"
+  [dismissableMask]="true"
   [draggable]="false"
   [resizable]="false"
   header="Sanción por daño o pérdida"
@@ -702,6 +706,8 @@
 <p-dialog
   [(visible)]="sincronizarVisible"
   [modal]="true"
+  [appBloquearCierre]="enviando()"
+  [dismissableMask]="true"
   [draggable]="false"
   [resizable]="false"
   header="Sincronizar retrasos"

@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { DialogModule } from 'primeng/dialog';
+import { BloquearCierreDialogoDirective } from '../../../../shared/directives/bloquear-cierre-dialogo.directive';
 import type { UsuarioPublicoDto } from '../../../../core/api/models/usuario-publico-dto';
 import {
   type AccionDictamen,
@@ -62,7 +63,7 @@ const TEXTOS: Record<AccionDictamen, TextosDictamen> = {
 @Component({
   selector: 'app-dictamen-dialog',
   standalone: true,
-  imports: [DialogModule],
+  imports: [DialogModule, BloquearCierreDialogoDirective],
   templateUrl: './dictamen-dialog.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

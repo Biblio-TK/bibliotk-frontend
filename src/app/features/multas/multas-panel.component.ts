@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { DialogModule } from 'primeng/dialog';
+import { BloquearCierreDialogoDirective } from '../../shared/directives/bloquear-cierre-dialogo.directive';
 import { DictamenUsuariosService } from '../usuarios/services/dictamen-usuarios.service';
 import { SolicitudesRegistroComponent } from './solicitudes-registro.component';
 import type { MultaDetalladaDto } from '../../core/api/models/multa-detallada-dto';
@@ -54,7 +55,7 @@ const ESTADO_PRESTAMO: Record<
 @Component({
   selector: 'app-multas-panel',
   standalone: true,
-  imports: [DialogModule, SolicitudesRegistroComponent],
+  imports: [DialogModule, BloquearCierreDialogoDirective, SolicitudesRegistroComponent],
   templateUrl: './multas-panel.component.html',
   host: { '(document:keydown)': 'onTecla($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,

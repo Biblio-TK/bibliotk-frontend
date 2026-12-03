@@ -187,6 +187,7 @@
   [visible]="detalle() !== null"
   (visibleChange)="!$event && detalle.set(null)"
   [modal]="true"
+  [dismissableMask]="true"
   [draggable]="false"
   [resizable]="false"
   header="Solicitud de registro"

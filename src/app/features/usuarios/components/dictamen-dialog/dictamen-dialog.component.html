@@ -2,6 +2,8 @@
   [visible]="visible()"
   (visibleChange)="!$event && cerrar()"
   [modal]="true"
+  [appBloquearCierre]="enviando()"
+  [dismissableMask]="true"
   [draggable]="false"
   [resizable]="false"
   [header]="textos()?.titulo ?? ''"

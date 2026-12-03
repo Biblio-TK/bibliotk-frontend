@@ -31,9 +31,12 @@ type NativeBarcodeDetectorConstructor = new (options?: {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(window:paste)': 'onPasteImage($event)',
+    '(document:keydown.escape)': 'closeModal()',
   },
   template: `
     <div
+      data-testid="modal-backdrop"
+      (mousedown)="onBackdropMouseDown($event)"
       class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-md animate-fade-in"
     >
       <div
@@ -458,6 +461,13 @@ export class BarcodeScannerModalComponent implements OnDestroy {
   protected closeModal(): void {
     this.stopCamera();
     this.closed.emit();
+  }
+
+  /** Cierra solo si el clic empieza en el fondo, no dentro del cuadro. */
+  protected onBackdropMouseDown(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.closeModal();
+    }
   }
 
   private async openMediaStream(): Promise<MediaStream> {
