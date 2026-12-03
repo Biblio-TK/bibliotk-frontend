@@ -157,4 +157,36 @@ describe('LoginComponent: estado de la cuenta', () => {
       !inicialOscuro ? 'Cambiar a modo Día' : 'Cambiar a modo Noche',
     );
   });
+
+  it('mantiene el ojito dentro del campo de contraseña sin p-ripple y alterna visibilidad', () => {
+    TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [
+        provideRouter([]),
+        MessageService,
+        {
+          provide: AuthService,
+          useValue: { isAuthenticated: () => false, currentUser: () => null },
+        },
+      ],
+    });
+    const login = TestBed.createComponent(LoginComponent);
+    login.detectChanges();
+    const raiz = login.nativeElement as HTMLElement;
+
+    const inputPassword = raiz.querySelector<HTMLInputElement>('#password')!;
+    const btnOjo = raiz.querySelector<HTMLButtonElement>('button.login-password-toggle')!;
+
+    expect(btnOjo).not.toBeNull();
+    expect(btnOjo.classList.contains('p-ripple')).toBe(false);
+    expect(btnOjo.parentElement?.contains(inputPassword)).toBe(true);
+    expect(inputPassword.type).toBe('password');
+    expect(btnOjo.getAttribute('aria-label')).toBe('Ver contraseña');
+
+    btnOjo.click();
+    login.detectChanges();
+
+    expect(inputPassword.type).toBe('text');
+    expect(btnOjo.getAttribute('aria-label')).toBe('Ocultar contraseña');
+  });
 });

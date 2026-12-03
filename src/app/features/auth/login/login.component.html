@@ -158,17 +158,18 @@
               MATRÍCULA O CORREO INSTITUCIONAL
             </label>
             <div class="relative flex items-center">
-              <span class="absolute left-3.5 text-ink-muted pointer-events-none z-10">
-                <i class="pi pi-envelope text-sm"></i>
+              <span
+                class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted z-10"
+              >
+                <i class="pi pi-envelope text-sm" aria-hidden="true"></i>
               </span>
               <input
-                pInputText
                 id="identifier"
                 type="text"
                 formControlName="identifier"
                 placeholder="usuario@universidad.edu.mx"
                 autocomplete="username"
-                class="w-full !pl-10 !pr-4 !py-3 !rounded-xl liquid-glass-input font-sans !text-sm !text-ink placeholder:!text-ink-muted/70"
+                class="login-field-input w-full pl-10 pr-4 py-3 rounded-xl font-sans text-sm"
               />
             </div>
             @if (
@@ -190,27 +191,30 @@
               CONTRASEÑA DE ACCESO
             </label>
             <div class="relative flex items-center">
-              <span class="absolute left-3.5 text-ink-muted pointer-events-none z-10">
-                <i class="pi pi-lock text-sm"></i>
+              <span
+                class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted z-10"
+              >
+                <i class="pi pi-lock text-sm" aria-hidden="true"></i>
               </span>
               <input
-                pInputText
                 id="password"
                 [type]="showPassword() ? 'text' : 'password'"
                 formControlName="password"
                 placeholder="••••••••••••"
                 autocomplete="current-password"
-                class="w-full !pl-10 !pr-11 !py-3 !rounded-xl liquid-glass-input font-sans !text-sm !text-ink placeholder:!text-ink-muted/70"
+                class="login-field-input w-full pl-10 pr-12 py-3 rounded-xl font-sans text-sm"
               />
               <button
                 type="button"
-                pRipple
                 (click)="togglePasswordVisibility()"
-                class="absolute right-3 text-ink-muted hover:text-ink transition-colors p-1.5 rounded-lg focus:outline-none cursor-pointer z-10"
+                class="login-password-toggle cursor-pointer focus:outline-none"
                 [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Ver contraseña'"
                 [title]="showPassword() ? 'Ocultar contraseña' : 'Ver contraseña'"
               >
-                <i [class]="showPassword() ? 'pi pi-eye-slash text-sm' : 'pi pi-eye text-sm'"></i>
+                <i
+                  [class]="showPassword() ? 'pi pi-eye-slash text-base' : 'pi pi-eye text-base'"
+                  aria-hidden="true"
+                ></i>
               </button>
             </div>
             @if (
@@ -242,7 +246,6 @@
 
           <!-- Botón de Envío con Color Sólido (SIN efecto Liquid Glass) -->
           <button
-            pButton
             pRipple
             type="submit"
             [disabled]="isLoading()"
