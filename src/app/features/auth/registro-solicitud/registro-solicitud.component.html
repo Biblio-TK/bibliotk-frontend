@@ -413,6 +413,12 @@
           }
         </div>
 
+        <app-recaptcha
+          tema="light"
+          [recordatorio]="intentoEnviar()"
+          (tokenCambio)="tokenCaptcha.set($event)"
+        />
+
         <!-- Acciones -->
         <div class="flex flex-col-reverse sm:flex-row items-center justify-between gap-3 pt-2">
           <a
@@ -447,97 +453,5 @@
   </footer>
 </div>
 
-<!-- Modal Aviso de Privacidad y Reglamento Interno (Sec. 16.2 y 16.5) -->
-<p-dialog
-  [header]="
-    pestanaLegal() === 'PRIVACIDAD'
-      ? 'Aviso de Privacidad y Protección de Datos'
-      : 'Reglamento Interno de Préstamo Bibliotecario'
-  "
-  [(visible)]="mostrarAvisoModal"
-  [modal]="true"
-  [draggable]="false"
-  [style]="{ width: '94vw', maxWidth: '640px' }"
->
-  <div class="space-y-4 text-xs text-slate-700 leading-relaxed">
-    <div class="flex gap-2 border-b border-slate-200 pb-3">
-      <button
-        type="button"
-        (click)="pestanaLegal.set('PRIVACIDAD')"
-        [class.bg-indigo-600]="pestanaLegal() === 'PRIVACIDAD'"
-        [class.text-white]="pestanaLegal() === 'PRIVACIDAD'"
-        [class.bg-slate-100]="pestanaLegal() !== 'PRIVACIDAD'"
-        [class.text-slate-600]="pestanaLegal() !== 'PRIVACIDAD'"
-        class="px-3.5 py-1.5 rounded-full font-semibold cursor-pointer transition-colors"
-      >
-        Aviso de Privacidad
-      </button>
-      <button
-        type="button"
-        (click)="pestanaLegal.set('REGLAMENTO')"
-        [class.bg-indigo-600]="pestanaLegal() === 'REGLAMENTO'"
-        [class.text-white]="pestanaLegal() === 'REGLAMENTO'"
-        [class.bg-slate-100]="pestanaLegal() !== 'REGLAMENTO'"
-        [class.text-slate-600]="pestanaLegal() !== 'REGLAMENTO'"
-        class="px-3.5 py-1.5 rounded-full font-semibold cursor-pointer transition-colors"
-      >
-        Reglamento de Préstamo
-      </button>
-    </div>
-
-    @if (pestanaLegal() === 'PRIVACIDAD') {
-      <div class="space-y-2.5">
-        <p class="font-bold text-slate-900">1. Responsable del Tratamiento de Datos</p>
-        <p>
-          La coordinación del Sistema Bibliotecario Institucional <strong>Biblio-TK</strong> es
-          responsable del resguardo y tratamiento de los datos personales recabados en este
-          formulario (nombre completo, matrícula, correo, teléfono, domicilio y fotografía).
-        </p>
-        <p class="font-bold text-slate-900">2. Finalidades del Uso</p>
-        <p>
-          Tus datos serán utilizados exclusivamente para: (a) verificar tu pertenencia institucional
-          y dictaminar el alta de cuenta, (b) emitir tu Credencial Digital con código QR, (c)
-          gestionar préstamos, devoluciones, avisos de vencimiento y multas en mostrador, y (d)
-          mantener la bitácora de auditoría institucional.
-        </p>
-        <p class="font-bold text-slate-900">3. Protección y Derechos ARCO</p>
-        <p>
-          Las contraseñas se almacenan encriptadas y ningún dato personal será compartido con
-          terceros ajenos a la institución. Podrás solicitar actualización o baja de tu expediente
-          directamente en mostrador de biblioteca.
-        </p>
-      </div>
-    } @else {
-      <div class="space-y-2.5">
-        <p class="font-bold text-slate-900">1. Vigencia de la Credencial Digital</p>
-        <p>
-          La credencial digital QR es personal e intransferible. Debe presentarse en mostrador para
-          cualquier préstamo o renovación de material bibliográfico.
-        </p>
-        <p class="font-bold text-slate-900">2. Límites y Plazos de Préstamo</p>
-        <p>
-          Cada lector activo puede mantener hasta <strong>3 ejemplares simultáneos</strong> por un
-          plazo estándar de <strong>14 días naturales</strong>, sujetos a disponibilidad y políticas
-          vigentes del sistema.
-        </p>
-        <p class="font-bold text-slate-900">3. Devolución, Multas y Condonaciones</p>
-        <p>
-          El retraso en la entrega genera una multa diaria conforme a la tarifa institucional
-          vigente, pagadera en efectivo en mostrador. Daños graves o extravío requieren reposición o
-          liquidación correspondiente. Cuentas con adeudos pendientes quedan bloqueadas para nuevos
-          préstamos hasta regularizar su situación.
-        </p>
-      </div>
-    }
-
-    <div class="pt-3 border-t border-slate-100 flex justify-end">
-      <button
-        type="button"
-        (click)="mostrarAvisoModal.set(false)"
-        class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold cursor-pointer"
-      >
-        Entendido
-      </button>
-    </div>
-  </div>
-</p-dialog>
+<!-- Aviso de Privacidad y Reglamento Interno (Sec. 16.2 y 16.5) -->
+<app-aviso-legal [(visible)]="mostrarAvisoModal" [(pestana)]="pestanaLegal" />

@@ -252,10 +252,53 @@
             }
           </div>
 
+          <div class="sm:col-span-2">
+            <div class="flex items-start gap-3">
+              <input
+                id="acepta-terminos"
+                type="checkbox"
+                formControlName="aceptaTerminos"
+                class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-emerald-600"
+              />
+              <label for="acepta-terminos" class="text-xs leading-relaxed text-ink-secondary">
+                He leído y acepto el
+                <button
+                  type="button"
+                  data-abrir-aviso="PRIVACIDAD"
+                  (click)="abrirAviso('PRIVACIDAD')"
+                  class="cursor-pointer font-semibold text-brand-indigo underline"
+                >
+                  Aviso de Privacidad y Protección de Datos
+                </button>
+                (incluido el uso de mi fotografía en la credencial digital) y el
+                <button
+                  type="button"
+                  data-abrir-aviso="REGLAMENTO"
+                  (click)="abrirAviso('REGLAMENTO')"
+                  class="cursor-pointer font-semibold text-brand-indigo underline"
+                >
+                  Reglamento Interno de Préstamo
+                </button>
+                .
+              </label>
+            </div>
+            @if (invalido('aceptaTerminos')) {
+              <p class="mt-1 pl-7 text-[11px] font-medium text-red-600">
+                Debes aceptar el Aviso de Privacidad y el Reglamento Interno para continuar.
+              </p>
+            }
+          </div>
+
+          <app-recaptcha
+            class="sm:col-span-2"
+            [recordatorio]="intentoEnviar()"
+            (tokenCambio)="tokenCaptcha.set($event)"
+          />
+
           <button
             type="submit"
             [disabled]="enviando()"
-            class="w-full cursor-pointer rounded-xl bg-emerald-500 px-4 py-3.5 text-base font-bold text-white shadow-md hover:bg-emerald-600 disabled:cursor-wait disabled:opacity-60 sm:col-span-2"
+            class="w-full cursor-pointer rounded-xl bg-emerald-500 px-4 py-3.5 text-base font-bold text-white shadow-md hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
           >
             {{ enviando() ? 'Enviando…' : 'Enviar solicitud' }}
           </button>
@@ -270,3 +313,5 @@
     </section>
   </div>
 </div>
+
+<app-aviso-legal [(visible)]="mostrarAviso" [(pestana)]="pestanaAviso" />
