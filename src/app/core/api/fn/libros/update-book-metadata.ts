@@ -7,26 +7,35 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { PanelLectorPrestamosDto } from '../../models/panel-lector-prestamos-dto';
+import { BookDto } from '../../models/book-dto';
+import { UpdateBookDto } from '../../models/update-book-dto';
 
-export interface ObtenerMisPrestamos_1$Params {}
+export interface UpdateBookMetadata$Params {
+  /**
+   * Identificador único UUID del libro.
+   */
+  id: string;
+  body: UpdateBookDto;
+}
 
-export function obtenerMisPrestamos_1(
+export function updateBookMetadata(
   http: HttpClient,
   rootUrl: string,
-  params?: ObtenerMisPrestamos_1$Params,
+  params: UpdateBookMetadata$Params,
   context?: HttpContext,
-): Observable<StrictHttpResponse<PanelLectorPrestamosDto>> {
-  const rb = new RequestBuilder(rootUrl, obtenerMisPrestamos_1.PATH, 'get');
+): Observable<StrictHttpResponse<BookDto>> {
+  const rb = new RequestBuilder(rootUrl, updateBookMetadata.PATH, 'patch');
   if (params) {
+    rb.path('id', params.id, {});
+    rb.body(params.body, 'application/json');
   }
 
   return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<PanelLectorPrestamosDto>;
+      return r as StrictHttpResponse<BookDto>;
     }),
   );
 }
 
-obtenerMisPrestamos_1.PATH = '/prestamos/mis-prestamos';
+updateBookMetadata.PATH = '/libros/{id}';

@@ -3,6 +3,11 @@
 
 export interface UsuarioPublicoDto {
   /**
+   * Indica si el usuario otorgó su consentimiento legal para protección de datos y uso de fotografía (Sección 16.5).
+   */
+  aceptoTerminos: boolean;
+
+  /**
    * Apellidos paterno y materno del usuario.
    */
   apellidos: string;
@@ -41,6 +46,11 @@ export interface UsuarioPublicoDto {
    * Fecha y hora en que fue aprobada la cuenta.
    */
   fechaAprobacion: string | null;
+
+  /**
+   * Fecha y hora en que el usuario otorgó su consentimiento legal de protección de datos.
+   */
+  fechaConsentimientoDatos: string | null;
 
   /**
    * URL o ruta de la fotografía de perfil para la credencial digital.

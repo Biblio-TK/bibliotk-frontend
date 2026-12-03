@@ -3,10 +3,7 @@
 
 export interface DictaminarUsuarioDto {
   /**
-   * Identificador UUID del administrador o bibliotecario que ejecuta el dictamen.
-   */
-  /**
-   * Fecha límite opcional de vigencia para la credencial digital QR en formato ISO 8601 (aplicable al aprobar a 'ACTIVO').
+   * Fecha límite opcional de vigencia futura para la credencial digital QR en formato ISO 8601 (aplicable al aprobar a 'ACTIVO').
    */
   fechaExpiracionCredencial?: string | null;
 

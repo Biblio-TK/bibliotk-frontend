@@ -8,11 +8,6 @@ export interface CrearMultaMaterialDto {
   detallesAdicionales?: string;
 
   /**
-   * ID del bibliotecario o administrador que registra la multa.
-   */
-  gestionadaPorId?: string;
-
-  /**
    * Monto a cobrar en MXN (opcional si es pérdida y el ejemplar tiene costo estimado).
    */
   monto?: number;

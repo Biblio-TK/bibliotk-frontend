@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { Api } from '../../core/api/api';
 import { obtenerAdeudosPorUsuario } from '../../core/api/fn/multas/obtener-adeudos-por-usuario';
-import { obtenerMisPrestamos_1 as obtenerMisPrestamos } from '../../core/api/fn/prestamos/obtener-mis-prestamos-1';
+import { obtenerMisPrestamos } from '../../core/api/fn/prestamos/obtener-mis-prestamos';
 import { renovarPrestamo } from '../../core/api/fn/prestamos/renovar-prestamo';
 import type { MultaDetalladaDto } from '../../core/api/models/multa-detallada-dto';
 import type { PanelLectorPrestamosDto } from '../../core/api/models/panel-lector-prestamos-dto';

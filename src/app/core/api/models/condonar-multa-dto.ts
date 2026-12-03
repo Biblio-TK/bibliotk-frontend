@@ -3,11 +3,6 @@
 
 export interface CondonarMultaDto {
   /**
-   * ID del administrador o bibliotecario que autoriza la condonación.
-   */
-  gestionadaPorId?: string;
-
-  /**
    * Motivo de la condonación (mínimo 10 caracteres).
    */
   justificacionCondonacion: string;

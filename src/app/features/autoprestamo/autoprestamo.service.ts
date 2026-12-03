@@ -1,11 +1,11 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Api } from '../../core/api/api';
-import { obtenerDetalleLibroCatalogo } from '../../core/api/fn/catalogo/obtener-detalle-libro-catalogo';
-import { getBooksInventory } from '../../core/api/fn/libros/get-books-inventory';
+import { previsualizarEjemplarPrestamo } from '../../core/api/fn/prestamos/previsualizar-ejemplar-prestamo';
 import { registrarPrestamo } from '../../core/api/fn/prestamos/registrar-prestamo';
 import { obtenerMiCredencial } from '../../core/api/fn/usuarios/obtener-mi-credencial';
 import type { MiCredencialDigitalResponseDto } from '../../core/api/models/mi-credencial-digital-response-dto';
 import type { PrestamoDetalladoDto } from '../../core/api/models/prestamo-detallado-dto';
+import type { PreviewEjemplarPrestamoDto } from '../../core/api/models/preview-ejemplar-prestamo-dto';
 import { mensajeDeError } from '../../core/services/api-error.util';
 import { folioDe } from './ticket-autoprestamo';
 
@@ -17,16 +17,16 @@ export interface Elegibilidad {
   disponibles: number;
 }
 
+/** Ejemplar que el servidor ya verificó como existente y disponible. */
 export interface LibroEnBandeja {
-  /** Código de ejemplar que se enviará al servidor. */
+  /** Código de inventario que se enviará al registrar el préstamo. */
   identificador: string;
   titulo: string;
   autor: string;
   signatura: string | null;
+  ubicacion: string | null;
   portadaUrl: string;
-  /** `false` si solo se conoce el código y el servidor lo valida al confirmar. */
-  verificado: boolean;
-  libroId: string | null;
+  libroId: string;
 }
 
 export interface FalloAutoprestamo {
@@ -117,12 +117,16 @@ export class AutoprestamoService {
       throw new Error('Llegaste al límite de tu cupo de libros.');
     }
 
-    const item = ISBN.test(limpio.replace(/-/g, ''))
-      ? await this.porIsbn(limpio.replace(/-/g, ''))
-      : this.porCodigo(limpio.toUpperCase());
+    const sinGuiones = limpio.replace(/[-\s]/g, '');
+    const esIsbn = ISBN.test(sinGuiones);
+    const item = aBandeja(await this.previsualizar(esIsbn ? sinGuiones : limpio.toUpperCase()));
 
     if (this.bandeja().some((actual) => actual.identificador === item.identificador)) {
-      throw new Error('Ese ejemplar ya está en tu bandeja.');
+      throw new Error(
+        esIsbn
+          ? `El ejemplar ${item.identificador} de «${item.titulo}» ya está en tu bandeja. Para llevar otra copia, escanea su código BTK.`
+          : 'Ese ejemplar ya está en tu bandeja.',
+      );
     }
     this.bandeja.update((actual) => [...actual, item]);
   }
@@ -186,49 +190,37 @@ export class AutoprestamoService {
     }
   }
 
-  private porCodigo(codigo: string): LibroEnBandeja {
-    return {
-      identificador: codigo,
-      titulo: `Ejemplar ${codigo}`,
-      autor: 'Se verifica al confirmar',
-      signatura: null,
-      portadaUrl: '',
-      verificado: false,
-      libroId: null,
-    };
-  }
-
-  private async porIsbn(isbn: string): Promise<LibroEnBandeja> {
-    const inventario = await this.api.invoke(getBooksInventory, {
-      page: 1,
-      limit: 5,
-      search: isbn,
-    });
-    const libro = inventario.data.find((candidato) => candidato.isbn?.replace(/-/g, '') === isbn);
-    if (!libro) {
-      throw new Error('No encontramos ningún libro con ese ISBN.');
+  /** Consulta al servidor la ficha y disponibilidad real del ejemplar (código BTK o ISBN). */
+  private async previsualizar(codigo: string): Promise<PreviewEjemplarPrestamoDto> {
+    try {
+      return await this.api.invoke(previsualizarEjemplarPrestamo, { codigo });
+    } catch (error: unknown) {
+      const status = (error as { status?: number } | null)?.status;
+      const porDefecto =
+        status === 404
+          ? 'No encontramos ningún libro con ese código o ISBN.'
+          : status === 409
+            ? 'Ese ejemplar no está disponible para préstamo.'
+            : 'No fue posible consultar el libro. Intenta de nuevo.';
+      throw new Error(mensajeDeError(error, porDefecto), { cause: error });
     }
-
-    const detalle = await this.api.invoke(obtenerDetalleLibroCatalogo, { id: libro.id });
-    const enBandeja = new Set(this.bandeja().map((item) => item.identificador));
-    const ejemplar = detalle.ejemplares.find(
-      (candidato) =>
-        candidato.estado === 'DISPONIBLE' && !enBandeja.has(candidato.codigoInventario),
-    );
-    if (!ejemplar) {
-      throw new Error(`No hay más ejemplares disponibles de «${detalle.titulo}».`);
-    }
-
-    return {
-      identificador: ejemplar.codigoInventario,
-      titulo: detalle.titulo,
-      autor: detalle.autores.map((autor) => autor.nombreCompleto).join(', ') || libro.autor,
-      signatura: ejemplar.signaturaTopografica,
-      portadaUrl: detalle.portadaUrl,
-      verificado: true,
-      libroId: detalle.id,
-    };
   }
+}
+
+function aBandeja(vista: PreviewEjemplarPrestamoDto): LibroEnBandeja {
+  const ubicacion = [vista.pasillo, vista.estante, vista.nivelRepisa]
+    .map((parte) => parte?.trim())
+    .filter((parte): parte is string => !!parte)
+    .join(' · ');
+  return {
+    identificador: vista.codigoInventario,
+    titulo: vista.titulo,
+    autor: vista.autores.join(', '),
+    signatura: vista.signaturaTopografica || null,
+    ubicacion: ubicacion || null,
+    portadaUrl: vista.portadaUrl,
+    libroId: vista.libroId,
+  };
 }
 
 function moneda(valor: number): string {

@@ -7,24 +7,32 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-export interface AppControllerGetHello$Params {}
+import { BookCopiesAdminResponseDto } from '../../models/book-copies-admin-response-dto';
 
-export function appControllerGetHello(
+export interface GetBookCopiesAdmin$Params {
+  /**
+   * Identificador único UUID del libro.
+   */
+  id: string;
+}
+
+export function getBookCopiesAdmin(
   http: HttpClient,
   rootUrl: string,
-  params?: AppControllerGetHello$Params,
+  params: GetBookCopiesAdmin$Params,
   context?: HttpContext,
-): Observable<StrictHttpResponse<string>> {
-  const rb = new RequestBuilder(rootUrl, appControllerGetHello.PATH, 'get');
+): Observable<StrictHttpResponse<BookCopiesAdminResponseDto>> {
+  const rb = new RequestBuilder(rootUrl, getBookCopiesAdmin.PATH, 'get');
   if (params) {
+    rb.path('id', params.id, {});
   }
 
   return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<string>;
+      return r as StrictHttpResponse<BookCopiesAdminResponseDto>;
     }),
   );
 }
 
-appControllerGetHello.PATH = '/';
+getBookCopiesAdmin.PATH = '/libros/{id}/ejemplares';

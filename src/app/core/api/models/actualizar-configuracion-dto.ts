@@ -3,11 +3,6 @@
 
 export interface ActualizarConfiguracionDto {
   /**
-   * ID del administrador que actualiza el valor.
-   */
-  actualizadoPorId?: string;
-
-  /**
    * Nuevo valor del parámetro.
    */
   valor: string;

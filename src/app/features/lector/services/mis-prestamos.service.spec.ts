@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Api } from '../../../core/api/api';
-import { obtenerMisPrestamos_1 as obtenerMisPrestamos } from '../../../core/api/fn/prestamos/obtener-mis-prestamos-1';
+import { obtenerMisPrestamos } from '../../../core/api/fn/prestamos/obtener-mis-prestamos';
 import { renovarPrestamo } from '../../../core/api/fn/prestamos/renovar-prestamo';
 import { AuthService } from '../../../core/auth/auth.service';
 import { crearPanel, crearPrestamo } from '../testing/prestamos.fixture';

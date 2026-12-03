@@ -36,6 +36,8 @@ describe('MostradorCirculacionService', () => {
   };
 
   const usuarioQr: UsuarioPublicoDto = {
+    aceptoTerminos: true,
+    fechaConsentimientoDatos: null,
     apellidos: 'González Rojas',
     aprobadoPorId: null,
     carreraOArea: 'Ingeniería de Software',

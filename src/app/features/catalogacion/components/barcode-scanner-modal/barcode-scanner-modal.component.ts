@@ -10,7 +10,13 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BrowserMultiFormatReader, IScannerControls } from '@zxing/browser';
-import { BarcodeFormat, DecodeHintType } from '@zxing/library';
+import {
+  BarcodeFormat,
+  ChecksumException,
+  DecodeHintType,
+  FormatException,
+  NotFoundException,
+} from '@zxing/library';
 
 interface NativeDetectedBarcode {
   rawValue?: string;
@@ -283,6 +289,9 @@ export class BarcodeScannerModalComponent implements OnDestroy {
   private noCodeTimer: ReturnType<typeof setTimeout> | null = null;
   private permissionStatus: PermissionStatus | null = null;
   private decoded = false;
+  /** Cada arranque recibe un número; un arranque superado por otro libera su stream y se detiene. */
+  private startGeneration = 0;
+  private starting = false;
 
   protected readonly cameraActive = signal<boolean>(false);
   protected readonly permissionBlocked = signal<boolean>(false);
@@ -337,6 +346,7 @@ export class BarcodeScannerModalComponent implements OnDestroy {
   }
 
   protected async startCamera(): Promise<void> {
+    const generation = ++this.startGeneration;
     this.decoded = false;
     this.errorMessage.set(null);
     this.permissionBlocked.set(false);
@@ -348,7 +358,9 @@ export class BarcodeScannerModalComponent implements OnDestroy {
     this.stopCamera();
 
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-      this.errorMessage.set('Este navegador no soporta acceso directo a la cámara web.');
+      this.errorMessage.set(
+        'Este navegador no permite usar la cámara (requiere HTTPS o localhost). Escribe el código o sube una imagen.',
+      );
       return;
     }
 
@@ -358,12 +370,24 @@ export class BarcodeScannerModalComponent implements OnDestroy {
       return;
     }
 
+    this.starting = true;
+    let stream: MediaStream | null = null;
     try {
-      const stream = await this.openMediaStream();
+      stream = await this.openMediaStream();
+      if (generation !== this.startGeneration) {
+        stopStream(stream);
+        return;
+      }
       this.activeStream = stream;
-      await this.refreshCameraList(stream);
 
-      this.scanControls = await this.reader.decodeFromStream(stream, video, (result, error) => {
+      await this.playStream(video, stream);
+      if (generation !== this.startGeneration) {
+        return;
+      }
+      this.cameraActive.set(true);
+      void this.refreshCameraList(stream);
+
+      this.scanControls = await this.reader.decodeFromVideoElement(video, (result, error) => {
         this.scanAttempts.update((value) => value + 1);
 
         if (result?.getText()) {
@@ -371,27 +395,42 @@ export class BarcodeScannerModalComponent implements OnDestroy {
           return;
         }
 
-        if (error && error.name !== 'NotFoundException') {
+        if (error && !isNoCodeInFrame(error)) {
           const detail = error.toString().slice(0, 80);
           if (this.lastScanError() !== detail) {
             this.lastScanError.set(detail);
           }
         }
       });
+      if (generation !== this.startGeneration) {
+        this.scanControls.stop();
+        this.scanControls = null;
+        return;
+      }
 
       this.startNativeVideoPolling(video);
-      this.cameraActive.set(true);
       this.noCodeTimer = setTimeout(() => {
         if (!this.decoded && this.cameraActive()) {
           this.noCodeDetected.set(true);
         }
       }, 12000);
     } catch (error: unknown) {
-      const name = error instanceof Error ? error.name : '';
+      if (generation !== this.startGeneration) {
+        if (stream && stream !== this.activeStream) {
+          stopStream(stream);
+        }
+        return;
+      }
+      this.stopCamera();
+      const name = errorName(error);
       if (name === 'NotAllowedError' || name === 'SecurityError') {
         this.permissionBlocked.set(true);
       }
       this.errorMessage.set(this.describeCameraError(error));
+    } finally {
+      if (generation === this.startGeneration) {
+        this.starting = false;
+      }
     }
   }
 
@@ -409,7 +448,7 @@ export class BarcodeScannerModalComponent implements OnDestroy {
     this.scanControls = null;
 
     if (this.activeStream) {
-      this.activeStream.getTracks().forEach((track) => track.stop());
+      stopStream(this.activeStream);
       this.activeStream = null;
     }
 
@@ -459,6 +498,7 @@ export class BarcodeScannerModalComponent implements OnDestroy {
   }
 
   protected closeModal(): void {
+    this.startGeneration += 1;
     this.stopCamera();
     this.closed.emit();
   }
@@ -470,31 +510,84 @@ export class BarcodeScannerModalComponent implements OnDestroy {
     }
   }
 
+  /**
+   * Prueba restricciones de la más específica a la más general: la cámara elegida, la trasera
+   * (móviles), cualquier cámara y, por último, cada dispositivo enumerado. Las webcams de laptop
+   * suelen rechazar `facingMode`/resolución con OverconstrainedError o NotReadableError.
+   * Un permiso denegado corta la cascada porque ningún otro intento lo resolverá.
+   */
   private async openMediaStream(): Promise<MediaStream> {
     const chosenId = this.selectedDeviceId();
+    const intentos: MediaStreamConstraints[] = [];
     if (chosenId) {
-      return navigator.mediaDevices.getUserMedia({
-        video: { deviceId: { exact: chosenId }, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      });
+      intentos.push({ video: { deviceId: { exact: chosenId } }, audio: false });
     }
-
-    try {
-      return await navigator.mediaDevices.getUserMedia({
+    intentos.push(
+      {
         video: {
           facingMode: { ideal: 'environment' },
           width: { ideal: 1280 },
           height: { ideal: 720 },
         },
         audio: false,
-      });
+      },
+      { video: true, audio: false },
+    );
+
+    let ultimoError: unknown = null;
+    for (const restricciones of intentos) {
+      try {
+        return await navigator.mediaDevices.getUserMedia(restricciones);
+      } catch (error: unknown) {
+        if (isPermissionError(error)) {
+          throw error;
+        }
+        ultimoError = error;
+      }
+    }
+
+    for (const deviceId of await this.videoDeviceIds()) {
+      if (deviceId === chosenId) {
+        continue;
+      }
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          video: { deviceId: { exact: deviceId } },
+          audio: false,
+        });
+      } catch (error: unknown) {
+        if (isPermissionError(error)) {
+          throw error;
+        }
+        ultimoError = error;
+      }
+    }
+
+    throw ultimoError ?? new DOMException('Sin cámaras', 'NotFoundError');
+  }
+
+  private async videoDeviceIds(): Promise<string[]> {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      return devices.filter((d) => d.kind === 'videoinput' && d.deviceId).map((d) => d.deviceId);
+    } catch {
+      return [];
+    }
+  }
+
+  /** Enlaza el stream al `<video>` y espera a que reproduzca antes de empezar a decodificar. */
+  private async playStream(video: HTMLVideoElement, stream: MediaStream): Promise<void> {
+    video.muted = true;
+    video.playsInline = true;
+    video.setAttribute('playsinline', 'true');
+    video.srcObject = stream;
+    try {
+      await video.play();
     } catch (error: unknown) {
-      const name = error instanceof Error ? error.name : '';
-      if (name === 'NotAllowedError' || name === 'SecurityError') {
+      // Una carga nueva interrumpe la anterior (AbortError); la generación decide si seguimos.
+      if (errorName(error) !== 'AbortError') {
         throw error;
       }
-      // Fallback real para webcams integradas de laptop/PC que rechazan resoluciones o facingMode
-      return navigator.mediaDevices.getUserMedia({ video: true, audio: false });
     }
   }
 
@@ -523,7 +616,9 @@ export class BarcodeScannerModalComponent implements OnDestroy {
       const status = await navigator.permissions.query({ name: 'camera' as PermissionName });
       this.permissionStatus = status;
       status.onchange = () => {
-        if (status.state === 'granted' && !this.cameraActive() && !this.decoded) {
+        // Al aceptar el aviso de permiso, el arranque en curso ya obtendrá el stream:
+        // reiniciarlo aquí abriría la cámara dos veces y la segunda fallaría por estar ocupada.
+        if (status.state === 'granted' && !this.starting && !this.cameraActive() && !this.decoded) {
           void this.startCamera();
         }
       };
@@ -645,7 +740,7 @@ export class BarcodeScannerModalComponent implements OnDestroy {
   }
 
   private describeCameraError(error: unknown): string {
-    const name = error instanceof Error ? error.name : '';
+    const name = errorName(error);
 
     switch (name) {
       case 'NotAllowedError':
@@ -658,7 +753,9 @@ export class BarcodeScannerModalComponent implements OnDestroy {
       case 'TrackStartError':
         return 'La cámara está siendo usada por otra aplicación. Ciérrala o sube una imagen del código.';
       case 'OverconstrainedError':
-        return 'La cámara no soporta la resolución solicitada.';
+        return 'Ninguna cámara aceptó la configuración solicitada. Elige otra cámara o escribe el código.';
+      case 'AbortError':
+        return 'La cámara se interrumpió al iniciar. Pulsa Reintentar Cámara.';
       default:
         return 'No se pudo iniciar la cámara. Revisa los permisos o usa una imagen / código manual.';
     }
@@ -689,4 +786,33 @@ export class BarcodeScannerModalComponent implements OnDestroy {
       // El pitido es confirmación opcional; no debe bloquear la lectura.
     }
   }
+}
+
+function errorName(error: unknown): string {
+  return typeof error === 'object' && error !== null && 'name' in error
+    ? String((error as { name: unknown }).name)
+    : '';
+}
+
+function isPermissionError(error: unknown): boolean {
+  const name = errorName(error);
+  return name === 'NotAllowedError' || name === 'SecurityError';
+}
+
+function stopStream(stream: MediaStream): void {
+  stream.getTracks().forEach((track) => track.stop());
+}
+
+/**
+ * ZXing reporta en cada cuadro sin código (o con una lectura parcial) una excepción normal:
+ * no es una falla de la cámara y no debe mostrarse. Se compara por clase porque el bundler
+ * puede renombrarlas (p. ej. `NotFoundException2`), y por nombre como respaldo.
+ */
+function isNoCodeInFrame(error: unknown): boolean {
+  return (
+    error instanceof NotFoundException ||
+    error instanceof ChecksumException ||
+    error instanceof FormatException ||
+    /^(NotFound|Checksum|Format)Exception\d*$/.test(errorName(error))
+  );
 }
