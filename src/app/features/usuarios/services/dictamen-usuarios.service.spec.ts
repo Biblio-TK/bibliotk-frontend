@@ -37,14 +37,13 @@ describe('DictamenUsuariosService', () => {
   });
 
   it.each([
-    ['APROBAR', undefined, { nuevoEstado: 'ACTIVO', aprobadoPorId: 'personal-1' }],
-    ['REACTIVAR', undefined, { nuevoEstado: 'ACTIVO', aprobadoPorId: 'personal-1' }],
+    ['APROBAR', undefined, { nuevoEstado: 'ACTIVO' }],
+    ['REACTIVAR', undefined, { nuevoEstado: 'ACTIVO' }],
     [
       'RECHAZAR',
       '  Documentos ilegibles ',
       {
         nuevoEstado: 'RECHAZADO',
-        aprobadoPorId: 'personal-1',
         motivoRechazoOSuspension: 'Documentos ilegibles',
       },
     ],
@@ -53,7 +52,6 @@ describe('DictamenUsuariosService', () => {
       'Adeudo reiterado',
       {
         nuevoEstado: 'SUSPENDIDO',
-        aprobadoPorId: 'personal-1',
         motivoRechazoOSuspension: 'Adeudo reiterado',
       },
     ],

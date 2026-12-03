@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
 import {
   AbstractControl,
   FormControl,
@@ -9,12 +9,13 @@ import {
   Validators,
 } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { DialogModule } from 'primeng/dialog';
 import { Api } from '../../../core/api/api';
 import { crearSolicitudUsuario } from '../../../core/api/fn/usuarios/crear-solicitud-usuario';
 import type { CrearSolicitudUsuarioDto } from '../../../core/api/models/crear-solicitud-usuario-dto';
 import type { UsuarioPublicoDto } from '../../../core/api/models/usuario-publico-dto';
 import { mensajeDeError } from '../../../core/services/api-error.util';
+import { AvisoLegalComponent } from '../../../shared/components/aviso-legal/aviso-legal.component';
+import { RecaptchaComponent } from '../../../shared/components/recaptcha/recaptcha.component';
 
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024; // 2 MB
 const MAX_FOTO_URL_LENGTH = 2048; // Límite @MaxLength(2048) en CrearSolicitudUsuarioDto del backend
@@ -35,12 +36,17 @@ function passwordsMatchValidator(control: AbstractControl): ValidationErrors | n
 @Component({
   selector: 'app-registro-solicitud',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, DialogModule],
+  imports: [ReactiveFormsModule, RouterLink, AvisoLegalComponent, RecaptchaComponent],
   templateUrl: './registro-solicitud.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RegistroSolicitudComponent {
   private readonly api = inject(Api);
+  private readonly captcha = viewChild(RecaptchaComponent);
+
+  /** Token de Google reCAPTCHA; sin él no se puede enviar la solicitud. */
+  protected readonly tokenCaptcha = signal<string | null>(null);
+  protected readonly intentoEnviar = signal<boolean>(false);
 
   protected readonly enviando = signal<boolean>(false);
   protected readonly errorMensaje = signal<string | null>(null);
@@ -146,10 +152,16 @@ export class RegistroSolicitudComponent {
   }
 
   protected async onSubmit(): Promise<void> {
-    if (this.formulario.invalid) {
+    this.intentoEnviar.set(true);
+    const recaptchaToken = this.tokenCaptcha();
+    if (this.formulario.invalid || !recaptchaToken || this.enviando()) {
       this.formulario.markAllAsTouched();
       return;
     }
+
+    // Se marca antes de procesar la fotografía para bloquear un segundo envío con el mismo token.
+    this.enviando.set(true);
+    this.errorMensaje.set(null);
 
     const val = this.formulario.getRawValue();
     const fotoNormalizada = await this.normalizarFotografiaUrl(this.fotoPreview());
@@ -162,15 +174,17 @@ export class RegistroSolicitudComponent {
       telefono: val.telefono.trim() || null,
       carreraOArea: val.carreraOArea.trim() || null,
       fotografiaUrl: fotoNormalizada,
+      aceptaTerminos: val.aceptaPrivacidadYReglamento,
+      recaptchaToken,
     };
-
-    this.enviando.set(true);
-    this.errorMensaje.set(null);
 
     try {
       const creado = await this.api.invoke(crearSolicitudUsuario, { body });
       this.solicitudConfirmada.set(creado);
+      this.captcha()?.reiniciar();
     } catch (err: unknown) {
+      // Google acepta cada token una sola vez: tras un fallo hay que volver a marcar la casilla.
+      this.captcha()?.reiniciar();
       if (err instanceof HttpErrorResponse) {
         if (err.status === 409) {
           this.errorMensaje.set(

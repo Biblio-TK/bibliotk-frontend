@@ -3,6 +3,11 @@
 
 export interface CrearSolicitudUsuarioDto {
   /**
+   * Conformidad explícita del solicitante autorizando la integración de su fotografía en la credencial digital y controles de acceso (Sección 16.5).
+   */
+  aceptaTerminos: boolean;
+
+  /**
    * Apellidos paterno y materno del solicitante.
    */
   apellidos: string;
@@ -36,6 +41,11 @@ export interface CrearSolicitudUsuarioDto {
    * Contraseña de acceso en texto plano (se almacena encriptada mediante bcrypt).
    */
   password: string;
+
+  /**
+   * Token de verificación anti-bot generado por Google reCAPTCHA en el cliente.
+   */
+  recaptchaToken: string;
 
   /**
    * Número telefónico de contacto del solicitante (opcional).

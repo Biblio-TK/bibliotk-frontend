@@ -3,24 +3,52 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Api } from '../../../core/api/api';
 import { crearSolicitudUsuario } from '../../../core/api/fn/usuarios/crear-solicitud-usuario';
+import { RecaptchaService, type OpcionesRecaptcha } from '../../../core/services/recaptcha.service';
+import { ThemeService } from '../../../core/theme/theme.service';
 import { RegistroSolicitudComponent } from './registro-solicitud.component';
 
 describe('RegistroSolicitudComponent (RF-01)', () => {
   let fixture: ComponentFixture<RegistroSolicitudComponent>;
   const invoke = vi.fn();
+  const recaptcha = {
+    cargar: vi.fn<() => Promise<void>>(),
+    renderizar: vi.fn<(contenedor: HTMLElement, opciones: OpcionesRecaptcha) => number>(),
+    reiniciar: vi.fn<(id: number) => void>(),
+  };
   const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
 
   beforeEach(async () => {
     invoke.mockReset();
+    recaptcha.cargar.mockReset().mockResolvedValue(undefined);
+    recaptcha.renderizar.mockReset().mockReturnValue(5);
+    recaptcha.reiniciar.mockReset();
 
     await TestBed.configureTestingModule({
       imports: [RegistroSolicitudComponent],
-      providers: [provideRouter([]), { provide: Api, useValue: { invoke } }],
+      providers: [
+        provideRouter([]),
+        { provide: Api, useValue: { invoke } },
+        { provide: RecaptchaService, useValue: recaptcha },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(RegistroSolicitudComponent);
     fixture.detectChanges();
+    await estabilizar();
   });
+
+  async function estabilizar(): Promise<void> {
+    for (let vuelta = 0; vuelta < 3; vuelta += 1) {
+      fixture.detectChanges();
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+    fixture.detectChanges();
+  }
+
+  async function marcarCaptcha(token = 'token-1'): Promise<void> {
+    recaptcha.renderizar.mock.calls.at(-1)![1].alResolver(token);
+    await estabilizar();
+  }
 
   function llenarFormularioValido(): void {
     fixture.componentInstance['formulario'].setValue({
@@ -60,6 +88,7 @@ describe('RegistroSolicitudComponent (RF-01)', () => {
     });
 
     llenarFormularioValido();
+    await marcarCaptcha('token-1');
     await fixture.componentInstance['onSubmit']();
     fixture.detectChanges();
 
@@ -69,6 +98,8 @@ describe('RegistroSolicitudComponent (RF-01)', () => {
         body: expect.objectContaining({
           matriculaOIdentificador: '20260999',
           email: 'sofia.vargas@bibliotk.utt.edu.mx',
+          aceptaTerminos: true,
+          recaptchaToken: 'token-1',
         }),
       }),
     );
@@ -88,9 +119,11 @@ describe('RegistroSolicitudComponent (RF-01)', () => {
     );
 
     llenarFormularioValido();
+    await marcarCaptcha();
     await fixture.componentInstance['onSubmit']();
     fixture.detectChanges();
 
+    expect(recaptcha.reiniciar).toHaveBeenCalledWith(5);
     expect(el().querySelector('[role="alert"]')?.textContent).toContain(
       'El correo electrónico ya está registrado.',
     );
@@ -105,5 +138,58 @@ describe('RegistroSolicitudComponent (RF-01)', () => {
     fixture.componentInstance['abrirModalLegal']('REGLAMENTO');
     fixture.detectChanges();
     expect(fixture.componentInstance['pestanaLegal']()).toBe('REGLAMENTO');
+  });
+
+  it('exige marcar el captcha: sin token no envía y recuerda marcar la casilla', async () => {
+    llenarFormularioValido();
+    await estabilizar();
+
+    const boton = el().querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect(boton.disabled).toBe(false);
+    boton.click();
+    await estabilizar();
+
+    expect(invoke).not.toHaveBeenCalled();
+    expect(el().textContent).toContain('Marca la casilla «No soy un robot»');
+  });
+
+  it('envía una sola vez aunque se pulse dos veces mientras se procesa la fotografía', async () => {
+    invoke.mockResolvedValue({
+      id: 'usr-new-1',
+      estado: 'PENDIENTE',
+      nombre: 'Sofía',
+      apellidos: 'Vargas Luna',
+    });
+    let terminarFoto: (valor: string | null) => void = () => undefined;
+    const componente = fixture.componentInstance as unknown as {
+      normalizarFotografiaUrl: () => Promise<string | null>;
+      onSubmit: () => Promise<void>;
+    };
+    vi.spyOn(componente, 'normalizarFotografiaUrl').mockReturnValue(
+      new Promise((resolve) => (terminarFoto = resolve)),
+    );
+    llenarFormularioValido();
+    await marcarCaptcha();
+
+    const primera = componente.onSubmit();
+    const segunda = componente.onSubmit();
+    terminarFoto(null);
+    await Promise.all([primera, segunda]);
+
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+
+  it('dibuja la casilla en tema claro, como la tarjeta, aunque el sitio esté en Noche', async () => {
+    const tema = TestBed.inject(ThemeService);
+    tema.setTheme('dark');
+    try {
+      recaptcha.renderizar.mockClear();
+      fixture = TestBed.createComponent(RegistroSolicitudComponent);
+      await estabilizar();
+
+      expect(recaptcha.renderizar.mock.calls[0][1].tema).toBe('light');
+    } finally {
+      tema.setTheme('light');
+    }
   });
 });

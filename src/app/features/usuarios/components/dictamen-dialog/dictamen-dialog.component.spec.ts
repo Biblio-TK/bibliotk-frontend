@@ -76,7 +76,7 @@ describe('DictamenDialogComponent', () => {
 
     expect(invoke).toHaveBeenCalledWith(dictaminarUsuario, {
       id: 'u-solicitud',
-      body: { nuevoEstado: 'ACTIVO', aprobadoPorId: 'personal-1' },
+      body: { nuevoEstado: 'ACTIVO' },
     });
     expect(add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success' }));
     expect(resuelto).toHaveBeenCalledTimes(1);

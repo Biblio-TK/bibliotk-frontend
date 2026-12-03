@@ -133,7 +133,7 @@ describe('PadronPageComponent: dictamen', () => {
 
     expect(invoke).toHaveBeenCalledWith(dictaminarUsuario, {
       id: 'u-solicitud',
-      body: { nuevoEstado: 'ACTIVO', aprobadoPorId: 'personal-1' },
+      body: { nuevoEstado: 'ACTIVO' },
     });
     const despues = invoke.mock.calls.slice(antes).map(([fn]) => fn);
     expect(despues).toContain(listarUsuarios);

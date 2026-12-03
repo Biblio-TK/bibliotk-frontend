@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import {
   type AbstractControl,
   FormControl,
@@ -13,6 +20,11 @@ import { Api } from '../../../core/api/api';
 import { crearSolicitudUsuario } from '../../../core/api/fn/usuarios/crear-solicitud-usuario';
 import type { CrearSolicitudUsuarioDto } from '../../../core/api/models/crear-solicitud-usuario-dto';
 import { mensajeDeError } from '../../../core/services/api-error.util';
+import {
+  AvisoLegalComponent,
+  type PestanaLegal,
+} from '../../../shared/components/aviso-legal/aviso-legal.component';
+import { RecaptchaComponent } from '../../../shared/components/recaptcha/recaptcha.component';
 
 const texto = (max: number, requerido = false): FormControl<string> =>
   new FormControl('', {
@@ -36,12 +48,18 @@ function contrasenasIguales(grupo: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-registro',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AvisoLegalComponent, RecaptchaComponent],
   templateUrl: './registro.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RegistroComponent {
   private readonly api = inject(Api);
+  private readonly captcha = viewChild(RecaptchaComponent);
+
+  /** Token de Google reCAPTCHA; sin él no se puede enviar la solicitud. */
+  protected readonly tokenCaptcha = signal<string | null>(null);
+  protected readonly mostrarAviso = signal<boolean>(false);
+  protected readonly pestanaAviso = signal<PestanaLegal>('PRIVACIDAD');
 
   protected readonly formulario = new FormGroup(
     {
@@ -60,6 +78,10 @@ export class RegistroComponent {
       carrera: texto(120),
       telefono: texto(20),
       foto: texto(2048),
+      aceptaTerminos: new FormControl(false, {
+        nonNullable: true,
+        validators: [Validators.requiredTrue],
+      }),
     },
     { validators: contrasenasIguales },
   );
@@ -95,10 +117,16 @@ export class RegistroComponent {
     );
   }
 
+  protected abrirAviso(pestana: PestanaLegal): void {
+    this.pestanaAviso.set(pestana);
+    this.mostrarAviso.set(true);
+  }
+
   protected async enviar(): Promise<void> {
     this.intentoEnviar.set(true);
     this.formulario.markAllAsTouched();
-    if (this.formulario.invalid || this.enviando()) {
+    const recaptchaToken = this.tokenCaptcha();
+    if (this.formulario.invalid || this.enviando() || !recaptchaToken) {
       return;
     }
 
@@ -113,6 +141,8 @@ export class RegistroComponent {
       matriculaOIdentificador: valores.matricula.trim(),
       email: valores.email.trim(),
       password: valores.password,
+      aceptaTerminos: valores.aceptaTerminos,
+      recaptchaToken,
       ...(carrera ? { carreraOArea: carrera } : {}),
       ...(telefono ? { telefono } : {}),
       ...(foto ? { fotografiaUrl: foto } : {}),
@@ -122,11 +152,14 @@ export class RegistroComponent {
     this.error.set(null);
     try {
       await this.api.invoke(crearSolicitudUsuario, { body });
+      this.captcha()?.reiniciar();
       this.enviada.set(true);
     } catch (error: unknown) {
       this.error.set(
         mensajeDeError(error, 'No fue posible enviar tu solicitud. Intenta nuevamente.'),
       );
+      // Google acepta cada token una sola vez: tras un fallo hay que volver a marcar la casilla.
+      this.captcha()?.reiniciar();
     } finally {
       this.enviando.set(false);
     }
