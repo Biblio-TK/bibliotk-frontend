@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 import { Api } from '../../../../core/api/api';
+import { MFA_QR_GENERATOR } from '../../../../core/auth/mfa-qr.token';
 import { mfaActivate } from '../../../../core/api/fn/auth-mfa/mfa-activate';
 import { mfaEstado } from '../../../../core/api/fn/auth-mfa/mfa-estado';
 import { mfaRegenerarCodigosRespaldo } from '../../../../core/api/fn/auth-mfa/mfa-regenerar-codigos-respaldo';
@@ -8,20 +9,13 @@ import { mfaSetup } from '../../../../core/api/fn/auth-mfa/mfa-setup';
 import { MfaCanceladoError } from '../../../../core/services/api-error.util';
 import { MfaSeguridadCardComponent } from './mfa-seguridad-card.component';
 
-const qrMock = vi.hoisted(() => ({
-  toDataURL: vi.fn().mockResolvedValue('data:image/png;base64,CARD_MOCK_QR'),
-}));
-
-vi.mock('qrcode', () => ({
-  toDataURL: qrMock.toDataURL,
-}));
-
 describe('MfaSeguridadCardComponent', () => {
   const invoke = vi.fn();
+  const generarQr = vi.fn().mockResolvedValue('data:image/png;base64,CARD_MOCK_QR');
 
   beforeEach(() => {
     invoke.mockReset();
-    qrMock.toDataURL.mockClear();
+    generarQr.mockClear();
   });
 
   it('permite enrolamiento voluntario completo (setup -> QR -> activate -> 10 códigos)', async () => {
@@ -54,7 +48,11 @@ describe('MfaSeguridadCardComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [MfaSeguridadCardComponent],
-      providers: [MessageService, { provide: Api, useValue: { invoke } }],
+      providers: [
+        MessageService,
+        { provide: Api, useValue: { invoke } },
+        { provide: MFA_QR_GENERATOR, useValue: generarQr },
+      ],
     });
 
     const fixture = TestBed.createComponent(MfaSeguridadCardComponent);
@@ -75,11 +73,15 @@ describe('MfaSeguridadCardComponent', () => {
     fixture.detectChanges();
 
     expect(invoke).toHaveBeenCalledWith(mfaSetup);
-    expect(qrMock.toDataURL).toHaveBeenCalledWith(
+    expect(generarQr).toHaveBeenCalledWith(
       'otpauth://totp/Biblio-TK:staff?secret=JBSWY3DPEHPK3PXP',
       { width: 200, margin: 1 },
     );
     expect(raiz.textContent).toContain('JBSWY3DPEHPK3PXP');
+    const qrImg = raiz.querySelector<HTMLImageElement>(
+      'img[alt="Código QR para enrolamiento MFA voluntario"]',
+    );
+    expect(qrImg?.getAttribute('src')).toBe('data:image/png;base64,CARD_MOCK_QR');
 
     const input = raiz.querySelector<HTMLInputElement>('#mfa-card-activate-code')!;
     input.value = '123456';
@@ -123,7 +125,11 @@ describe('MfaSeguridadCardComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [MfaSeguridadCardComponent],
-      providers: [MessageService, { provide: Api, useValue: { invoke } }],
+      providers: [
+        MessageService,
+        { provide: Api, useValue: { invoke } },
+        { provide: MFA_QR_GENERATOR, useValue: generarQr },
+      ],
     });
 
     const fixture = TestBed.createComponent(MfaSeguridadCardComponent);
@@ -161,7 +167,11 @@ describe('MfaSeguridadCardComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [MfaSeguridadCardComponent],
-      providers: [MessageService, { provide: Api, useValue: { invoke } }],
+      providers: [
+        MessageService,
+        { provide: Api, useValue: { invoke } },
+        { provide: MFA_QR_GENERATOR, useValue: generarQr },
+      ],
     });
 
     const mensajes = TestBed.inject(MessageService);

@@ -8,8 +8,8 @@ import {
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
-import { toDataURL } from 'qrcode';
 import { Api } from '../../../../core/api/api';
+import { MFA_QR_GENERATOR } from '../../../../core/auth/mfa-qr.token';
 import { mfaActivate } from '../../../../core/api/fn/auth-mfa/mfa-activate';
 import { mfaEstado } from '../../../../core/api/fn/auth-mfa/mfa-estado';
 import { mfaRegenerarCodigosRespaldo } from '../../../../core/api/fn/auth-mfa/mfa-regenerar-codigos-respaldo';
@@ -32,6 +32,7 @@ import {
 export class MfaSeguridadCardComponent implements OnInit {
   private readonly api = inject(Api);
   private readonly mensajes = inject(MessageService, { optional: true });
+  private readonly generarQr = inject(MFA_QR_GENERATOR);
 
   protected readonly estado = signal<MfaEstadoResponseDto | null>(null);
   protected readonly cargando = signal<boolean>(true);
@@ -113,7 +114,7 @@ export class MfaSeguridadCardComponent implements OnInit {
 
     try {
       const setup = await this.api.invoke(mfaSetup);
-      const dataUrl = await toDataURL(setup.otpauthUri, {
+      const dataUrl = await this.generarQr(setup.otpauthUri, {
         width: 200,
         margin: 1,
       });
