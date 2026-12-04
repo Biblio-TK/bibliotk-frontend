@@ -695,9 +695,7 @@
         <h2 class="text-lg font-bold text-slate-900 tracking-tight">
           Configuración del Lote y Formato
         </h2>
-        <p class="text-xs text-slate-500 mt-0.5">
-          Define cuántos ejemplares se generarán y si el material es físico o digital.
-        </p>
+        <p class="text-xs text-slate-500 mt-0.5">Define cuántos ejemplares se generarán.</p>
       </div>
 
       <div [formGroup]="bookForm" class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -742,14 +740,19 @@
 
         <div>
           <span class="block font-mono text-[11px] font-bold text-slate-700 uppercase mb-1">
-            Formato del Material *
+            Formato del Material
           </span>
-          <span
-            class="inline-flex items-center px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold"
-          >
-            <i class="pi pi-book mr-1.5 text-[11px]" aria-hidden="true"></i>
-            FÍSICO
-          </span>
+          <div class="flex items-center gap-2.5">
+            <span
+              class="inline-flex items-center px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold"
+            >
+              <i class="pi pi-book mr-1.5 text-[11px]" aria-hidden="true"></i>
+              FÍSICO
+            </span>
+            <span class="text-[11px] text-slate-500">
+              Registro exclusivo para ejemplares físicos en acervo.
+            </span>
+          </div>
         </div>
       </div>
     </section>

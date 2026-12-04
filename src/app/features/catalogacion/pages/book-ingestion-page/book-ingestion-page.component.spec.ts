@@ -97,6 +97,8 @@ describe('BookIngestionPageComponent (solo formato FISICO)', () => {
     expect(el().querySelector('#urlRecursoDigital')).toBeNull();
     const botones = [...el().querySelectorAll('button')].map((b) => b.textContent?.trim());
     expect(botones.some((texto) => texto?.includes('DIGITAL'))).toBe(false);
+    expect(el().textContent).toContain('Define cuántos ejemplares se generarán.');
+    expect(el().textContent?.toLowerCase()).not.toContain('digital');
     expect(el().textContent).toContain('FÍSICO');
   });
 
