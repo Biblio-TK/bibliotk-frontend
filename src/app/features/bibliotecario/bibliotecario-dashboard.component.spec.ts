@@ -9,6 +9,9 @@ import { getBookCopiesAdmin } from '../../core/api/fn/libros/get-book-copies-adm
 import { getBooksInventory } from '../../core/api/fn/libros/get-books-inventory';
 import { updateBookCopyStatus } from '../../core/api/fn/libros/update-book-copy-status';
 import { listarConfiguracionMultas } from '../../core/api/fn/multas/listar-configuracion-multas';
+import { listarMultas } from '../../core/api/fn/multas/listar-multas';
+import { obtenerKpisCirculacion } from '../../core/api/fn/prestamos/obtener-kpis-circulacion';
+import { listarUsuarios } from '../../core/api/fn/usuarios/listar-usuarios';
 import { AuthService } from '../../core/auth/auth.service';
 import { BibliotecarioDashboardComponent } from './bibliotecario-dashboard.component';
 
@@ -94,6 +97,34 @@ describe('BibliotecarioDashboardComponent: paginación y métricas reales', () =
       if (fn === listarConfiguracionMultas) {
         return Promise.resolve([]);
       }
+      if (fn === obtenerKpisCirculacion) {
+        return Promise.resolve({
+          devueltosHoy: 1,
+          porVencerHoy: 1,
+          prestadosHoy: 2,
+          prestamosActivos: 6,
+          vencidos: 2,
+        });
+      }
+      if (fn === listarUsuarios) {
+        return Promise.resolve({
+          data: [],
+          meta: { page: 1, limit: 1, totalItems: 3, totalPages: 3 },
+        });
+      }
+      if (fn === listarMultas) {
+        return Promise.resolve({
+          items: [],
+          meta: {
+            page: 1,
+            limit: 1,
+            totalItems: 4,
+            totalPages: 4,
+            hasNextPage: true,
+            hasPreviousPage: false,
+          },
+        });
+      }
       return Promise.resolve(inventarioResponse);
     });
 
@@ -122,6 +153,7 @@ describe('BibliotecarioDashboardComponent: paginación y métricas reales', () =
     fixture = TestBed.createComponent(BibliotecarioDashboardComponent);
     fixture.detectChanges();
     await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
     fixture.detectChanges();
   });
 
@@ -261,5 +293,33 @@ describe('BibliotecarioDashboardComponent: paginación y métricas reales', () =
     expect(invoke).toHaveBeenCalledWith(getBookCopiesAdmin, { id: 'book-1' });
     expect(el().textContent).toContain('BTK-2026-0001');
     expect(el().textContent).not.toContain('Campus Norte');
+  });
+
+  it('muestra notificaciones reales de circulación en el encabezado y navega a la sección al pulsar una alerta', async () => {
+    const widget = el().querySelector('app-notificaciones-circulacion');
+    expect(widget).not.toBeNull();
+
+    const badge = widget?.querySelector('[data-testid="notificaciones-badge"]');
+    expect(badge?.textContent?.trim()).toBe('10');
+
+    const bellBtn = widget?.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]');
+    bellBtn?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(widget?.querySelector('#notificaciones-circulacion-panel')).not.toBeNull();
+    expect(widget?.textContent).toContain('2 préstamos vencidos');
+    expect(widget?.textContent).toContain('1 préstamo vence hoy');
+    expect(widget?.textContent).toContain('3 solicitudes de registro pendientes');
+    expect(widget?.textContent).toContain('4 multas pendientes de cobro');
+
+    widget?.querySelector<HTMLButtonElement>('[data-testid="alerta-multas-pendientes"]')?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance['activeSection']()).toBe('MULTAS');
+    expect(widget?.querySelector('#notificaciones-circulacion-panel')).toBeNull();
   });
 });
