@@ -3,9 +3,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { Api } from '../../core/api/api';
+import { mfaEstado } from '../../core/api/fn/auth-mfa/mfa-estado';
 import { obtenerDetalleLibroCatalogo } from '../../core/api/fn/catalogo/obtener-detalle-libro-catalogo';
 import { getBooksInventory } from '../../core/api/fn/libros/get-books-inventory';
 import { updateBookCopyStatus } from '../../core/api/fn/libros/update-book-copy-status';
+import { listarConfiguracionMultas } from '../../core/api/fn/multas/listar-configuracion-multas';
 import { AuthService } from '../../core/auth/auth.service';
 import { BibliotecarioDashboardComponent } from './bibliotecario-dashboard.component';
 
@@ -75,6 +77,18 @@ describe('BibliotecarioDashboardComponent: paginación y métricas reales', () =
       }
       if (fn === updateBookCopyStatus) {
         return Promise.resolve({ id: ejemplaresMock[0]?.id ?? 'copy-1' });
+      }
+      if (fn === mfaEstado) {
+        return Promise.resolve({
+          habilitado: false,
+          obligatorio: false,
+          aplicaARol: true,
+          fechaActivacion: null,
+          codigosRespaldoRestantes: 0,
+        });
+      }
+      if (fn === listarConfiguracionMultas) {
+        return Promise.resolve([]);
       }
       return Promise.resolve(inventarioResponse);
     });
@@ -217,5 +231,17 @@ describe('BibliotecarioDashboardComponent: paginación y métricas reales', () =
     });
     expect(comp['showStatusDialog']()).toBe(false);
     expect(invoke.mock.calls.slice(llamadasPrevias).map(([fn]) => fn)).toContain(getBooksInventory);
+  });
+
+  it('muestra MfaSeguridadCardComponent en la sección CONFIG y consulta GET /auth/mfa/estado', async () => {
+    const comp = fixture.componentInstance;
+    comp['activeSection'].set('CONFIG');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(invoke).toHaveBeenCalledWith(mfaEstado);
+    expect(el().querySelector('app-mfa-seguridad-card')).not.toBeNull();
+    expect(el().textContent).toContain('Autenticación en dos pasos (MFA)');
   });
 });

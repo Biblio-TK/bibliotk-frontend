@@ -3,13 +3,17 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { Api } from '../../core/api/api';
+import { mfaEstado } from '../../core/api/fn/auth-mfa/mfa-estado';
+import { mfaResetUsuario } from '../../core/api/fn/auth-mfa/mfa-reset-usuario';
 import { getBooksInventory } from '../../core/api/fn/libros/get-books-inventory';
 import { listarConfiguracionMultas } from '../../core/api/fn/multas/listar-configuracion-multas';
 import { listarMultas } from '../../core/api/fn/multas/listar-multas';
 import { dictaminarUsuario } from '../../core/api/fn/usuarios/dictaminar-usuario';
+import { listarPersonal } from '../../core/api/fn/usuarios/listar-personal';
 import { listarUsuarios } from '../../core/api/fn/usuarios/listar-usuarios';
 import { obtenerKpisUsuarios } from '../../core/api/fn/usuarios/obtener-kpis-usuarios';
 import { AuthService } from '../../core/auth/auth.service';
+import { MfaCanceladoError } from '../../core/services/api-error.util';
 import { crearMultaAdmin, paginaMultas } from '../multas/testing/multas.fixture';
 import { crearUsuario } from '../usuarios/testing/usuarios.fixture';
 import { AdminDashboardComponent } from './admin-dashboard.component';
@@ -20,6 +24,26 @@ describe('AdminDashboardComponent', () => {
   let pendientes = Array.from({ length: 7 }, (_, i) =>
     crearUsuario({ id: `s${i}`, nombre: `Solicitante${i}` }),
   );
+  const personalMock = [
+    crearUsuario({
+      id: 'admin-1',
+      nombre: 'Ada',
+      apellidos: 'Admin',
+      matriculaOIdentificador: 'ADM-001',
+      email: 'admin@bibliotk.utt.edu.mx',
+      rol: 'ADMIN',
+      estado: 'ACTIVO',
+    }),
+    crearUsuario({
+      id: 'bib-2',
+      nombre: 'Laura',
+      apellidos: 'Mendoza',
+      matriculaOIdentificador: 'BIB-002',
+      email: 'biblio@bibliotk.utt.edu.mx',
+      rol: 'BIBLIOTECARIO',
+      estado: 'ACTIVO',
+    }),
+  ];
 
   const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const texto = (selector: string): string =>
@@ -60,6 +84,24 @@ describe('AdminDashboardComponent', () => {
             totalPages: 1,
           },
         });
+      }
+      if (fn === listarPersonal) {
+        return Promise.resolve({
+          data: personalMock,
+          meta: { page: 1, limit: 20, totalItems: personalMock.length, totalPages: 1 },
+        });
+      }
+      if (fn === mfaEstado) {
+        return Promise.resolve({
+          habilitado: true,
+          obligatorio: true,
+          aplicaARol: true,
+          fechaActivacion: '2026-12-03T18:00:00.000Z',
+          codigosRespaldoRestantes: 8,
+        });
+      }
+      if (fn === mfaResetUsuario) {
+        return Promise.resolve(undefined);
       }
       if (fn === getBooksInventory) {
         return Promise.resolve({
@@ -150,5 +192,53 @@ describe('AdminDashboardComponent', () => {
     });
     expect(invoke.mock.calls.slice(antes).map(([fn]) => fn)).toContain(obtenerKpisUsuarios);
     expect(texto('[data-testid="kpi-solicitudes"]')).toContain('6');
+  });
+
+  it('integra MfaSeguridadCardComponent y oculta "Reiniciar MFA" para el propio administrador', () => {
+    expect(el().querySelector('app-mfa-seguridad-card')).not.toBeNull();
+    expect(el().textContent).toContain('Autenticación en dos pasos (MFA)');
+
+    const filasPersonal = el().querySelectorAll('[data-testid="personal-admin-item"]');
+    expect(filasPersonal).toHaveLength(2);
+    expect(filasPersonal[0].textContent).toContain('Tu cuenta');
+    expect(filasPersonal[0].textContent).not.toContain('Reiniciar MFA');
+    expect(filasPersonal[1].textContent).toContain('Laura Mendoza');
+    expect(filasPersonal[1].textContent).toContain('Reiniciar MFA');
+  });
+
+  it('permite reiniciar el MFA de otro miembro del personal e ignora cancelación step-up', async () => {
+    const filasPersonal = el().querySelectorAll('[data-testid="personal-admin-item"]');
+    const btnReset = [...filasPersonal[1].querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Reiniciar MFA'),
+    );
+    btnReset?.click();
+    await estabilizar();
+
+    const btnConfirmar = [...document.body.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Confirmar reinicio MFA'),
+    );
+    btnConfirmar?.click();
+    await estabilizar();
+
+    expect(invoke).toHaveBeenCalledWith(mfaResetUsuario, { id: 'bib-2' });
+
+    const mensajes = TestBed.inject(MessageService);
+    const addSpy = vi.spyOn(mensajes, 'add');
+    invoke.mockImplementation((fn: unknown) => {
+      if (fn === mfaResetUsuario) {
+        return Promise.reject(new MfaCanceladoError());
+      }
+      return Promise.resolve(undefined);
+    });
+
+    btnReset?.click();
+    await estabilizar();
+    const btnConfirmarCancel = [...document.body.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Confirmar reinicio MFA'),
+    );
+    btnConfirmarCancel?.click();
+    await estabilizar();
+
+    expect(addSpy).not.toHaveBeenCalled();
   });
 });

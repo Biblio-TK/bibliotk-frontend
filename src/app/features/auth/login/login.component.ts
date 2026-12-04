@@ -10,8 +10,8 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CheckboxModule } from 'primeng/checkbox';
 import { Ripple } from 'primeng/ripple';
-import { toDataURL } from 'qrcode';
 import { AuthService } from '../../../core/auth/auth.service';
+import { MFA_QR_GENERATOR } from '../../../core/auth/mfa-qr.token';
 import {
   codigoDeError,
   estadoHttpDeError,
@@ -34,6 +34,7 @@ export class LoginComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly generarQr = inject(MFA_QR_GENERATOR);
   protected readonly themeService = inject(ThemeService);
 
   protected readonly showPassword = signal(false);
@@ -216,7 +217,7 @@ export class LoginComponent implements OnInit {
 
     try {
       const setup = await this.authService.startMfaSetup();
-      const dataUrl = await toDataURL(setup.otpauthUri, {
+      const dataUrl = await this.generarQr(setup.otpauthUri, {
         width: 220,
         margin: 1,
       });

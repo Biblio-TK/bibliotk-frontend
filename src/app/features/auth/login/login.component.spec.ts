@@ -4,16 +4,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '../../../core/auth/auth.service';
+import { MFA_QR_GENERATOR } from '../../../core/auth/mfa-qr.token';
 import { ThemeService } from '../../../core/theme/theme.service';
 import { LoginComponent } from './login.component';
-
-const qrMock = vi.hoisted(() => ({
-  toDataURL: vi.fn().mockResolvedValue('data:image/png;base64,MOCK_QR_DATA'),
-}));
-
-vi.mock('qrcode', () => ({
-  toDataURL: qrMock.toDataURL,
-}));
 
 function escribirCampo(input: HTMLInputElement | null, valor: string): void {
   if (!input) {
@@ -25,9 +18,10 @@ function escribirCampo(input: HTMLInputElement | null, valor: string): void {
 
 describe('LoginComponent: estado de la cuenta', () => {
   let fixture: ComponentFixture<LoginComponent>;
+  const generarQr = vi.fn().mockResolvedValue('data:image/png;base64,MOCK_QR_DATA');
 
   beforeEach(() => {
-    qrMock.toDataURL.mockClear();
+    generarQr.mockClear();
   });
 
   it('muestra el motivo del backend cuando la cuenta está pendiente', async () => {
@@ -37,6 +31,7 @@ describe('LoginComponent: estado de la cuenta', () => {
       providers: [
         provideRouter([]),
         MessageService,
+        { provide: MFA_QR_GENERATOR, useValue: generarQr },
         {
           provide: AuthService,
           useValue: {
@@ -76,6 +71,7 @@ describe('LoginComponent: estado de la cuenta', () => {
       providers: [
         provideRouter([]),
         MessageService,
+        { provide: MFA_QR_GENERATOR, useValue: generarQr },
         {
           provide: AuthService,
           useValue: { isAuthenticated: () => false, currentUser: () => null },
@@ -138,6 +134,7 @@ describe('LoginComponent: estado de la cuenta', () => {
       providers: [
         provideRouter([]),
         MessageService,
+        { provide: MFA_QR_GENERATOR, useValue: generarQr },
         {
           provide: AuthService,
           useValue: { isAuthenticated: () => false, currentUser: () => null },
@@ -175,6 +172,7 @@ describe('LoginComponent: estado de la cuenta', () => {
       providers: [
         provideRouter([]),
         MessageService,
+        { provide: MFA_QR_GENERATOR, useValue: generarQr },
         {
           provide: AuthService,
           useValue: { isAuthenticated: () => false, currentUser: () => null },
@@ -210,6 +208,7 @@ describe('LoginComponent: estado de la cuenta', () => {
       providers: [
         provideRouter([]),
         MessageService,
+        { provide: MFA_QR_GENERATOR, useValue: generarQr },
         {
           provide: AuthService,
           useValue: {
@@ -263,6 +262,7 @@ describe('LoginComponent: estado de la cuenta', () => {
       providers: [
         provideRouter([]),
         MessageService,
+        { provide: MFA_QR_GENERATOR, useValue: generarQr },
         {
           provide: AuthService,
           useValue: {
@@ -363,6 +363,7 @@ describe('LoginComponent: estado de la cuenta', () => {
       providers: [
         provideRouter([]),
         MessageService,
+        { provide: MFA_QR_GENERATOR, useValue: generarQr },
         {
           provide: AuthService,
           useValue: {
@@ -395,7 +396,7 @@ describe('LoginComponent: estado de la cuenta', () => {
     comp.detectChanges();
 
     expect(startMfaSetup).toHaveBeenCalledTimes(1);
-    expect(qrMock.toDataURL).toHaveBeenCalledWith(
+    expect(generarQr).toHaveBeenCalledWith(
       'otpauth://totp/Biblio-TK:biblio?secret=JBSWY3DPEHPK3PXP',
       { width: 220, margin: 1 },
     );

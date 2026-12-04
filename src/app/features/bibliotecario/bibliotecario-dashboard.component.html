@@ -887,7 +887,10 @@
 
       <!-- ==================== VISTA 7: CONFIGURACIÓN ==================== -->
       @if (activeSection() === 'CONFIG') {
-        <app-configuracion-tarifas />
+        <div class="space-y-6">
+          <app-mfa-seguridad-card />
+          <app-configuracion-tarifas />
+        </div>
       }
 
       <!-- ==================== VISTA 8: BUFFER Y MODO OFFLINE ==================== -->
