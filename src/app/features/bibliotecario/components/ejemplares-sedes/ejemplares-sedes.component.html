@@ -1,0 +1,519 @@
+<section aria-label="Vista global de ejemplares y sedes" class="space-y-6">
+  <!-- Encabezado y Controles de Vista -->
+  <div
+    class="rounded-3xl border border-slate-200/80 bg-white/95 p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900/95"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-start gap-3">
+        <span
+          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300"
+        >
+          <i class="pi pi-map-marker text-lg" aria-hidden="true"></i>
+        </span>
+        <div>
+          <h2 class="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            Ejemplares por Ubicación y Estado
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Control operativo del acervo físico por pasillo, estante, nivel y estado físico
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div
+          role="group"
+          aria-label="Modo de agrupación"
+          class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800"
+        >
+          <button
+            type="button"
+            (click)="agruparPor.set('PASILLO')"
+            class="cursor-pointer rounded-lg px-3 py-1.5 transition-colors"
+            [class]="
+              agruparPor() === 'PASILLO'
+                ? 'bg-white text-indigo-700 shadow-2xs dark:bg-slate-900 dark:text-indigo-300'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+            "
+          >
+            Por pasillo
+          </button>
+          <button
+            type="button"
+            (click)="agruparPor.set('ESTANTE')"
+            class="cursor-pointer rounded-lg px-3 py-1.5 transition-colors"
+            [class]="
+              agruparPor() === 'ESTANTE'
+                ? 'bg-white text-indigo-700 shadow-2xs dark:bg-slate-900 dark:text-indigo-300'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+            "
+          >
+            Por estante
+          </button>
+          <button
+            type="button"
+            (click)="agruparPor.set('PLANA')"
+            class="cursor-pointer rounded-lg px-3 py-1.5 transition-colors"
+            [class]="
+              agruparPor() === 'PLANA'
+                ? 'bg-white text-indigo-700 shadow-2xs dark:bg-slate-900 dark:text-indigo-300'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+            "
+          >
+            Lista plana
+          </button>
+        </div>
+
+        <button
+          type="button"
+          (click)="cargarEjemplares()"
+          [disabled]="cargando()"
+          class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          <i class="pi pi-refresh text-xs" [class.pi-spin]="cargando()" aria-hidden="true"></i>
+          <span>Actualizar</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Métricas resumen reales -->
+    <div class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div
+        data-testid="metrica-total-ejemplares"
+        class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/60"
+      >
+        <p
+          class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+        >
+          Ejemplares visibles
+        </p>
+        <p class="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">
+          {{ resumen().total }}
+        </p>
+        <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+          En {{ resumen().pasillos }} {{ resumen().pasillos === 1 ? 'pasillo' : 'pasillos' }}
+          @if (hayFiltrosActivos()) {
+            · de {{ resumen().totalGlobal }} totales
+          }
+        </p>
+      </div>
+
+      <div
+        data-testid="metrica-disponibles"
+        class="rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30"
+      >
+        <p
+          class="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300"
+        >
+          Disponibles
+        </p>
+        <p class="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-300">
+          {{ resumen().disponibles }}
+        </p>
+        <p class="mt-0.5 text-[11px] text-emerald-700/80 dark:text-emerald-300/80">
+          + {{ resumen().soloSala }} solo en sala
+        </p>
+      </div>
+
+      <div
+        data-testid="metrica-prestamo"
+        class="rounded-2xl border border-indigo-200/80 bg-indigo-50/60 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30"
+      >
+        <p
+          class="font-mono text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300"
+        >
+          En préstamo
+        </p>
+        <p class="mt-1 text-2xl font-bold text-indigo-700 dark:text-indigo-300">
+          {{ resumen().enPrestamo }}
+        </p>
+        <p class="mt-0.5 text-[11px] text-indigo-700/80 dark:text-indigo-300/80">
+          Circulación activa
+        </p>
+      </div>
+
+      <div
+        data-testid="metrica-reparacion-baja"
+        class="rounded-2xl border border-amber-200/80 bg-amber-50/60 p-4 dark:border-amber-900/60 dark:bg-amber-950/30"
+      >
+        <p
+          class="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300"
+        >
+          Reparación / Baja
+        </p>
+        <p class="mt-1 text-2xl font-bold text-amber-800 dark:text-amber-300">
+          {{ resumen().incidencias }}
+        </p>
+        <p class="mt-0.5 text-[11px] text-amber-800/80 dark:text-amber-300/80">
+          {{ resumen().enReparacion }} reparación · {{ resumen().bajas }} baja ·
+          {{ resumen().extraviados }} extraviados
+        </p>
+      </div>
+    </div>
+
+    <!-- Barra de búsqueda y filtros por ubicación / estado -->
+    <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+      <div class="lg:col-span-4">
+        <label for="sedes-busqueda" class="sr-only"
+          >Buscar por código de inventario, título o signatura topográfica</label
+        >
+        <div class="relative">
+          <i
+            class="pi pi-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"
+            aria-hidden="true"
+          ></i>
+          <input
+            id="sedes-busqueda"
+            type="search"
+            [value]="busqueda()"
+            (input)="onBusqueda($event)"
+            placeholder="Buscar BTK-..., título o signatura…"
+            class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-xs text-slate-900 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+          />
+        </div>
+      </div>
+
+      <div class="lg:col-span-2">
+        <select
+          aria-label="Filtrar por pasillo"
+          [value]="pasilloSeleccionado()"
+          (change)="onPasilloChange($event)"
+          class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+        >
+          <option value="TODOS">Todos los pasillos</option>
+          @for (pasillo of pasillosDisponibles(); track pasillo) {
+            <option [value]="pasillo">{{ pasillo }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="lg:col-span-2">
+        <select
+          aria-label="Filtrar por estante"
+          [value]="estanteSeleccionado()"
+          (change)="onEstanteChange($event)"
+          class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+        >
+          <option value="TODOS">Todos los estantes</option>
+          @for (estante of estantesDisponibles(); track estante) {
+            <option [value]="estante">{{ estante }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="lg:col-span-2">
+        <select
+          aria-label="Filtrar por nivel"
+          [value]="nivelSeleccionado()"
+          (change)="onNivelChange($event)"
+          class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+        >
+          <option value="TODOS">Todos los niveles</option>
+          @for (nivel of nivelesDisponibles(); track nivel.value) {
+            <option [value]="nivel.value">{{ nivel.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="lg:col-span-2">
+        <select
+          aria-label="Filtrar por estado"
+          [value]="estadoSeleccionado()"
+          (change)="onEstadoChange($event)"
+          class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+        >
+          <option value="TODOS">Todos los estados</option>
+          @for (estado of estadosCatalogo; track estado.value) {
+            <option [value]="estado.value">{{ estado.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    @if (hayFiltrosActivos()) {
+      <div class="mt-3 flex justify-end">
+        <button
+          type="button"
+          (click)="limpiarFiltros()"
+          class="cursor-pointer text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+        >
+          Limpiar filtros
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Contenido: Carga / Error / Grupos -->
+  @if (cargando()) {
+    <div
+      class="flex items-center justify-center gap-3 rounded-3xl border border-slate-200/80 bg-white/90 py-14 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-400"
+    >
+      <i
+        class="pi pi-spin pi-spinner text-lg text-indigo-600 dark:text-indigo-400"
+        aria-hidden="true"
+      ></i>
+      <span>Cargando inventario global de ejemplares por ubicación…</span>
+    </div>
+  } @else if (errorCarga()) {
+    <div
+      role="alert"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+    >
+      <span>{{ errorCarga() }}</span>
+      <button
+        type="button"
+        (click)="cargarEjemplares()"
+        class="cursor-pointer rounded-xl bg-rose-700 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-800"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else if (grupos().length === 0) {
+    <div
+      class="rounded-3xl border border-slate-200/80 bg-white/90 p-10 text-center dark:border-slate-800 dark:bg-slate-900/90"
+    >
+      <p class="text-sm font-bold text-slate-800 dark:text-slate-200">
+        No se encontraron ejemplares con los filtros actuales
+      </p>
+      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        Prueba ajustando el pasillo, estante, nivel o término de búsqueda.
+      </p>
+    </div>
+  } @else {
+    <div class="space-y-5">
+      @for (grupo of grupos(); track grupo.clave) {
+        <article
+          data-testid="grupo-ubicacion"
+          class="overflow-hidden rounded-3xl border border-slate-200/80 bg-white/95 shadow-xs dark:border-slate-800 dark:bg-slate-900/95"
+        >
+          <header
+            class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-800/50"
+          >
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">
+                {{ grupo.titulo }}
+              </h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                {{ grupo.subtitulo }}
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+              <span
+                class="rounded-full bg-emerald-100/80 px-2.5 py-0.5 font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+              >
+                {{ grupo.disponibles }} disp.
+              </span>
+              <span
+                class="rounded-full bg-indigo-100/80 px-2.5 py-0.5 font-semibold text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
+              >
+                {{ grupo.enPrestamo }} prést.
+              </span>
+              @if (grupo.incidencias > 0) {
+                <span
+                  class="rounded-full bg-amber-100/80 px-2.5 py-0.5 font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                >
+                  {{ grupo.incidencias }} rep./baja
+                </span>
+              }
+            </div>
+          </header>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead
+                class="border-b border-slate-100 text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:text-slate-400"
+              >
+                <tr>
+                  <th class="px-5 py-3">Código / Signatura</th>
+                  <th class="px-4 py-3">Título y Autor</th>
+                  <th class="px-4 py-3">Ubicación</th>
+                  <th class="px-4 py-3">Estado</th>
+                  <th class="px-5 py-3 text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                @for (ejemplar of grupo.ejemplares; track ejemplar.id) {
+                  <tr
+                    data-testid="fila-ejemplar-sede"
+                    class="transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                  >
+                    <td class="px-5 py-3.5 align-top">
+                      <p class="font-mono font-bold text-slate-900 dark:text-slate-100">
+                        {{ ejemplar.codigoInventario }}
+                      </p>
+                      <p class="mt-0.5 font-mono text-[11px] text-indigo-700 dark:text-indigo-300">
+                        {{ ejemplar.signaturaTopografica }}
+                      </p>
+                    </td>
+                    <td class="px-4 py-3.5 align-top">
+                      <p class="font-semibold text-slate-900 dark:text-slate-100">
+                        {{ ejemplar.titulo }}
+                      </p>
+                      <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        {{ ejemplar.autor }}
+                      </p>
+                    </td>
+                    <td class="px-4 py-3.5 align-top text-slate-700 dark:text-slate-300">
+                      <p class="font-medium">{{ ejemplar.pasillo }} · {{ ejemplar.estante }}</p>
+                      <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        {{ ejemplar.nivelRepisa || 'Sin nivel' }}
+                      </p>
+                    </td>
+                    <td class="px-4 py-3.5 align-top">
+                      <span
+                        class="inline-block rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold"
+                        [class]="claseBadgeEstado(ejemplar.estado)"
+                      >
+                        {{ etiquetaEstado(ejemplar.estado) }}
+                      </span>
+                      @if (ejemplar.observacionesCondicion) {
+                        <p
+                          class="mt-1 max-w-xs truncate text-[11px] text-slate-500 dark:text-slate-400"
+                        >
+                          {{ ejemplar.observacionesCondicion }}
+                        </p>
+                      }
+                    </td>
+                    <td class="px-5 py-3.5 text-right align-top">
+                      <button
+                        type="button"
+                        (click)="abrirEdicion(ejemplar)"
+                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-indigo-300 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-600 dark:hover:text-indigo-300"
+                      >
+                        <i class="pi pi-pencil text-[11px]" aria-hidden="true"></i>
+                        <span>Editar</span>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>
+
+<!-- Modal de Edición Directa de Ubicación y Estado -->
+<p-dialog
+  [visible]="editandoEjemplar() !== null"
+  (visibleChange)="!$event && cerrarEdicion()"
+  [modal]="true"
+  [appBloquearCierre]="guardandoEdicion()"
+  [dismissableMask]="true"
+  [draggable]="false"
+  [resizable]="false"
+  header="Editar Ubicación y Estado"
+  [style]="{ width: '92vw', maxWidth: '480px' }"
+>
+  @if (editandoEjemplar(); as ejemplar) {
+    <form [formGroup]="editForm" (ngSubmit)="guardarEdicion()" class="space-y-4 text-sm">
+      <div
+        class="rounded-xl bg-slate-50 p-3 dark:border dark:border-slate-700 dark:bg-slate-800/80"
+      >
+        <p class="font-bold text-slate-900 dark:text-slate-100">{{ ejemplar.titulo }}</p>
+        <p class="mt-0.5 font-mono text-xs text-indigo-700 dark:text-indigo-300">
+          {{ ejemplar.codigoInventario }} · {{ ejemplar.signaturaTopografica }}
+        </p>
+      </div>
+
+      @if (errorEdicion(); as err) {
+        <div
+          role="alert"
+          class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+        >
+          {{ err }}
+        </div>
+      }
+
+      <label class="block">
+        <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Estado físico</span>
+        <select
+          aria-label="Estado físico"
+          formControlName="estado"
+          class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        >
+          @for (opt of estadosCatalogo; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </label>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <label class="block">
+          <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Pasillo</span>
+          <input
+            type="text"
+            aria-label="Pasillo"
+            formControlName="pasillo"
+            class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          />
+        </label>
+        <label class="block">
+          <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Estante</span>
+          <input
+            type="text"
+            aria-label="Estante"
+            formControlName="estante"
+            class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          />
+        </label>
+        <label class="block">
+          <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Nivel</span>
+          <input
+            type="text"
+            aria-label="Nivel"
+            formControlName="nivelRepisa"
+            class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          />
+        </label>
+      </div>
+
+      <label class="block">
+        <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Signatura topográfica
+        </span>
+        <input
+          type="text"
+          aria-label="Signatura topográfica"
+          formControlName="signaturaTopografica"
+          class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-900 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        />
+      </label>
+
+      <label class="block">
+        <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Observaciones de condición
+          @if (requiereObservacion()) {
+            <span class="text-rose-600 dark:text-rose-400">(obligatorio)</span>
+          }
+        </span>
+        <textarea
+          rows="3"
+          aria-label="Observaciones de condición"
+          formControlName="observacionesCondicion"
+          class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        ></textarea>
+      </label>
+
+      <div class="flex gap-2 pt-1">
+        <button
+          type="button"
+          (click)="cerrarEdicion()"
+          [disabled]="guardandoEdicion()"
+          class="flex-1 cursor-pointer rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          [disabled]="guardandoEdicion()"
+          class="flex-1 cursor-pointer rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+        >
+          {{ guardandoEdicion() ? 'Guardando…' : 'Guardar cambios' }}
+        </button>
+      </div>
+    </form>
+  }
+</p-dialog>
