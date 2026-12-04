@@ -58,4 +58,35 @@ describe('AvailabilityBadgeComponent', () => {
     expect(badge.textContent).toContain('Digital');
     expect(badge.className).toContain('bg-emerald-50');
   });
+
+  it('incluye variantes visuales compatibles con modo oscuro para cada estado', () => {
+    const fixtureDisponible = TestBed.createComponent(AvailabilityBadgeComponent);
+    fixtureDisponible.componentRef.setInput('availableCopies', 1);
+    fixtureDisponible.detectChanges();
+    const badgeDisponible = fixtureDisponible.nativeElement.querySelector(
+      '[role="status"]',
+    ) as HTMLElement;
+    expect(badgeDisponible.className).toContain('dark:bg-emerald-500/15');
+    expect(badgeDisponible.className).toContain('dark:text-emerald-300');
+
+    const fixturePrestado = TestBed.createComponent(AvailabilityBadgeComponent);
+    fixturePrestado.componentRef.setInput('availableCopies', 0);
+    fixturePrestado.componentRef.setInput('loanedCopies', 1);
+    fixturePrestado.detectChanges();
+    const badgePrestado = fixturePrestado.nativeElement.querySelector(
+      '[role="status"]',
+    ) as HTMLElement;
+    expect(badgePrestado.className).toContain('dark:bg-amber-500/15');
+    expect(badgePrestado.className).toContain('dark:text-amber-300');
+
+    const fixtureAgotado = TestBed.createComponent(AvailabilityBadgeComponent);
+    fixtureAgotado.componentRef.setInput('availableCopies', 0);
+    fixtureAgotado.componentRef.setInput('loanedCopies', 0);
+    fixtureAgotado.detectChanges();
+    const badgeAgotado = fixtureAgotado.nativeElement.querySelector(
+      '[role="status"]',
+    ) as HTMLElement;
+    expect(badgeAgotado.className).toContain('dark:bg-rose-500/15');
+    expect(badgeAgotado.className).toContain('dark:text-rose-300');
+  });
 });

@@ -5,26 +5,32 @@
   tabindex="0"
   role="button"
   [attr.aria-label]="'Ver detalle del libro ' + book().titulo + ' de ' + book().autor"
-  class="group relative flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-line bg-surface transition-all duration-300 hover:border-brand-indigo hover:shadow-lg focus:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500"
+  class="liquid-glass-card group relative flex h-full cursor-pointer flex-col justify-between rounded-3xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-indigo"
 >
   <!-- Cabecera de tarjeta: Categoría / Razón + Favorito -->
-  <div class="z-10 flex items-center justify-between gap-2 p-4 pb-0">
+  <div class="z-10 flex items-center justify-between gap-2 p-5 pb-0">
     <div class="flex flex-wrap items-center gap-1.5">
       <span
-        class="inline-flex items-center gap-1.5 rounded-md border border-line bg-brand-bg px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-secondary"
+        class="inline-flex items-center gap-1.5 rounded-full border border-line bg-brand-bg/75 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-secondary"
       >
         <i class="pi pi-book text-[10px] text-brand-indigo" aria-hidden="true"></i>
         {{ book().categoria ?? 'Acervo' }}
       </span>
 
       <span
-        class="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"
+        class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"
         [class.border-sky-200]="book().formato === 'FISICO'"
         [class.bg-sky-50]="book().formato === 'FISICO'"
         [class.text-sky-700]="book().formato === 'FISICO'"
+        [class.dark:border-sky-500/30]="book().formato === 'FISICO'"
+        [class.dark:bg-sky-500/15]="book().formato === 'FISICO'"
+        [class.dark:text-sky-300]="book().formato === 'FISICO'"
         [class.border-fuchsia-200]="book().formato === 'DIGITAL'"
         [class.bg-fuchsia-50]="book().formato === 'DIGITAL'"
         [class.text-fuchsia-700]="book().formato === 'DIGITAL'"
+        [class.dark:border-fuchsia-500/30]="book().formato === 'DIGITAL'"
+        [class.dark:bg-fuchsia-500/15]="book().formato === 'DIGITAL'"
+        [class.dark:text-fuchsia-300]="book().formato === 'DIGITAL'"
       >
         <i
           class="pi text-[10px]"
@@ -37,7 +43,7 @@
 
       @if (recommendationReason(); as reason) {
         <span
-          class="inline-flex items-center rounded-md border border-indigo-200/70 bg-indigo-50/70 px-2 py-0.5 text-[10px] font-semibold text-indigo-700"
+          class="inline-flex items-center rounded-full border border-indigo-200/70 bg-indigo-50/80 px-2.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-200"
         >
           {{ reason }}
         </span>
@@ -50,7 +56,7 @@
         (click)="onToggleFavorite($event)"
         [class.text-rose-500]="isFavorite()"
         [class.text-ink-muted]="!isFavorite()"
-        class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-brand-bg transition-colors hover:bg-rose-500/10"
+        class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-brand-bg/75 transition-colors hover:border-rose-300 hover:bg-rose-500/10"
         [attr.aria-label]="isFavorite() ? 'Quitar de favoritos' : 'Guardar en favoritos'"
         [title]="isFavorite() ? 'Quitar de favoritos' : 'Guardar en favoritos'"
       >
@@ -65,9 +71,11 @@
   </div>
 
   <!-- Portada protegida con directiva de respaldo oficial Biblio-TK -->
-  <div class="relative flex items-center justify-center px-6 pt-3 pb-4">
+  <div
+    class="relative mx-5 mt-3 mb-4 flex items-center justify-center rounded-2xl border border-line/70 bg-brand-bg/50 px-5 py-4"
+  >
     <div
-      class="relative h-48 w-36 overflow-hidden rounded-lg border border-line bg-brand-bg shadow-md transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-xl"
+      class="relative h-48 w-36 overflow-hidden rounded-xl border border-line bg-surface shadow-md transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-xl"
     >
       <img
         [src]="coverUrl()"
@@ -104,7 +112,8 @@
 
       <!-- Título truncado a máximo 2 líneas -->
       <h3
-        class="mt-1.5 line-clamp-2 text-sm font-bold leading-snug text-ink transition-colors group-hover:text-brand-indigo"
+        class="mt-1.5 line-clamp-2 text-base font-normal leading-snug tracking-tight text-ink transition-colors group-hover:text-brand-indigo"
+        data-font="display"
         [title]="book().titulo"
       >
         {{ book().titulo }}
@@ -130,15 +139,18 @@
         @if (pasilloLabel() || estanteLabel()) {
           @if (pasilloLabel(); as pasillo) {
             <span
-              class="inline-flex items-center gap-1 rounded border border-line bg-brand-bg px-2 py-0.5"
+              class="inline-flex items-center gap-1 rounded-full border border-line bg-brand-bg/75 px-2.5 py-0.5"
               title="Pasillo físico"
             >
-              <i class="pi pi-map-marker text-[9px] text-indigo-500" aria-hidden="true"></i>
+              <i class="pi pi-map-marker text-[9px] text-brand-indigo" aria-hidden="true"></i>
               {{ pasillo }}
             </span>
           }
           @if (estanteLabel(); as estante) {
-            <span class="rounded border border-line bg-brand-bg px-2 py-0.5" title="Estante físico">
+            <span
+              class="rounded-full border border-line bg-brand-bg/75 px-2.5 py-0.5"
+              title="Estante físico"
+            >
               {{ estante }}
             </span>
           }
