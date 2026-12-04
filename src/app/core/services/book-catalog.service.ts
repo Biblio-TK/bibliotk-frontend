@@ -12,6 +12,7 @@ import { InventoryBookItemDto } from '../api/models/inventory-book-item-dto';
 import { IsbnLookupResponseDto } from '../api/models/isbn-lookup-response-dto';
 import { UpdateCopyStatusDto } from '../api/models/update-copy-status-dto';
 import { OFFICIAL_BOOK_COVER_PLACEHOLDER } from '../../shared/directives/book-cover-fallback.directive';
+import { esCancelacionMfa } from './api-error.util';
 
 export interface BookExtendedItem extends InventoryBookItemDto {
   dewey?: string;
@@ -317,7 +318,10 @@ export class BookCatalogService {
       await this.api.invoke(updateBookCopyStatus, { id: copyId, body: dto });
       await this.loadFromApi();
       return true;
-    } catch {
+    } catch (error: unknown) {
+      if (esCancelacionMfa(error)) {
+        throw error;
+      }
       return false;
     }
   }

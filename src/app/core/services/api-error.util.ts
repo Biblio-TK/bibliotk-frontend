@@ -41,3 +41,35 @@ export function estadoHttpDeError(error: unknown): number | null {
   const status = (error as Record<string, unknown>)['status'];
   return typeof status === 'number' && Number.isFinite(status) ? status : null;
 }
+
+/** Error controlado cuando el usuario cancela el diálogo de autorización MFA step-up. */
+export class MfaCanceladoError extends Error {
+  readonly code = 'MFA_CANCELLED' as const;
+
+  constructor(message = 'Autorización MFA cancelada por el usuario.') {
+    super(message);
+    this.name = 'MfaCanceladoError';
+  }
+}
+
+/** Devuelve `true` si el error (o alguna de sus causas) corresponde a una cancelación del step-up MFA. */
+export function esCancelacionMfa(error: unknown): boolean {
+  const visitados = new Set<unknown>();
+  let actual: unknown = error;
+
+  while (typeof actual === 'object' && actual !== null && !visitados.has(actual)) {
+    if (actual instanceof MfaCanceladoError) {
+      return true;
+    }
+
+    const record = actual as Record<string, unknown>;
+    if (record['name'] === 'MfaCanceladoError' || record['code'] === 'MFA_CANCELLED') {
+      return true;
+    }
+
+    visitados.add(actual);
+    actual = record['cause'];
+  }
+
+  return false;
+}

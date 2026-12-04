@@ -25,6 +25,7 @@ import type { CrearAlumnoAdminDto } from '../../../../core/api/models/crear-alum
 import type { KpisUsuariosDto } from '../../../../core/api/models/kpis-usuarios-dto';
 import type { UsuarioConCredencialDto } from '../../../../core/api/models/usuario-con-credencial-dto';
 import { ConnectivityObserverService } from '../../../../core/services/connectivity-observer.service';
+import { esCancelacionMfa } from '../../../../core/services/api-error.util';
 import { CapturaFotoComponent } from '../../../../shared/components/captura-foto/captura-foto.component';
 import { ArchivoUrlPipe } from '../../../../shared/pipes/archivo-url.pipe';
 import { RequisitosContrasenaComponent } from '../../../../shared/components/requisitos-contrasena/requisitos-contrasena.component';
@@ -641,6 +642,9 @@ export class PadronPageComponent implements OnInit {
       this.confirmacion.set(null);
       await this.recargar();
     } catch (error: unknown) {
+      if (esCancelacionMfa(error)) {
+        return;
+      }
       this.messageService.add({
         severity: 'error',
         summary: 'No se pudo completar la acción',

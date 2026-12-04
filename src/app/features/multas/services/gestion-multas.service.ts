@@ -11,7 +11,7 @@ import type { MetadatosPaginacionMultasDto } from '../../../core/api/models/meta
 import type { MultaDetalladaDto } from '../../../core/api/models/multa-detallada-dto';
 import type { PrestamoDetalladoDto } from '../../../core/api/models/prestamo-detallado-dto';
 import type { ResultadoSincronizacionRetrasosDto } from '../../../core/api/models/resultado-sincronizacion-retrasos-dto';
-import { mensajeDeError } from '../../../core/services/api-error.util';
+import { esCancelacionMfa, mensajeDeError } from '../../../core/services/api-error.util';
 
 export type VistaMultas = 'PADRON' | 'HISTORIAL';
 export type MotivoMulta = MultaDetalladaDto['motivo'];
@@ -190,6 +190,9 @@ export class GestionMultasService {
     try {
       await accion();
     } catch (error: unknown) {
+      if (esCancelacionMfa(error)) {
+        throw error;
+      }
       throw new Error(mensajeDeError(error, 'No fue posible completar la operación.'), {
         cause: error,
       });

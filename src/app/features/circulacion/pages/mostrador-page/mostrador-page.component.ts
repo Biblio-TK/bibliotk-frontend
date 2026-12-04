@@ -13,6 +13,7 @@ import { MessageService } from 'primeng/api';
 import { DialogModule } from 'primeng/dialog';
 import type { PrestamoDetalladoDto } from '../../../../core/api/models/prestamo-detallado-dto';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { esCancelacionMfa } from '../../../../core/services/api-error.util';
 import { BarcodeScannerModalComponent } from '../../../catalogacion/components/barcode-scanner-modal/barcode-scanner-modal.component';
 import {
   type EjemplarEnColaMostrador,
@@ -887,6 +888,9 @@ export class MostradorPageComponent implements OnInit {
 
       this.ejemplarTallerSeleccionado.set(null);
     } catch (error: unknown) {
+      if (esCancelacionMfa(error)) {
+        return;
+      }
       this.messageService.add({
         severity: 'error',
         summary: 'No se pudo actualizar el ejemplar',
