@@ -1,28 +1,73 @@
-<div class="min-h-screen bg-brand-bg text-ink font-sans transition-colors duration-500 pb-20">
+<!-- Capa global: vignette Liquid Glass -->
+<div class="liquid-glass-vignette pointer-events-none fixed inset-0" aria-hidden="true"></div>
+
+<div
+  class="relative min-h-screen overflow-x-hidden bg-brand-bg pb-20 font-sans text-ink selection:bg-brand-navy selection:text-white transition-colors duration-500"
+>
+  <!-- Atmósfera sutil azulada-índigo continua (alineada con Landing) -->
+  <div
+    class="pointer-events-none absolute inset-x-0 top-0 h-[560px] overflow-hidden z-0 mesh-gradient-mask"
+    aria-hidden="true"
+  >
+    <div
+      class="animate-orb-1 absolute -top-[24%] left-1/2 h-[480px] w-[920px] -translate-x-1/2 rounded-full opacity-35 blur-[140px]"
+      style="
+        background: radial-gradient(
+          circle,
+          rgba(99, 102, 241, 0.22) 0%,
+          rgba(59, 130, 246, 0.14) 48%,
+          transparent 75%
+        );
+      "
+    ></div>
+    <div
+      class="animate-orb-2 absolute top-[18%] -right-[8%] h-[420px] w-[580px] rounded-full opacity-30 blur-[140px]"
+      style="background: radial-gradient(circle, rgba(147, 197, 253, 0.22) 0%, transparent 72%)"
+    ></div>
+  </div>
+
   <app-site-navbar activa="CATALOGO" returnUrl="/catalogo" />
 
-  <main class="stage-90 pt-28">
+  <main class="relative z-10 stage-90 pt-28 sm:pt-32">
     <!-- Presentación y búsqueda -->
-    <section class="mb-8">
-      <p class="font-mono text-[11px] font-bold uppercase tracking-widest text-brand-indigo">
-        Catálogo público
-      </p>
-      <h1 class="mt-2 text-3xl tracking-tight text-ink sm:text-4xl" data-font="display">
+    <section class="mb-10">
+      <div class="flex flex-wrap items-center gap-3">
+        <p class="font-mono text-[11px] font-bold uppercase tracking-[0.22em] text-brand-indigo">
+          Catálogo público · Acervo bibliográfico
+        </p>
+        @if (totalLibros() > 0) {
+          <span
+            class="liquid-glass-pill inline-flex items-center gap-2 rounded-full px-3 py-1 font-mono text-[11px] font-semibold text-ink-secondary"
+          >
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+            <span
+              ><strong class="font-bold text-ink">{{ totalLibros() }} títulos</strong> en el
+              acervo</span
+            >
+          </span>
+        }
+      </div>
+
+      <h1
+        class="mt-3 text-3xl font-normal tracking-tight text-ink sm:text-4xl lg:text-5xl"
+        data-font="display"
+      >
         Encuentra tu próximo libro
       </h1>
-      <p class="mt-2 max-w-2xl text-sm text-ink-secondary">
+      <p class="mt-3 max-w-2xl text-sm leading-relaxed text-ink-secondary sm:text-base">
         Consulta el acervo de la biblioteca, revisa si hay ejemplares disponibles y en qué pasillo y
         estante se encuentran.
-        @if (totalLibros() > 0) {
-          <span class="font-semibold text-ink">{{ totalLibros() }} títulos</span> en el acervo.
-        }
       </p>
 
-      <form role="search" class="mt-5 flex max-w-2xl gap-2" (submit)="enviarBusqueda($event)">
+      <form
+        role="search"
+        class="liquid-glass-modal mt-6 flex max-w-3xl flex-col gap-2 rounded-2xl p-2 sm:flex-row sm:items-center sm:rounded-full"
+        (submit)="enviarBusqueda($event)"
+      >
         <label for="busqueda-catalogo" class="sr-only">Buscar en el catálogo</label>
         <div class="relative flex-1">
           <i
-            class="pi pi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-ink-muted"
+            class="pi pi-search absolute top-1/2 left-4 -translate-y-1/2 text-sm text-ink-muted"
             aria-hidden="true"
           ></i>
           <input
@@ -33,12 +78,23 @@
             (input)="escribirBusqueda(campo.value)"
             placeholder="Título, autor o ISBN"
             autocomplete="off"
-            class="w-full rounded-full border border-line bg-surface py-2.5 pr-4 pl-10 text-sm text-ink placeholder:text-ink-muted focus:border-brand-indigo focus:outline-hidden"
+            class="w-full rounded-xl bg-transparent py-2.5 pr-10 pl-10 text-sm text-ink placeholder:text-ink-muted focus:outline-hidden sm:rounded-full"
           />
+          @if (catalogo.busqueda().trim() !== '') {
+            <button
+              type="button"
+              (click)="limpiarBusqueda()"
+              aria-label="Limpiar búsqueda"
+              title="Limpiar búsqueda"
+              class="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-brand-bg/80 hover:text-ink"
+            >
+              <i class="pi pi-times text-xs" aria-hidden="true"></i>
+            </button>
+          }
         </div>
         <button
           type="submit"
-          class="btn-solid-brand shrink-0 cursor-pointer rounded-full px-5 py-2.5 text-sm font-semibold"
+          class="btn-solid-brand shrink-0 cursor-pointer rounded-xl px-6 py-2.5 text-sm font-semibold sm:rounded-full"
         >
           Buscar
         </button>
@@ -47,10 +103,23 @@
 
     <!-- Recomendado para ti (solo lector con sesión) -->
     @if (recomendados().length > 0) {
-      <section class="mb-10" aria-labelledby="titulo-recomendados">
-        <h2 id="titulo-recomendados" class="mb-4 text-lg font-semibold text-ink">
-          Recomendado para ti
-        </h2>
+      <section class="mb-12" aria-labelledby="titulo-recomendados">
+        <div class="mb-4 flex items-end justify-between gap-3">
+          <div>
+            <p
+              class="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-brand-indigo"
+            >
+              Selección personalizada
+            </p>
+            <h2
+              id="titulo-recomendados"
+              class="mt-1 text-2xl font-normal tracking-tight text-ink"
+              data-font="display"
+            >
+              Recomendado para ti
+            </h2>
+          </div>
+        </div>
         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           @for (libro of recomendados(); track libro.id) {
             <app-book-card
@@ -64,28 +133,54 @@
       </section>
     }
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[16rem_1fr]">
+    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[17.5rem_1fr]">
       <!-- Filtros -->
-      <aside class="space-y-6" aria-label="Filtros del catálogo">
+      <aside
+        class="liquid-glass-modal h-fit space-y-6 rounded-3xl p-5 lg:sticky lg:top-24"
+        aria-label="Filtros del catálogo"
+      >
+        <div class="flex items-center justify-between gap-2 border-b border-line pb-3">
+          <span class="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-ink-muted">
+            Filtros
+          </span>
+          @if (hayFiltros()) {
+            <button
+              type="button"
+              (click)="limpiarFiltros()"
+              class="cursor-pointer font-mono text-[11px] font-semibold text-brand-indigo hover:underline"
+            >
+              Limpiar filtros
+            </button>
+          }
+        </div>
+
         <div>
-          <h2 class="mb-2 font-mono text-[11px] font-bold uppercase tracking-widest text-ink-muted">
+          <h2
+            class="mb-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-ink-muted"
+          >
             Categorías
           </h2>
           <div
-            class="cat-chip-scroll -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:px-0"
+            class="cat-chip-scroll -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:px-0 lg:pb-0"
           >
             <button
               type="button"
               (click)="elegirCategoria(null)"
               [attr.aria-pressed]="catalogo.categoriaId() === null"
-              class="flex shrink-0 cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left text-sm"
+              class="flex shrink-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2 text-left text-sm transition-colors"
               [class]="
                 catalogo.categoriaId() === null
-                  ? 'border-brand-indigo bg-brand-indigo/10 font-semibold text-ink'
-                  : 'border-line text-ink-secondary hover:text-ink'
+                  ? 'border-brand-indigo bg-brand-indigo/12 font-semibold text-ink'
+                  : 'border-line bg-surface/50 text-ink-secondary hover:border-line-strong hover:text-ink'
               "
             >
-              Todas
+              <span>Todas</span>
+              @if (totalLibros() > 0) {
+                <span
+                  class="rounded-full bg-brand-bg/80 px-2 py-0.5 font-mono text-[10px] font-semibold text-ink-muted"
+                  >{{ totalLibros() }}</span
+                >
+              }
             </button>
             @for (categoria of catalogo.categorias(); track categoria.id) {
               <button
@@ -93,27 +188,28 @@
                 [attr.data-categoria]="categoria.id"
                 (click)="elegirCategoria(categoria.id)"
                 [attr.aria-pressed]="catalogo.categoriaId() === categoria.id"
-                class="flex shrink-0 cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left text-sm"
+                class="flex shrink-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2 text-left text-sm transition-colors"
                 [class]="
                   catalogo.categoriaId() === categoria.id
-                    ? 'border-brand-indigo bg-brand-indigo/10 font-semibold text-ink'
-                    : 'border-line text-ink-secondary hover:text-ink'
+                    ? 'border-brand-indigo bg-brand-indigo/12 font-semibold text-ink'
+                    : 'border-line bg-surface/50 text-ink-secondary hover:border-line-strong hover:text-ink'
                 "
               >
-                <span>{{ categoria.nombre }}</span>
-                <span class="font-mono text-[11px] text-ink-muted">{{
-                  categoria.totalLibros
-                }}</span>
+                <span class="truncate">{{ categoria.nombre }}</span>
+                <span
+                  class="rounded-full bg-brand-bg/80 px-2 py-0.5 font-mono text-[10px] font-semibold text-ink-muted"
+                  >{{ categoria.totalLibros }}</span
+                >
               </button>
             }
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3 lg:grid-cols-1">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
           <div>
             <label
               for="formato-catalogo"
-              class="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-widest text-ink-muted"
+              class="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-ink-muted"
               >Formato</label
             >
             <select
@@ -121,7 +217,7 @@
               #formato
               [value]="catalogo.formato() ?? ''"
               (change)="elegirFormato(formato.value)"
-              class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink"
+              class="liquid-glass-input w-full cursor-pointer rounded-xl px-3.5 py-2.5 text-sm text-ink"
             >
               <option value="" [selected]="catalogo.formato() === null">Todos</option>
               <option value="FISICO" [selected]="catalogo.formato() === 'FISICO'">Físico</option>
@@ -130,7 +226,7 @@
           <div>
             <label
               for="orden-catalogo"
-              class="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-widest text-ink-muted"
+              class="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-ink-muted"
               >Ordenar por</label
             >
             <select
@@ -138,7 +234,7 @@
               #orden
               [value]="catalogo.orden()"
               (change)="elegirOrden(orden.value)"
-              class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink"
+              class="liquid-glass-input w-full cursor-pointer rounded-xl px-3.5 py-2.5 text-sm text-ink"
             >
               @for (opcion of ordenes; track opcion.valor) {
                 <option [value]="opcion.valor" [selected]="opcion.valor === catalogo.orden()">
@@ -152,14 +248,14 @@
         <div>
           <label
             for="disponibilidad-catalogo"
-            class="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-widest text-ink-muted"
+            class="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-ink-muted"
             >Disponibilidad</label
           >
           <select
             id="disponibilidad-catalogo"
             #disponibilidad
             (change)="elegirDisponibilidad(disponibilidad.value)"
-            class="w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink"
+            class="liquid-glass-input w-full cursor-pointer rounded-xl px-3.5 py-2.5 text-sm text-ink"
           >
             <option value="" [selected]="catalogo.disponibilidad() === null">Todas</option>
             @for (opcion of disponibilidades; track opcion.valor) {
@@ -172,59 +268,72 @@
             }
           </select>
         </div>
-
-        @if (hayFiltros()) {
-          <button
-            type="button"
-            (click)="limpiarFiltros()"
-            class="cursor-pointer text-sm font-semibold text-brand-indigo hover:underline"
-          >
-            Limpiar filtros
-          </button>
-        }
       </aside>
 
       <!-- Resultados -->
       <section aria-labelledby="titulo-resultados" aria-live="polite">
-        <div class="mb-4 flex items-baseline justify-between gap-3">
-          <h2 id="titulo-resultados" class="text-lg font-semibold text-ink">Libros</h2>
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h2
+            id="titulo-resultados"
+            class="text-2xl font-normal tracking-tight text-ink"
+            data-font="display"
+          >
+            Libros
+          </h2>
           @if (rango(); as r) {
-            <p class="text-xs text-ink-muted">{{ r.desde }}–{{ r.hasta }} de {{ r.total }}</p>
+            <p
+              class="liquid-glass-pill rounded-full px-3.5 py-1 font-mono text-xs font-medium text-ink-secondary"
+            >
+              {{ r.desde }}–{{ r.hasta }} de {{ r.total }}
+            </p>
           }
         </div>
 
         @if (catalogo.error(); as error) {
           <div
-            class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-6 text-center text-sm text-rose-600"
+            class="rounded-3xl border border-rose-500/30 bg-rose-500/10 p-8 text-center text-sm text-rose-700 dark:border-rose-500/40 dark:bg-rose-950/40 dark:text-rose-300"
             role="alert"
           >
-            <p>{{ error }}</p>
+            <p class="font-medium">{{ error }}</p>
             <button
               type="button"
               data-reintentar
               (click)="reintentar()"
-              class="mt-3 cursor-pointer rounded-full border border-rose-500/40 px-4 py-1.5 font-semibold hover:bg-rose-500/10"
+              class="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full border border-rose-500/40 bg-surface/80 px-5 py-2 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-500/15 dark:text-rose-200"
             >
+              <i class="pi pi-refresh text-xs" aria-hidden="true"></i>
               Reintentar
             </button>
           </div>
         } @else if (catalogo.cargando() && catalogo.libros().length === 0) {
           <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
             @for (n of esqueletos; track n) {
-              <div class="h-96 animate-pulse rounded-2xl border border-line bg-surface"></div>
+              <div class="liquid-glass-modal h-96 animate-pulse rounded-3xl p-5">
+                <div class="h-4 w-24 rounded-full bg-line"></div>
+                <div class="mt-4 h-44 rounded-2xl bg-line"></div>
+                <div class="mt-4 h-4 w-3/4 rounded bg-line"></div>
+                <div class="mt-2 h-3 w-1/2 rounded bg-line"></div>
+              </div>
             }
           </div>
         } @else if (catalogo.libros().length === 0) {
-          <div class="rounded-xl border border-dashed border-line p-10 text-center">
-            <i class="pi pi-book text-2xl text-ink-muted" aria-hidden="true"></i>
-            <p class="mt-3 text-sm font-semibold text-ink">
+          <div class="liquid-glass-modal rounded-3xl p-12 text-center">
+            <div
+              class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-line bg-brand-bg/75 text-ink-muted"
+            >
+              <i class="pi pi-book text-lg" aria-hidden="true"></i>
+            </div>
+            <p class="mt-4 text-base font-medium text-ink">
               No encontramos libros con esos filtros.
+            </p>
+            <p class="mt-1 text-xs text-ink-secondary">
+              Prueba ajustando las categorías, disponibilidad o términos de búsqueda.
             </p>
             @if (hayFiltros()) {
               <button
                 type="button"
                 (click)="limpiarFiltros()"
-                class="mt-3 cursor-pointer text-sm font-semibold text-brand-indigo hover:underline"
+                class="btn-solid-brand mt-5 cursor-pointer rounded-full px-5 py-2 text-xs font-semibold"
               >
                 Limpiar filtros
               </button>
@@ -246,17 +355,19 @@
 
           @if (catalogo.meta(); as meta) {
             @if (meta.totalPages > 1) {
-              <nav class="mt-8 flex items-center justify-center gap-3" aria-label="Paginación">
+              <nav class="mt-10 flex items-center justify-center gap-3" aria-label="Paginación">
                 <button
                   type="button"
                   aria-label="Página anterior"
                   [disabled]="!meta.hasPreviousPage || catalogo.cargando()"
                   (click)="irAPagina(meta.page - 1)"
-                  class="cursor-pointer rounded-full border border-line px-4 py-2 text-sm text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                  class="liquid-glass-pill flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-sm text-ink disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <i class="pi pi-chevron-left text-xs" aria-hidden="true"></i>
                 </button>
-                <span class="font-mono text-xs text-ink-secondary">
+                <span
+                  class="liquid-glass-pill rounded-full px-4 py-2 font-mono text-xs font-medium text-ink-secondary"
+                >
                   Página {{ meta.page }} de {{ meta.totalPages }}
                 </span>
                 <button
@@ -264,7 +375,7 @@
                   aria-label="Página siguiente"
                   [disabled]="!meta.hasNextPage || catalogo.cargando()"
                   (click)="irAPagina(meta.page + 1)"
-                  class="cursor-pointer rounded-full border border-line px-4 py-2 text-sm text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                  class="liquid-glass-pill flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-sm text-ink disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <i class="pi pi-chevron-right text-xs" aria-hidden="true"></i>
                 </button>

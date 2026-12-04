@@ -164,5 +164,15 @@ describe('BookDetailPageComponent', () => {
     await montar({ embebido: true });
 
     expect(el().querySelector('[data-theme="light"]')).toBeNull();
+    expect(el().querySelector('.liquid-glass-vignette')).toBeNull();
+    expect(el().querySelector('article')?.className).not.toContain('liquid-glass-modal');
+  });
+
+  it('aplica la estética unificada en vista pública con superficie liquid-glass-modal', async () => {
+    await montar();
+
+    expect(el().querySelector('.liquid-glass-vignette')).not.toBeNull();
+    expect(el().querySelector('article')?.className).toContain('liquid-glass-modal');
+    expect(el().querySelector('[data-volver]')?.className).toContain('liquid-glass-pill');
   });
 });

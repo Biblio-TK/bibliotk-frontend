@@ -269,4 +269,25 @@ describe('CatalogoComponent', () => {
     expect(params).not.toHaveProperty('categoriaId');
     expect(params).not.toHaveProperty('disponibilidad');
   });
+
+  it('usa el sistema visual unificado y permite limpiar la búsqueda desde el campo', async () => {
+    await montar(null, { q: 'arquitectura' });
+
+    expect(el().querySelector('.liquid-glass-vignette')).not.toBeNull();
+    expect(el().querySelector('aside.liquid-glass-modal')).not.toBeNull();
+    expect(el().querySelector('form[role="search"] button[type="submit"]')?.className).toContain(
+      'btn-solid-brand',
+    );
+    expect(el().querySelector('app-book-card article')?.className).toContain('liquid-glass-card');
+
+    const limpiarBtn = el().querySelector<HTMLButtonElement>(
+      'button[aria-label="Limpiar búsqueda"]',
+    );
+    expect(limpiarBtn).not.toBeNull();
+    limpiarBtn!.click();
+    await estabilizar();
+
+    expect(el().querySelector<HTMLInputElement>('#busqueda-catalogo')!.value).toBe('');
+    expect(ultimaBusqueda()).not.toHaveProperty('busqueda');
+  });
 });

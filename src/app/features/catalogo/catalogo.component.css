@@ -3,6 +3,21 @@
   display: block;
 }
 
+.mesh-gradient-mask {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.9) 0%,
+    rgba(0, 0, 0, 0.65) 65%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.9) 0%,
+    rgba(0, 0, 0, 0.65) 65%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
 .line-clamp-1 {
   display: -webkit-box;
   -webkit-line-clamp: 1;
@@ -25,4 +40,10 @@
 
 .cat-chip-scroll::-webkit-scrollbar {
   display: none;
+}
+
+/* Legibilidad de las opciones nativas sobre fondos en Modo Día / Noche */
+select.liquid-glass-input option {
+  background-color: var(--theme-surface);
+  color: var(--theme-ink);
 }

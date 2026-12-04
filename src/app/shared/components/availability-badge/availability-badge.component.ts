@@ -61,7 +61,8 @@ export class AvailabilityBadgeComponent {
         variant: 'available',
         label: 'Disponible ahora',
         countDetail: 'Digital',
-        badgeClasses: 'border-emerald-200/90 bg-emerald-50 text-emerald-700',
+        badgeClasses:
+          'border-emerald-200/90 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300',
         dotClasses: 'bg-emerald-500',
         ariaLabel: 'Disponible ahora en formato digital',
       };
@@ -72,7 +73,8 @@ export class AvailabilityBadgeComponent {
         variant: 'loaned',
         label: 'Solo consulta en sala',
         countDetail: null,
-        badgeClasses: 'border-amber-200/90 bg-amber-50 text-amber-800',
+        badgeClasses:
+          'border-amber-200/90 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300',
         dotClasses: 'bg-amber-500',
         ariaLabel: 'Solo disponible para consulta dentro de la sala',
       };
@@ -92,7 +94,8 @@ export class AvailabilityBadgeComponent {
         variant: 'available',
         label: 'Disponible ahora',
         countDetail,
-        badgeClasses: 'border-emerald-200/90 bg-emerald-50 text-emerald-700',
+        badgeClasses:
+          'border-emerald-200/90 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300',
         dotClasses: 'bg-emerald-500',
         ariaLabel:
           disponibles === 1
@@ -106,7 +109,8 @@ export class AvailabilityBadgeComponent {
         variant: 'loaned',
         label: 'Agotado / En préstamo',
         countDetail: null,
-        badgeClasses: 'border-amber-200/90 bg-amber-50 text-amber-800',
+        badgeClasses:
+          'border-amber-200/90 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300',
         dotClasses: 'bg-amber-500',
         ariaLabel: 'Agotado o en préstamo activo',
       };
@@ -116,7 +120,8 @@ export class AvailabilityBadgeComponent {
       variant: 'out-of-stock',
       label: 'Agotado / En préstamo',
       countDetail: null,
-      badgeClasses: 'border-rose-200/90 bg-rose-50 text-rose-700',
+      badgeClasses:
+        'border-rose-200/90 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300',
       dotClasses: 'bg-rose-500',
       ariaLabel: 'Agotado sin ejemplares disponibles',
     };
