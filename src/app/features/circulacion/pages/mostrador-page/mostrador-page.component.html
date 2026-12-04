@@ -351,7 +351,7 @@
                 <div class="relative shrink-0">
                   @if (lector.fotografiaUrl) {
                     <img
-                      [src]="lector.fotografiaUrl"
+                      [src]="lector.fotografiaUrl | archivoUrl"
                       [alt]="lector.nombreCompleto"
                       class="h-14 w-14 rounded-2xl border border-slate-200 object-cover shadow-2xs"
                     />

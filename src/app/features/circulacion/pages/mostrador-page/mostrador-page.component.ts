@@ -21,6 +21,7 @@ import {
   type LectorValidadoMostrador,
   MostradorCirculacionService,
 } from '../../services/mostrador-circulacion.service';
+import { ArchivoUrlPipe } from '../../../../shared/pipes/archivo-url.pipe';
 
 export type ModoMostrador = 'PRESTAMO' | 'DEVOLUCION' | 'TALLER';
 export type ModalidadPrestamo = 'DOMICILIO' | 'SALA' | 'FIN_SEMANA';
@@ -127,7 +128,7 @@ const MESES_LARGOS = [
 @Component({
   selector: 'app-mostrador-page',
   standalone: true,
-  imports: [FormsModule, DialogModule, BarcodeScannerModalComponent],
+  imports: [FormsModule, DialogModule, BarcodeScannerModalComponent, ArchivoUrlPipe],
   templateUrl: './mostrador-page.component.html',
   styles: [
     `

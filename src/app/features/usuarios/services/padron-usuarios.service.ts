@@ -1,7 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Api } from '../../../core/api/api';
+import { subirArchivoStorage } from '../../../core/api/fn/almacenamiento/subir-archivo-storage';
 import { actualizarAlumno } from '../../../core/api/fn/usuarios/actualizar-alumno';
+import { actualizarFotografiaUsuario } from '../../../core/api/fn/usuarios/actualizar-fotografia-usuario';
 import { crearAlumno } from '../../../core/api/fn/usuarios/crear-alumno';
 import { darDeBajaAlumno } from '../../../core/api/fn/usuarios/dar-de-baja-alumno';
 import { listarUsuarios } from '../../../core/api/fn/usuarios/listar-usuarios';
@@ -128,6 +130,20 @@ export class PadronUsuariosService {
 
   async actualizarAlumno(id: string, dto: ActualizarAlumnoDto): Promise<UsuarioPublicoDto> {
     return this.api.invoke(actualizarAlumno, { id, body: dto });
+  }
+
+  /** Sube una fotografía a `POST /storage/upload` (carpeta `usuarios`) y devuelve su URL. */
+  async subirFotografia(foto: Blob): Promise<string> {
+    const { url } = await this.api.invoke(subirArchivoStorage, {
+      carpeta: 'usuarios',
+      body: { file: foto },
+    });
+    return url;
+  }
+
+  /** Reemplaza la fotografía de un usuario existente (`PATCH /usuarios/:id/foto`). */
+  async actualizarFotografia(id: string, foto: Blob): Promise<UsuarioPublicoDto> {
+    return this.api.invoke(actualizarFotografiaUsuario, { id, body: { foto } });
   }
 
   async regenerarCredencial(id: string): Promise<ExpedienteCredencialQrDto> {

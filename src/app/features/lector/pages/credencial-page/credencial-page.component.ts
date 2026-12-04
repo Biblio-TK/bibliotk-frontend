@@ -16,6 +16,7 @@ import { CarnetPdfService } from '../../../usuarios/services/carnet-pdf.service'
 import { TERMINOS_CARNET } from '../../../usuarios/services/terminos-carnet';
 import { LectorNavbarComponent } from '../../components/lector-navbar/lector-navbar.component';
 import { MiCredencialService } from '../../services/mi-credencial.service';
+import { resolverUrlArchivo } from '../../../../shared/utils/archivo-url';
 
 const MESES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
 
@@ -81,7 +82,7 @@ export class CredencialPageComponent implements OnInit {
   );
 
   protected readonly fotoUrl = computed(() =>
-    this.fotoFallida() ? null : (this.usuario()?.fotografiaUrl ?? null),
+    this.fotoFallida() ? null : resolverUrlArchivo(this.usuario()?.fotografiaUrl),
   );
 
   protected readonly nivelAcademico = computed(() => {

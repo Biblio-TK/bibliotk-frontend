@@ -17,6 +17,7 @@ import {
   DictamenUsuariosService,
   SOLICITUDES_POR_PAGINA,
 } from '../usuarios/services/dictamen-usuarios.service';
+import { resolverUrlArchivo } from '../../shared/utils/archivo-url';
 
 /** Solicitudes de registro pendientes de dictamen (RF-02, Wireframe 15.B.4). */
 @Component({
@@ -118,7 +119,7 @@ export class SolicitudesRegistroComponent implements OnInit {
 
   protected fotoDe(usuario: UsuarioConCredencialDto): string | null {
     return usuario.fotografiaUrl && !this.fotosFallidas().has(usuario.id)
-      ? usuario.fotografiaUrl
+      ? resolverUrlArchivo(usuario.fotografiaUrl)
       : null;
   }
 
