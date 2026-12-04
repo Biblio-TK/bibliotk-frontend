@@ -979,6 +979,7 @@
           <select
             id="selectedCopy"
             [ngModel]="selectedCopyId()"
+            [ngModelOptions]="{ standalone: true }"
             (ngModelChange)="onCopySelected($event)"
             class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
           >
