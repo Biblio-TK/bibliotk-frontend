@@ -160,9 +160,9 @@ describe('BookDetailPageComponent', () => {
     expect(el().textContent).not.toContain('id must be a UUID');
   });
 
-  it('en modo embebido se mantiene en tema claro como el panel del personal', async () => {
+  it('en modo embebido hereda el tema activo del panel del personal', async () => {
     await montar({ embebido: true });
 
-    expect(el().querySelector('[data-theme="light"]')).not.toBeNull();
+    expect(el().querySelector('[data-theme="light"]')).toBeNull();
   });
 });

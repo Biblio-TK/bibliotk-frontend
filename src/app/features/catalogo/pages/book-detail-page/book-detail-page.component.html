@@ -3,10 +3,7 @@
   <app-site-navbar activa="CATALOGO" [returnUrl]="returnUrl()" />
 }
 
-<div
-  [attr.data-theme]="embedded() ? 'light' : null"
-  [class]="embedded() ? 'text-ink' : 'min-h-screen bg-brand-bg pb-20 text-ink'"
->
+<div [class]="embedded() ? 'text-ink' : 'min-h-screen bg-brand-bg pb-20 text-ink'">
   <main [class]="embedded() ? 'space-y-8' : 'stage-90 space-y-10 pt-28'">
     <button
       type="button"

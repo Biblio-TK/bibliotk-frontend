@@ -666,17 +666,17 @@ export class PadronPageComponent implements OnInit {
   protected claseEstado(estado: EstadoVisual): string {
     switch (estado) {
       case 'SOLVENTE':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70';
       case 'MORA':
-        return 'bg-rose-50 text-rose-700 border-rose-200';
+        return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/70';
       case 'SUSPENDIDO':
-        return 'bg-violet-50 text-violet-700 border-violet-200';
+        return 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/50 dark:text-violet-300 dark:border-violet-800/70';
       case 'PENDIENTE':
-        return 'bg-amber-50 text-amber-700 border-amber-200';
+        return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/70';
       case 'RECHAZADO':
-        return 'bg-slate-100 text-slate-600 border-slate-300';
+        return 'bg-slate-100 text-slate-600 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
       case 'INACTIVO':
-        return 'bg-slate-50 text-slate-500 border-slate-200';
+        return 'bg-slate-50 text-slate-500 border-slate-200 dark:bg-slate-800/60 dark:text-slate-400 dark:border-slate-700';
     }
   }
 

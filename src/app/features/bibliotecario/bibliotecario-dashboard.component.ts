@@ -20,6 +20,7 @@ import { UpdateCopyStatusDto } from '../../core/api/models/update-copy-status-dt
 import { BookCatalogService, BookExtendedItem } from '../../core/services/book-catalog.service';
 import { OfflineQueueDbService } from '../../core/services/offline-queue-db.service';
 import { ConnectivityBannerComponent } from '../../shared/components/connectivity-banner/connectivity-banner.component';
+import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme-toggle.component';
 import { BookCoverFallbackDirective } from '../../shared/directives/book-cover-fallback.directive';
 import { ValidarAutoprestamoComponent } from '../autoprestamo/validar-autoprestamo.component';
 import { BookIngestionPageComponent } from '../catalogacion/pages/book-ingestion-page/book-ingestion-page.component';
@@ -78,6 +79,7 @@ function requiresConditionObservation(control: AbstractControl): ValidationError
     ConfiguracionTarifasComponent,
     SyncPanelComponent,
     ConnectivityBannerComponent,
+    ThemeToggleComponent,
   ],
   templateUrl: './bibliotecario-dashboard.component.html',
   styleUrl: './bibliotecario-dashboard.component.css',

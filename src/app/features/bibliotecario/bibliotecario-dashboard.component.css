@@ -6,6 +6,10 @@
   background-color: #f8fafc;
 }
 
+:host-context([data-theme='dark']) .table-custom-row:hover {
+  background-color: rgba(30, 41, 59, 0.72);
+}
+
 .line-clamp-1 {
   display: -webkit-box;
   -webkit-line-clamp: 1;

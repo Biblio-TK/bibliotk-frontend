@@ -45,10 +45,22 @@ const ESTADO_PRESTAMO: Record<
   MultaDetalladaDto['prestamo']['estado'],
   { texto: string; clase: string }
 > = {
-  ACTIVO: { texto: 'Activo', clase: 'bg-blue-50 text-blue-700' },
-  VENCIDO: { texto: 'Vencido', clase: 'bg-rose-50 text-rose-700' },
-  DEVUELTO: { texto: 'Devuelto', clase: 'bg-slate-100 text-slate-600' },
-  PERDIDO: { texto: 'Perdido', clase: 'bg-amber-50 text-amber-800' },
+  ACTIVO: {
+    texto: 'Activo',
+    clase: 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300',
+  },
+  VENCIDO: {
+    texto: 'Vencido',
+    clase: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300',
+  },
+  DEVUELTO: {
+    texto: 'Devuelto',
+    clase: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+  },
+  PERDIDO: {
+    texto: 'Perdido',
+    clase: 'bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300',
+  },
 };
 
 /** Panel administrativo de multas y adeudos (issue #24, Wireframe 15.B.4). */

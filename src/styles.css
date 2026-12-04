@@ -1,5 +1,5 @@
 @import 'tailwindcss';
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 @import 'primeicons/primeicons.css';
 
 /* Sistema de diseño: edita colores/fuentes/vidrio en styles/tokens.css */
@@ -358,4 +358,26 @@ button:focus-visible {
     size: landscape;
     margin: 12mm;
   }
+}
+
+/* ========================================================================= */
+/* MODO OSCURO GLOBAL: controles nativos y scrollbars                        */
+/* ========================================================================= */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-color: #020617;
+}
+
+[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.48);
 }

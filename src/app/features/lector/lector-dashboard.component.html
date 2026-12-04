@@ -1,6 +1,8 @@
 <p-toast position="top-right" />
 
-<div class="min-h-screen overflow-x-hidden bg-[#f8fafc] pb-24 sm:pb-16 font-sans text-slate-800">
+<div
+  class="min-h-screen overflow-x-hidden bg-[#f8fafc] pb-24 font-sans text-slate-800 sm:pb-16 dark:bg-slate-950 dark:text-slate-100"
+>
   <app-lector-navbar
     activa="PRESTAMOS"
     [prestamos]="panel() ? prestamosActivos() : null"
@@ -9,7 +11,9 @@
 
   <main class="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-12 lg:px-8">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+      <h1
+        class="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-100"
+      >
         Mis Préstamos y Devoluciones
       </h1>
       <a
@@ -19,7 +23,7 @@
         <i class="pi pi-qrcode" aria-hidden="true"></i> Hacer autopréstamo
       </a>
     </div>
-    <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-500">
+    <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-500 dark:text-slate-400">
       Monitorea en tiempo real los ejemplares en tu poder, controla las fechas límites de entrega,
       renueva en línea con un clic y consulta tu historial completo.
     </p>
@@ -27,48 +31,53 @@
     <section aria-label="Resumen" class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <article
         data-testid="metrica-activos"
-        class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
+        class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900"
       >
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-xs font-bold tracking-wide uppercase text-slate-500">
+          <h2 class="text-xs font-bold tracking-wide uppercase text-slate-500 dark:text-slate-400">
             Préstamos activos
           </h2>
           <span
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300"
             ><i class="pi pi-book" aria-hidden="true"></i
           ></span>
         </div>
-        <p class="mt-2 text-sm text-slate-500">
-          <span class="text-3xl font-extrabold text-slate-900">{{
+        <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          <span class="text-3xl font-extrabold text-slate-900 dark:text-slate-100">{{
             panel() ? prestamosActivos() : '—'
           }}</span>
           @if (panel()) {
             / {{ cupoMaximo() }} permitidos
           }
         </p>
-        <p class="mt-1 min-h-4 text-xs font-medium text-emerald-700">
+        <p class="mt-1 min-h-4 text-xs font-medium text-emerald-700 dark:text-emerald-400">
           @if (panel()) {
             {{ espaciosLibres() }}
             {{ espaciosLibres() === 1 ? 'espacio libre' : 'espacios libres' }}
           }
         </p>
-        <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+        <div
+          class="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+          aria-hidden="true"
+        >
           <div class="h-full rounded-full bg-indigo-600" [style.width.%]="usoCupo()"></div>
         </div>
       </article>
       <article
         data-testid="metrica-por-vencer"
-        class="rounded-2xl border border-amber-200 bg-white p-4 sm:p-5"
+        class="rounded-2xl border border-amber-200 bg-white p-4 sm:p-5 dark:border-amber-800/70 dark:bg-slate-900"
       >
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-xs font-bold tracking-wide uppercase text-amber-700">Próximo a vencer</h2>
+          <h2 class="text-xs font-bold tracking-wide uppercase text-amber-700 dark:text-amber-300">
+            Próximo a vencer
+          </h2>
           <span
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-300"
             ><i class="pi pi-clock" aria-hidden="true"></i
           ></span>
         </div>
-        <p class="mt-2 text-sm text-slate-500">
-          <span class="text-3xl font-extrabold text-amber-600">{{
+        <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          <span class="text-3xl font-extrabold text-amber-600 dark:text-amber-400">{{
             panel()?.proximosAVencerCount ?? '—'
           }}</span>
           @if (panel()?.proximosAVencerCount === 1) {
@@ -77,72 +86,87 @@
             ejemplares
           }
         </p>
-        <p class="mt-1 min-h-4 text-xs font-medium text-amber-800">
+        <p class="mt-1 min-h-4 text-xs font-medium text-amber-800 dark:text-amber-300">
           @if (panel()?.vencidosCount) {
-            <span class="text-rose-700">{{ panel()?.vencidosCount }} con entrega vencida</span>
+            <span class="text-rose-700 dark:text-rose-400"
+              >{{ panel()?.vencidosCount }} con entrega vencida</span
+            >
           } @else if (proximo(); as p) {
             {{ diasRestantesTexto(p) }} ({{ formatearFecha(p.fechaLimite) }})
           } @else if (panel()) {
             Sin entregas próximas
           }
         </p>
-        <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+        <div
+          class="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+          aria-hidden="true"
+        >
           <div class="h-full rounded-full bg-amber-500" [style.width.%]="usoPorVencer()"></div>
         </div>
       </article>
       <article
         data-testid="metrica-historial"
-        class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
+        class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900"
       >
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-xs font-bold tracking-wide uppercase text-slate-500">Historial total</h2>
+          <h2 class="text-xs font-bold tracking-wide uppercase text-slate-500 dark:text-slate-400">
+            Historial total
+          </h2>
           <span
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
             ><i class="pi pi-history" aria-hidden="true"></i
           ></span>
         </div>
-        <p class="mt-2 text-sm text-slate-500">
-          <span class="text-3xl font-extrabold text-slate-900">{{
+        <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          <span class="text-3xl font-extrabold text-slate-900 dark:text-slate-100">{{
             panel()?.historialLectura?.length ?? '—'
           }}</span>
           @if (panel()) {
             {{ historial().length === 1 ? 'devolución' : 'devoluciones' }}
           }
         </p>
-        <p class="mt-1 min-h-4 text-xs font-medium text-emerald-700">
+        <p class="mt-1 min-h-4 text-xs font-medium text-emerald-700 dark:text-emerald-400">
           @if (historial().length > 0) {
             {{ puntualidad() }}% entregados a tiempo
           }
         </p>
-        <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+        <div
+          class="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+          aria-hidden="true"
+        >
           <div class="h-full rounded-full bg-emerald-500" [style.width.%]="puntualidad()"></div>
         </div>
       </article>
       <article
         data-testid="metrica-renovaciones"
-        class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
+        class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900"
       >
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-xs font-bold tracking-wide uppercase text-slate-500">Renovaciones web</h2>
+          <h2 class="text-xs font-bold tracking-wide uppercase text-slate-500 dark:text-slate-400">
+            Renovaciones web
+          </h2>
           <span
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300"
             ><i class="pi pi-refresh" aria-hidden="true"></i
           ></span>
         </div>
-        <p class="mt-2 text-sm text-slate-500">
-          <span class="text-3xl font-extrabold text-indigo-600">{{
+        <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          <span class="text-3xl font-extrabold text-indigo-600 dark:text-indigo-400">{{
             panel() ? renovaciones() : '—'
           }}</span>
           @if (panel()) {
             disponibles
           }
         </p>
-        <p class="mt-1 min-h-4 text-xs font-medium text-indigo-700">
+        <p class="mt-1 min-h-4 text-xs font-medium text-indigo-700 dark:text-indigo-300">
           @if (panel() && diasPrestamo() > 0) {
             +{{ diasPrestamo() }} días por renovación en línea
           }
         </p>
-        <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+        <div
+          class="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+          aria-hidden="true"
+        >
           <div class="h-full rounded-full bg-indigo-400" [style.width.%]="usoRenovaciones()"></div>
         </div>
       </article>
@@ -151,11 +175,11 @@
     <p
       data-testid="metrica-adeudo"
       class="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border px-4 py-3 text-sm"
-      [class.border-rose-200]="tieneAdeudo()"
-      [class.bg-rose-50]="tieneAdeudo()"
-      [class.text-rose-800]="tieneAdeudo()"
-      [class.border-slate-200]="!tieneAdeudo()"
-      [class.bg-white]="!tieneAdeudo()"
+      [class]="
+        tieneAdeudo()
+          ? 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200'
+          : 'border-slate-200 bg-white text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200'
+      "
     >
       <i class="pi pi-wallet" aria-hidden="true"></i>
       <span
@@ -167,7 +191,7 @@
     </p>
 
     <div
-      class="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 lg:flex-row lg:items-center lg:justify-between"
+      class="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 lg:flex-row lg:items-center lg:justify-between dark:border-slate-800 dark:bg-slate-900"
     >
       <div role="tablist" aria-label="Préstamos" class="flex flex-col gap-1 sm:flex-row">
         <button
@@ -176,9 +200,11 @@
           [attr.aria-selected]="!esHistorial()"
           (click)="pestana.set('ACTIVOS')"
           class="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold sm:px-4 sm:text-sm"
-          [class.bg-indigo-600]="!esHistorial()"
-          [class.text-white]="!esHistorial()"
-          [class.text-slate-600]="!!esHistorial()"
+          [class]="
+            !esHistorial()
+              ? 'bg-indigo-600 text-white'
+              : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+          "
         >
           <i class="pi pi-book" aria-hidden="true"></i>Préstamos Activos
           <span class="rounded-full bg-slate-500/15 px-2 text-xs">{{
@@ -191,9 +217,11 @@
           [attr.aria-selected]="esHistorial()"
           (click)="pestana.set('HISTORIAL')"
           class="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold sm:px-4 sm:text-sm"
-          [class.bg-indigo-600]="esHistorial()"
-          [class.text-white]="esHistorial()"
-          [class.text-slate-600]="!esHistorial()"
+          [class]="
+            esHistorial()
+              ? 'bg-indigo-600 text-white'
+              : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+          "
         >
           <i class="pi pi-list" aria-hidden="true"></i>Historial de Devoluciones
           <span class="rounded-full bg-slate-500/15 px-2 text-xs">{{
@@ -212,7 +240,7 @@
           (input)="onFiltro($event)"
           aria-label="Filtrar préstamos"
           placeholder="Filtrar por título, autor o signatura..."
-          class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pr-3 pl-10 text-sm focus:border-indigo-500 focus:outline-hidden"
+          class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pr-3 pl-10 text-sm text-slate-800 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400"
         />
       </div>
     </div>
@@ -220,13 +248,13 @@
     @if (error(); as mensaje) {
       <div
         role="alert"
-        class="mt-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center text-sm text-rose-800"
+        class="mt-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center text-sm text-rose-800 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
       >
         <p>{{ mensaje }}</p>
         <button
           type="button"
           (click)="cargarPrestamos()"
-          class="mt-3 cursor-pointer rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white"
+          class="mt-3 cursor-pointer rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white dark:bg-indigo-600 dark:hover:bg-indigo-500"
         >
           Reintentar
         </button>
@@ -235,7 +263,7 @@
 
     @if (!panel() && loading()) {
       <div
-        class="mt-6 h-48 animate-pulse rounded-2xl bg-slate-100"
+        class="mt-6 h-48 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800/60"
         aria-label="Cargando préstamos"
       ></div>
     }
@@ -245,10 +273,12 @@
         <ul data-testid="activos" class="mt-6 space-y-4">
           @for (prestamo of activosFiltrados(); track prestamo.id) {
             <li
-              class="flex flex-col gap-4 rounded-2xl border border-l-8 bg-white p-4 sm:flex-row sm:p-5"
+              class="flex flex-col gap-4 rounded-2xl border border-l-8 bg-white p-4 sm:flex-row sm:p-5 dark:bg-slate-900"
               [class]="claseBorde(prestamo)"
             >
-              <div class="relative h-32 w-24 shrink-0 overflow-hidden rounded-xl bg-indigo-100">
+              <div
+                class="relative h-32 w-24 shrink-0 overflow-hidden rounded-xl bg-indigo-100 dark:bg-slate-800"
+              >
                 <img
                   [src]="prestamo.ejemplar.portadaUrl"
                   appBookCoverFallback
@@ -264,9 +294,11 @@
                 class="flex min-w-0 flex-1 flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
               >
                 <div class="min-w-0">
-                  <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                  <div
+                    class="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400"
+                  >
                     <span
-                      class="rounded bg-slate-100 px-2 py-0.5 font-mono font-bold text-slate-700"
+                      class="rounded bg-slate-100 px-2 py-0.5 font-mono font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
                       >{{ prestamo.ejemplar.signaturaTopografica }}</span
                     >
                     <span
@@ -274,18 +306,20 @@
                       {{ prestamo.ejemplar.pasillo }} • {{ prestamo.ejemplar.estante }}</span
                     >
                   </div>
-                  <h3 class="mt-2 text-lg leading-snug font-bold break-words text-slate-900">
+                  <h3
+                    class="mt-2 text-lg leading-snug font-bold break-words text-slate-900 dark:text-slate-100"
+                  >
                     {{ prestamo.ejemplar.titulo }}
                   </h3>
-                  <p class="mt-1 text-sm break-words text-slate-500">
+                  <p class="mt-1 text-sm break-words text-slate-500 dark:text-slate-400">
                     {{ prestamo.ejemplar.autor }}
                   </p>
                   <div
-                    class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500"
+                    class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500 dark:text-slate-400"
                   >
                     <span
                       >Prestado:
-                      <strong class="text-slate-800">{{
+                      <strong class="text-slate-800 dark:text-slate-200">{{
                         formatearFecha(prestamo.fechaPrestamo)
                       }}</strong></span
                     >
@@ -295,7 +329,7 @@
                     >
                     <span
                       >Renovaciones:
-                      <strong class="text-slate-800"
+                      <strong class="text-slate-800 dark:text-slate-200"
                         >{{ prestamo.renovacionesUsadas }} de
                         {{ prestamo.renovacionesUsadas + prestamo.renovacionesDisponibles }}
                         utilizadas</strong
@@ -316,8 +350,11 @@
                       (click)="renovar(prestamo)"
                       [disabled]="motivoNoRenovable(prestamo) !== null || renovandoId() !== null"
                       class="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-white disabled:cursor-not-allowed disabled:opacity-40"
-                      [class.bg-indigo-600]="prestamo.estatusVigencia !== 'EN_TIEMPO'"
-                      [class.bg-slate-900]="prestamo.estatusVigencia === 'EN_TIEMPO'"
+                      [class]="
+                        prestamo.estatusVigencia !== 'EN_TIEMPO'
+                          ? 'bg-indigo-600 hover:bg-indigo-700'
+                          : 'bg-slate-900 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500'
+                      "
                     >
                       <i class="pi pi-refresh" aria-hidden="true"></i>
                       @if (renovandoId() === prestamo.id) {
@@ -329,15 +366,19 @@
                     <button
                       type="button"
                       (click)="qrVisible.set(true)"
-                      class="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-slate-700 hover:bg-slate-200"
+                      class="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       <i class="pi pi-qrcode" aria-hidden="true"></i>Ver QR
                     </button>
                   </div>
                   @for (multa of multasDe(prestamo); track multa.id) {
                     <div class="mb-1 flex flex-wrap items-center gap-2 text-xs">
-                      <strong class="text-slate-900">{{ moneda(multa.monto) }}</strong>
-                      <span class="text-slate-500">{{ motivoMulta(multa) }}</span>
+                      <strong class="text-slate-900 dark:text-slate-100">{{
+                        moneda(multa.monto)
+                      }}</strong>
+                      <span class="text-slate-500 dark:text-slate-400">{{
+                        motivoMulta(multa)
+                      }}</span>
                       <span
                         class="rounded-full px-2 py-0.5 font-bold"
                         [class]="estadoMulta(multa).clase"
@@ -346,14 +387,16 @@
                     </div>
                   }
                   @if (motivoNoRenovable(prestamo); as motivo) {
-                    <p class="text-xs text-slate-500">{{ motivo }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ motivo }}</p>
                   }
                 </div>
               </div>
             </li>
           } @empty {
-            <li class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-              <p class="text-sm font-semibold text-slate-700">
+            <li
+              class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-700 dark:bg-slate-900"
+            >
+              <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 {{
                   filtro()
                     ? 'Ningún préstamo coincide con el filtro'
@@ -371,12 +414,18 @@
       }
 
       <section
-        class="mt-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6"
+        class="mt-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-slate-900"
         aria-labelledby="titulo-devoluciones"
       >
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="titulo-devoluciones" class="text-base font-bold text-slate-900">
-            <i class="pi pi-history mr-1 text-indigo-600" aria-hidden="true"></i>
+          <h2
+            id="titulo-devoluciones"
+            class="text-base font-bold text-slate-900 dark:text-slate-100"
+          >
+            <i
+              class="pi pi-history mr-1 text-indigo-600 dark:text-indigo-400"
+              aria-hidden="true"
+            ></i>
             {{
               esHistorial() ? 'Historial de Devoluciones' : 'Devoluciones Realizadas Recientemente'
             }}
@@ -385,7 +434,7 @@
             <button
               type="button"
               (click)="pestana.set('HISTORIAL')"
-              class="cursor-pointer text-xs font-semibold text-indigo-700 hover:underline"
+              class="cursor-pointer text-xs font-semibold text-indigo-700 hover:underline dark:text-indigo-400"
             >
               Ver todas las {{ historial().length }} devoluciones →
             </button>
@@ -393,7 +442,9 @@
         </div>
         @if (devoluciones().length > 0) {
           <table class="mt-4 block w-full text-left text-sm md:table">
-            <thead class="hidden text-xs text-slate-500 uppercase md:table-header-group">
+            <thead
+              class="hidden text-xs text-slate-500 uppercase md:table-header-group dark:text-slate-400"
+            >
               <tr>
                 <th scope="col" class="py-2 pr-4">Ejemplar & autor</th>
                 <th scope="col" class="py-2 pr-4">Fecha entrega</th>
@@ -405,7 +456,7 @@
             </thead>
             <tbody class="block md:table-row-group">
               @for (prestamo of devoluciones(); track prestamo.id) {
-                <tr class="block border-t border-slate-100 py-3 md:table-row">
+                <tr class="block border-t border-slate-100 py-3 md:table-row dark:border-slate-800">
                   <td class="block py-1 md:table-cell md:py-3 md:pr-4">
                     <div class="flex items-center gap-3">
                       <img
@@ -415,36 +466,41 @@
                         class="h-12 w-9 shrink-0 rounded object-cover"
                       />
                       <div class="min-w-0">
-                        <p class="font-bold break-words text-slate-900">
+                        <p class="font-bold break-words text-slate-900 dark:text-slate-100">
                           {{ prestamo.ejemplar.titulo }}
                         </p>
-                        <p class="text-xs break-words text-slate-500">
+                        <p class="text-xs break-words text-slate-500 dark:text-slate-400">
                           {{ prestamo.ejemplar.autor }}
                         </p>
                       </div>
                     </div>
                   </td>
-                  <td class="block py-1 text-slate-600 md:table-cell md:py-3 md:pr-4">
+                  <td
+                    class="block py-1 text-slate-600 md:table-cell md:py-3 md:pr-4 dark:text-slate-300"
+                  >
                     {{ formatearFecha(prestamo.fechaDevolucionReal) }}
                   </td>
                   <td class="block py-1 md:table-cell md:py-3 md:pr-4">
-                    <span class="rounded-lg bg-slate-100 px-2 py-1 text-xs">Mostrador</span>
+                    <span
+                      class="rounded-lg bg-slate-100 px-2 py-1 text-xs dark:bg-slate-800 dark:text-slate-200"
+                      >Mostrador</span
+                    >
                   </td>
                   <td class="block py-1 md:table-cell md:py-3 md:pr-4">
                     @if (prestamo.diasRetraso > 0) {
                       <span
-                        class="rounded-full bg-amber-50 px-2 py-1 text-xs font-bold text-amber-800"
+                        class="rounded-full bg-amber-50 px-2 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
                         >● Devuelto con retraso</span
                       >
                     } @else {
                       <span
-                        class="rounded-full bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-700"
+                        class="rounded-full bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
                         >● Devuelto en tiempo</span
                       >
                     }
                     @if (prestamo.devueltoConDanos) {
                       <span
-                        class="inline-block rounded-full bg-rose-50 px-2 py-1 text-xs font-bold text-rose-700"
+                        class="inline-block rounded-full bg-rose-50 px-2 py-1 text-xs font-bold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
                         >● Con daños</span
                       >
                     }
@@ -453,8 +509,12 @@
                     @if (multas()) {
                       @for (multa of multasDe(prestamo); track multa.id) {
                         <div class="mb-1 flex flex-wrap items-center gap-2 text-xs">
-                          <strong class="text-slate-900">{{ moneda(multa.monto) }}</strong>
-                          <span class="text-slate-500">{{ motivoMulta(multa) }}</span>
+                          <strong class="text-slate-900 dark:text-slate-100">{{
+                            moneda(multa.monto)
+                          }}</strong>
+                          <span class="text-slate-500 dark:text-slate-400">{{
+                            motivoMulta(multa)
+                          }}</span>
                           <span
                             class="rounded-full px-2 py-0.5 font-bold"
                             [class]="estadoMulta(multa).clase"
@@ -462,16 +522,16 @@
                           >
                         </div>
                       } @empty {
-                        <span class="text-xs text-slate-500">Sin multa</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400">Sin multa</span>
                       }
                     } @else {
-                      <span class="text-xs text-slate-500">{{
+                      <span class="text-xs text-slate-500 dark:text-slate-400">{{
                         multasError() ? 'No disponible' : 'Cargando…'
                       }}</span>
                     }
                   </td>
                   <td
-                    class="block py-1 font-mono text-xs text-slate-600 md:table-cell md:py-3 md:text-right"
+                    class="block py-1 font-mono text-xs text-slate-600 md:table-cell md:py-3 md:text-right dark:text-slate-400"
                   >
                     #{{ folio(prestamo) }}
                   </td>
@@ -480,7 +540,7 @@
             </tbody>
           </table>
         } @else {
-          <p class="py-6 text-center text-sm text-slate-500">
+          <p class="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
             {{
               esHistorial() && filtro()
                 ? 'Ninguna devolución coincide con el filtro'
@@ -493,64 +553,85 @@
 
     <section class="mt-8" aria-labelledby="titulo-politicas">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="titulo-politicas" class="text-sm font-bold text-slate-900 uppercase">
-          <i class="pi pi-shield mr-1 text-indigo-600" aria-hidden="true"></i> Políticas y términos
-          del servicio de préstamo
+        <h2
+          id="titulo-politicas"
+          class="text-sm font-bold text-slate-900 uppercase dark:text-slate-100"
+        >
+          <i class="pi pi-shield mr-1 text-indigo-600 dark:text-indigo-400" aria-hidden="true"></i>
+          Políticas y términos del servicio de préstamo
         </h2>
-        <span class="text-xs text-slate-500">Reglamento general vigente</span>
+        <span class="text-xs text-slate-500 dark:text-slate-400">Reglamento general vigente</span>
       </div>
       <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <article class="rounded-2xl border border-slate-200 bg-white p-5">
+        <article
+          class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+        >
           <span
-            class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"
+            class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300"
             ><i class="pi pi-book" aria-hidden="true"></i
           ></span>
-          <h3 class="mt-4 text-xs font-bold text-slate-500 uppercase">Límite permitido</h3>
-          <p class="mt-1 text-lg font-extrabold text-slate-900">
+          <h3 class="mt-4 text-xs font-bold text-slate-500 uppercase dark:text-slate-400">
+            Límite permitido
+          </h3>
+          <p class="mt-1 text-lg font-extrabold text-slate-900 dark:text-slate-100">
             {{ cupoMaximo() > 0 ? cupoMaximo() + ' Libros Simultáneos' : 'Según tu cuenta' }}
           </p>
-          <p class="mt-2 text-xs leading-relaxed text-slate-500">
+          <p class="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
             Préstamo en acervo general y salas especializadas con credencial activa.
           </p>
         </article>
-        <article class="rounded-2xl border border-slate-200 bg-white p-5">
+        <article
+          class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+        >
           <span
-            class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"
+            class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300"
             ><i class="pi pi-clock" aria-hidden="true"></i
           ></span>
-          <h3 class="mt-4 text-xs font-bold text-slate-500 uppercase">Plazo ordinario</h3>
-          <p class="mt-1 text-lg font-extrabold text-slate-900">
+          <h3 class="mt-4 text-xs font-bold text-slate-500 uppercase dark:text-slate-400">
+            Plazo ordinario
+          </h3>
+          <p class="mt-1 text-lg font-extrabold text-slate-900 dark:text-slate-100">
             {{ diasPrestamo() > 0 ? diasPrestamo() + ' Días Naturales' : 'Según tu cuenta' }}
           </p>
-          <p class="mt-2 text-xs leading-relaxed text-slate-500">
+          <p class="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
             Duración estándar por ejemplar a domicilio, con fecha límite señalada en tu cuenta.
           </p>
         </article>
-        <article class="rounded-2xl border border-slate-200 bg-white p-5">
+        <article
+          class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+        >
           <span
-            class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"
+            class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300"
             ><i class="pi pi-refresh" aria-hidden="true"></i
           ></span>
-          <h3 class="mt-4 text-xs font-bold text-slate-500 uppercase">Gestión en línea</h3>
-          <p class="mt-1 text-lg font-extrabold text-slate-900">
+          <h3 class="mt-4 text-xs font-bold text-slate-500 uppercase dark:text-slate-400">
+            Gestión en línea
+          </h3>
+          <p class="mt-1 text-lg font-extrabold text-slate-900 dark:text-slate-100">
             {{
               maxRenovaciones() !== null
                 ? 'Hasta ' + maxRenovaciones() + ' Renovaciones'
                 : 'Renovación web'
             }}
           </p>
-          <p class="mt-2 text-xs leading-relaxed text-slate-500">
+          <p class="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
             Disponibles desde el portal si el préstamo no está vencido y no tienes adeudos.
           </p>
         </article>
-        <article class="rounded-2xl border border-slate-200 bg-white p-5">
+        <article
+          class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+        >
           <span
-            class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"
+            class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300"
             ><i class="pi pi-desktop" aria-hidden="true"></i
           ></span>
-          <h3 class="mt-4 text-xs font-bold text-slate-500 uppercase">Horario de mostrador</h3>
-          <p class="mt-1 text-lg font-extrabold text-slate-900">07:00 a 21:00 hrs</p>
-          <p class="mt-2 text-xs leading-relaxed text-slate-500">
+          <h3 class="mt-4 text-xs font-bold text-slate-500 uppercase dark:text-slate-400">
+            Horario de mostrador
+          </h3>
+          <p class="mt-1 text-lg font-extrabold text-slate-900 dark:text-slate-100">
+            07:00 a 21:00 hrs
+          </p>
+          <p class="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
             Toda devolución se entrega en mostrador para la revisión física del ejemplar.
           </p>
         </article>
@@ -569,17 +650,21 @@
   >
     <div class="text-center">
       @if (qrDataUrl(); as qr) {
-        <img [src]="qr" alt="QR de tu credencial digital" class="mx-auto w-full max-w-64" />
-        <p class="mt-3 text-sm text-slate-600">Preséntalo en mostrador para identificarte.</p>
+        <div class="mx-auto inline-block rounded-2xl bg-white p-3 shadow-xs">
+          <img [src]="qr" alt="QR de tu credencial digital" class="mx-auto w-full max-w-64" />
+        </div>
+        <p class="mt-3 text-sm text-slate-600 dark:text-slate-300">
+          Preséntalo en mostrador para identificarte.
+        </p>
       } @else if (cargandoCredencial()) {
-        <p class="text-sm text-slate-600">Cargando código…</p>
+        <p class="text-sm text-slate-600 dark:text-slate-300">Cargando código…</p>
       } @else {
-        <p class="text-sm text-slate-600">
+        <p class="text-sm text-slate-600 dark:text-slate-300">
           Tu código QR no está disponible. Consulta tu credencial.
         </p>
         <a
           routerLink="/lector/credencial"
-          class="mt-3 inline-block text-sm font-semibold text-indigo-700"
+          class="mt-3 inline-block text-sm font-semibold text-indigo-700 dark:text-indigo-400"
           >Ver mi credencial</a
         >
       }

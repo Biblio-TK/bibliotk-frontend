@@ -14,6 +14,13 @@ describe('BookIngestionPageComponent (solo formato FISICO)', () => {
   const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
 
   beforeEach(async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+      removeItem: (key: string) => store.delete(key),
+      clear: () => store.clear(),
+    });
     localStorage.removeItem(DRAFT_STORAGE_KEY);
     invoke.mockReset();
     invoke.mockImplementation((fn: unknown) => {
@@ -87,6 +94,7 @@ describe('BookIngestionPageComponent (solo formato FISICO)', () => {
 
   afterEach(() => {
     localStorage.removeItem(DRAFT_STORAGE_KEY);
+    vi.unstubAllGlobals();
     fixture?.destroy();
   });
 

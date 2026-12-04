@@ -29,10 +29,26 @@ const ESTADOS_EJEMPLAR: Record<
   EjemplarPublicoDetalleDto['estado'],
   { texto: string; clase: string }
 > = {
-  DISPONIBLE: { texto: 'Disponible', clase: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  PRESTADO: { texto: 'Prestado', clase: 'bg-amber-50 text-amber-800 border-amber-200' },
-  SOLO_SALA: { texto: 'Solo en sala', clase: 'bg-sky-50 text-sky-700 border-sky-200' },
-  EN_REPARACION: { texto: 'En reparación', clase: 'bg-slate-100 text-slate-600 border-slate-200' },
+  DISPONIBLE: {
+    texto: 'Disponible',
+    clase:
+      'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800',
+  },
+  PRESTADO: {
+    texto: 'Prestado',
+    clase:
+      'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800',
+  },
+  SOLO_SALA: {
+    texto: 'Solo en sala',
+    clase:
+      'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800',
+  },
+  EN_REPARACION: {
+    texto: 'En reparación',
+    clase:
+      'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+  },
 };
 
 /** Ficha pública de un libro (RF-12, RF-13). El personal la usa embebida en el inventario. */

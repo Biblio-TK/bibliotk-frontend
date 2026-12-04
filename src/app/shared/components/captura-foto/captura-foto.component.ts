@@ -40,19 +40,26 @@ const CALIDADES_JPEG = [0.85, 0.7, 0.55, 0.4];
         role="dialog"
         aria-modal="true"
         aria-labelledby="captura-foto-titulo"
-        class="w-full max-w-lg rounded-3xl bg-white p-6 border border-slate-200 shadow-2xl"
+        class="w-full max-w-lg rounded-3xl bg-white p-6 border border-slate-200 shadow-2xl dark:bg-slate-900 dark:border-slate-700"
       >
-        <div class="flex items-center justify-between pb-4 border-b border-slate-200 mb-4">
+        <div
+          class="flex items-center justify-between pb-4 border-b border-slate-200 mb-4 dark:border-slate-800"
+        >
           <div>
-            <h3 id="captura-foto-titulo" class="text-base font-bold text-slate-900">
+            <h3
+              id="captura-foto-titulo"
+              class="text-base font-bold text-slate-900 dark:text-slate-100"
+            >
               {{ titulo() }}
             </h3>
-            <p class="text-xs text-slate-500">Centra el rostro y captura con buena luz.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Centra el rostro y captura con buena luz.
+            </p>
           </div>
           <button
             type="button"
             (click)="cancelar()"
-            class="p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 cursor-pointer"
+            class="p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 cursor-pointer dark:hover:bg-slate-800 dark:hover:text-slate-200"
             aria-label="Cerrar cámara"
           >
             <svg
@@ -107,7 +114,7 @@ const CALIDADES_JPEG = [0.85, 0.7, 0.55, 0.4];
             type="button"
             data-testid="captura-cancelar"
             (click)="cancelar()"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-medium hover:bg-slate-100 cursor-pointer"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-medium hover:bg-slate-100 cursor-pointer dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             Cancelar
           </button>
@@ -118,7 +125,7 @@ const CALIDADES_JPEG = [0.85, 0.7, 0.55, 0.4];
                 data-testid="captura-capturar"
                 (click)="capturar()"
                 [disabled]="procesando()"
-                class="px-5 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white text-xs font-semibold disabled:opacity-40 cursor-pointer"
+                class="px-5 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white text-xs font-semibold disabled:opacity-40 cursor-pointer dark:bg-indigo-600 dark:hover:bg-indigo-500"
               >
                 Capturar
               </button>
@@ -128,7 +135,7 @@ const CALIDADES_JPEG = [0.85, 0.7, 0.55, 0.4];
                 type="button"
                 data-testid="captura-repetir"
                 (click)="repetir()"
-                class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-medium hover:bg-slate-100 cursor-pointer"
+                class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-medium hover:bg-slate-100 cursor-pointer dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 Repetir
               </button>
@@ -136,7 +143,7 @@ const CALIDADES_JPEG = [0.85, 0.7, 0.55, 0.4];
                 type="button"
                 data-testid="captura-usar"
                 (click)="usarFoto()"
-                class="px-5 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white text-xs font-semibold cursor-pointer"
+                class="px-5 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white text-xs font-semibold cursor-pointer dark:bg-indigo-600 dark:hover:bg-indigo-500"
               >
                 Usar foto
               </button>
@@ -146,7 +153,7 @@ const CALIDADES_JPEG = [0.85, 0.7, 0.55, 0.4];
                 type="button"
                 data-testid="captura-reintentar"
                 (click)="iniciarCamara()"
-                class="px-5 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white text-xs font-semibold cursor-pointer"
+                class="px-5 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white text-xs font-semibold cursor-pointer dark:bg-indigo-600 dark:hover:bg-indigo-500"
               >
                 Reintentar
               </button>

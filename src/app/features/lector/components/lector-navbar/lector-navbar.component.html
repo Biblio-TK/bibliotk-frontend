@@ -1,5 +1,5 @@
 <header
-  class="sticky top-0 z-40 border-b print:hidden border-slate-200/80 bg-white/90 shadow-2xs backdrop-blur-xl"
+  class="sticky top-0 z-40 border-b print:hidden border-slate-200/80 bg-white/90 shadow-2xs backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/90"
 >
   <div class="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
     <a routerLink="/" class="group flex shrink-0 items-center gap-3 focus:outline-hidden">
@@ -9,11 +9,13 @@
         <img src="/logo.png" alt="Biblio-TK" class="h-full w-full object-contain drop-shadow-xs" />
       </div>
       <div class="hidden flex-col sm:flex">
-        <span class="font-serif text-2xl leading-none font-bold tracking-tight text-slate-900">
-          Biblio<span class="text-indigo-600">-TK</span>
+        <span
+          class="font-serif text-2xl leading-none font-bold tracking-tight text-slate-900 dark:text-slate-100"
+        >
+          Biblio<span class="text-indigo-600 dark:text-indigo-400">-TK</span>
         </span>
         <span
-          class="mt-0.5 font-mono text-[10px] font-semibold tracking-widest text-slate-400 uppercase"
+          class="mt-0.5 font-mono text-[10px] font-semibold tracking-widest text-slate-400 uppercase dark:text-slate-500"
         >
           Portal del Alumno
         </span>
@@ -29,10 +31,10 @@
         (keyup.enter)="buscar(buscador.value)"
         placeholder="Buscar en biblioteca, catálogos, autores..."
         aria-label="Buscar en la biblioteca"
-        class="w-full rounded-full border border-slate-200 bg-slate-100 py-2 pr-20 pl-9 text-xs text-slate-800 shadow-inner transition-all placeholder:text-slate-400 hover:bg-slate-50 focus:border-indigo-500 focus:bg-white focus:outline-hidden"
+        class="w-full rounded-full border border-slate-200 bg-slate-100 py-2 pr-20 pl-9 text-xs text-slate-800 shadow-inner transition-all placeholder:text-slate-400 hover:bg-slate-50 focus:border-indigo-500 focus:bg-white focus:outline-hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-800/80 dark:focus:border-indigo-400 dark:focus:bg-slate-900"
       />
       <kbd
-        class="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-400 shadow-xs"
+        class="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-400 shadow-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
       >
         {{ shortcutLabel() }}
       </kbd>
@@ -40,14 +42,14 @@
 
     <!-- Tabs de navegación -->
     <nav
-      class="hidden items-center gap-1.5 rounded-full border border-slate-200/60 bg-slate-100/90 p-1 lg:flex"
+      class="hidden items-center gap-1.5 rounded-full border border-slate-200/60 bg-slate-100/90 p-1 lg:flex dark:border-slate-800 dark:bg-slate-800/80"
       aria-label="Navegación del portal"
     >
       <a
         routerLink="/catalogo"
-        class="flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs text-slate-600 transition-all hover:bg-white/60 hover:text-slate-900"
+        class="flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs text-slate-600 transition-all hover:bg-white/60 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white"
       >
-        <i class="pi pi-book text-xs text-indigo-600"></i>
+        <i class="pi pi-book text-xs text-indigo-600 dark:text-indigo-400"></i>
         <span>Catálogo de Libros</span>
       </a>
       <a
@@ -56,7 +58,7 @@
         [class]="activa() === 'CREDENCIAL' ? claseActiva : claseInactiva"
         [attr.aria-current]="activa() === 'CREDENCIAL' ? 'page' : null"
       >
-        <i class="pi pi-id-card text-xs text-indigo-600"></i>
+        <i class="pi pi-id-card text-xs text-indigo-600 dark:text-indigo-400"></i>
         <span>Mi Credencial Digital</span>
       </a>
       <a
@@ -65,10 +67,10 @@
         [class]="activa() === 'PRESTAMOS' ? claseActiva : claseInactiva"
         [attr.aria-current]="activa() === 'PRESTAMOS' ? 'page' : null"
       >
-        <i class="pi pi-arrow-right-arrow-left text-xs text-purple-600"></i>
+        <i class="pi pi-arrow-right-arrow-left text-xs text-purple-600 dark:text-purple-400"></i>
         <span>Mis Préstamos</span>
         <span
-          class="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700"
+          class="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300"
         >
           {{ prestamos() ?? '—' }}
         </span>
@@ -79,30 +81,33 @@
         [class]="activa() === 'AUTOPRESTAMO' ? claseActiva : claseInactiva"
         [attr.aria-current]="activa() === 'AUTOPRESTAMO' ? 'page' : null"
       >
-        <i class="pi pi-qrcode text-xs text-indigo-600" aria-hidden="true"></i>
+        <i class="pi pi-qrcode text-xs text-indigo-600 dark:text-indigo-400" aria-hidden="true"></i>
         <span>Autopréstamo</span>
       </a>
     </nav>
 
     <!-- Perfil -->
-    <div class="flex shrink-0 items-center gap-2.5 pl-1 sm:border-l sm:border-slate-200 sm:pl-3">
+    <div
+      class="flex shrink-0 items-center gap-2.5 pl-1 sm:border-l sm:border-slate-200 sm:pl-3 dark:sm:border-slate-800"
+    >
+      <app-theme-toggle variant="icon" />
       <div
-        class="flex h-9 w-9 items-center justify-center rounded-full bg-linear-to-tr from-indigo-500 to-purple-600 text-xs font-bold text-white shadow-xs ring-2 ring-white"
+        class="flex h-9 w-9 items-center justify-center rounded-full bg-linear-to-tr from-indigo-500 to-purple-600 text-xs font-bold text-white shadow-xs ring-2 ring-white dark:ring-slate-800"
       >
         {{ iniciales() }}
       </div>
       <div class="hidden flex-col text-left sm:flex">
-        <span class="text-xs leading-tight font-bold text-slate-900">
+        <span class="text-xs leading-tight font-bold text-slate-900 dark:text-slate-100">
           {{ nombreCompleto() }}
         </span>
-        <span class="font-mono text-[10px] text-slate-500">Estudiante</span>
+        <span class="font-mono text-[10px] text-slate-500 dark:text-slate-400">Estudiante</span>
       </div>
       <button
         type="button"
         (click)="cerrarSesion()"
         aria-label="Cerrar sesión"
         title="Cerrar sesión"
-        class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+        class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
       >
         <i class="pi pi-sign-out text-xs" aria-hidden="true"></i>
       </button>
@@ -114,7 +119,7 @@
         [attr.aria-label]="
           isMobileMenuOpen() ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'
         "
-        class="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition-colors hover:bg-slate-100 lg:hidden"
+        class="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 transition-colors hover:bg-slate-100 lg:hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
       >
         <i
           class="pi text-sm"
@@ -131,7 +136,7 @@
     <nav
       id="lector-mobile-menu"
       aria-label="Menú móvil del portal lector"
-      class="border-t border-slate-200/80 bg-white px-4 py-3 shadow-md lg:hidden"
+      class="border-t border-slate-200/80 bg-white px-4 py-3 shadow-md lg:hidden dark:border-slate-800 dark:bg-slate-900"
     >
       <div class="mb-3 md:hidden">
         <div class="relative w-full">
@@ -145,7 +150,7 @@
             (keyup.enter)="buscar(buscadorMovil.value)"
             placeholder="Buscar libros, autores o ISBN..."
             aria-label="Buscar en biblioteca desde móvil"
-            class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-4 pl-9 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-hidden"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-4 pl-9 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
           />
         </div>
       </div>
@@ -154,10 +159,13 @@
         <a
           routerLink="/catalogo"
           (click)="closeMobileMenu()"
-          class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100"
+          class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
         >
           <span class="flex items-center gap-2.5">
-            <i class="pi pi-book text-sm text-indigo-600" aria-hidden="true"></i>
+            <i
+              class="pi pi-book text-sm text-indigo-600 dark:text-indigo-400"
+              aria-hidden="true"
+            ></i>
             <span>Catálogo de Libros</span>
           </span>
           <i class="pi pi-chevron-right text-[10px] text-slate-400" aria-hidden="true"></i>
@@ -170,7 +178,10 @@
           [class]="activa() === 'CREDENCIAL' ? claseActiva : claseInactiva"
         >
           <span class="flex items-center gap-2.5">
-            <i class="pi pi-id-card text-sm text-blue-600" aria-hidden="true"></i>
+            <i
+              class="pi pi-id-card text-sm text-blue-600 dark:text-blue-400"
+              aria-hidden="true"
+            ></i>
             <span>Mi Credencial Digital (QR)</span>
           </span>
           <i class="pi pi-chevron-right text-[10px] opacity-60" aria-hidden="true"></i>
@@ -183,11 +194,14 @@
           [class]="activa() === 'PRESTAMOS' ? claseActiva : claseInactiva"
         >
           <span class="flex items-center gap-2.5">
-            <i class="pi pi-arrow-right-arrow-left text-sm text-purple-600" aria-hidden="true"></i>
+            <i
+              class="pi pi-arrow-right-arrow-left text-sm text-purple-600 dark:text-purple-400"
+              aria-hidden="true"
+            ></i>
             <span>Mis Préstamos / Mi Cuenta</span>
           </span>
           <span
-            class="rounded-full bg-indigo-100 px-2 py-0.5 font-mono text-[10px] font-bold text-indigo-700"
+            class="rounded-full bg-indigo-100 px-2 py-0.5 font-mono text-[10px] font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300"
           >
             {{ prestamos() ?? '—' }}
           </span>
@@ -197,11 +211,11 @@
   }
 
   <!-- Tabs compactos en móvil / tablet -->
-  <div class="border-t border-slate-200/70 hidden sm:block lg:hidden">
+  <div class="border-t border-slate-200/70 hidden sm:block lg:hidden dark:border-slate-800">
     <div class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 py-2 sm:px-6">
       <a
         routerLink="/catalogo"
-        class="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100"
+        class="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
       >
         <i class="pi pi-book text-[10px]" aria-hidden="true"></i>
         Catálogo
@@ -223,7 +237,9 @@
       >
         <i class="pi pi-arrow-right-arrow-left text-[10px]" aria-hidden="true"></i>
         Mis Préstamos
-        <span class="rounded-full bg-indigo-100 px-1.5 text-[10px] font-bold text-indigo-700">
+        <span
+          class="rounded-full bg-indigo-100 px-1.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300"
+        >
           {{ prestamos() ?? '—' }}
         </span>
       </a>
@@ -233,7 +249,7 @@
         [class]="activa() === 'AUTOPRESTAMO' ? claseActiva : claseInactiva"
         [attr.aria-current]="activa() === 'AUTOPRESTAMO' ? 'page' : null"
       >
-        <i class="pi pi-qrcode text-xs text-indigo-600" aria-hidden="true"></i>
+        <i class="pi pi-qrcode text-xs text-indigo-600 dark:text-indigo-400" aria-hidden="true"></i>
         <span>Autopréstamo</span>
       </a>
     </div>
@@ -243,13 +259,13 @@
 <!-- Barra inferior móvil fija (Bottom-Nav RNF-03) -->
 <nav
   aria-label="Navegación inferior móvil"
-  class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 backdrop-blur-md shadow-[0_-4px_16px_-4px_rgba(15,23,42,0.08)] sm:hidden print:hidden"
+  class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/90 bg-white/95 backdrop-blur-md shadow-[0_-4px_16px_-4px_rgba(15,23,42,0.08)] sm:hidden print:hidden dark:border-slate-800 dark:bg-slate-900/95"
 >
   <div class="grid grid-cols-3 h-16">
     <a
       routerLink="/catalogo"
       (click)="closeMobileMenu()"
-      class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-600 transition-colors hover:text-indigo-700"
+      class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-600 transition-colors hover:text-indigo-700 dark:text-slate-300 dark:hover:text-indigo-400"
     >
       <i class="pi pi-book text-base" aria-hidden="true"></i>
       <span>Catálogo</span>
@@ -258,9 +274,11 @@
       routerLink="/lector/credencial"
       (click)="closeMobileMenu()"
       class="flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors"
-      [class.text-indigo-700]="activa() === 'CREDENCIAL'"
-      [class.font-bold]="activa() === 'CREDENCIAL'"
-      [class.text-slate-600]="activa() !== 'CREDENCIAL'"
+      [class]="
+        activa() === 'CREDENCIAL'
+          ? 'font-bold text-indigo-700 dark:text-indigo-400'
+          : 'text-slate-600 dark:text-slate-400'
+      "
     >
       <i class="pi pi-qrcode text-base" aria-hidden="true"></i>
       <span>Credencial QR</span>
@@ -269,9 +287,11 @@
       routerLink="/lector"
       (click)="closeMobileMenu()"
       class="relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors"
-      [class.text-indigo-700]="activa() === 'PRESTAMOS'"
-      [class.font-bold]="activa() === 'PRESTAMOS'"
-      [class.text-slate-600]="activa() !== 'PRESTAMOS'"
+      [class]="
+        activa() === 'PRESTAMOS'
+          ? 'font-bold text-indigo-700 dark:text-indigo-400'
+          : 'text-slate-600 dark:text-slate-400'
+      "
     >
       <span class="relative inline-flex">
         <i class="pi pi-arrow-right-arrow-left text-base" aria-hidden="true"></i>

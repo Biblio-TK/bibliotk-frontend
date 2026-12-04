@@ -1,14 +1,19 @@
 <section
   aria-labelledby="titulo-bitacora-auditoria"
-  class="bg-white/95 rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-5"
+  class="bg-white/95 rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-5 transition-colors dark:bg-slate-900/95 dark:border-slate-800"
 >
   <!-- Cabecera -->
-  <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+  <div
+    class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800"
+  >
     <div>
-      <h2 id="titulo-bitacora-auditoria" class="text-lg font-bold text-slate-900 tracking-tight">
+      <h2
+        id="titulo-bitacora-auditoria"
+        class="text-lg font-bold text-slate-900 tracking-tight dark:text-slate-100"
+      >
         Bitácora de Auditoría del Sistema
       </h2>
-      <p class="text-xs text-slate-500">
+      <p class="text-xs text-slate-500 dark:text-slate-400">
         Trazabilidad forense en tiempo real (<span class="font-mono">GET /auditoria/logs</span> ·
         RF-17)
       </p>
@@ -16,7 +21,7 @@
 
     <div class="flex items-center gap-2">
       <span
-        class="font-mono text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold"
+        class="font-mono text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold dark:bg-slate-800 dark:text-slate-300"
       >
         {{ meta().totalItems }} registros
       </span>
@@ -25,7 +30,7 @@
         (click)="cargarLogs()"
         [disabled]="cargando()"
         aria-label="Actualizar bitácora de auditoría"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer disabled:opacity-50"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
       >
         <i class="pi pi-refresh text-xs" [class.pi-spin]="cargando()" aria-hidden="true"></i>
         <span>Actualizar</span>
@@ -36,12 +41,12 @@
   <!-- Barra de Filtros -->
   <form
     (ngSubmit)="aplicarFiltros()"
-    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 bg-slate-50/80 p-4 rounded-2xl border border-slate-200/70"
+    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 bg-slate-50/80 p-4 rounded-2xl border border-slate-200/70 dark:bg-slate-800/60 dark:border-slate-700/80"
   >
     <div>
       <label
         for="audit-modulo"
-        class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1"
+        class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 dark:text-slate-400"
       >
         Módulo
       </label>
@@ -50,7 +55,7 @@
         name="modulo"
         [ngModel]="filtroModulo()"
         (ngModelChange)="filtroModulo.set($event)"
-        class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 font-mono focus:border-indigo-500 focus:outline-hidden"
+        class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 font-mono focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
       >
         <option value="">Todos</option>
         @for (mod of modulosDisponibles; track mod) {
@@ -62,7 +67,7 @@
     <div>
       <label
         for="audit-nivel"
-        class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1"
+        class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 dark:text-slate-400"
       >
         Nivel
       </label>
@@ -71,7 +76,7 @@
         name="nivel"
         [ngModel]="filtroNivel()"
         (ngModelChange)="filtroNivel.set($event)"
-        class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 font-mono focus:border-indigo-500 focus:outline-hidden"
+        class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 font-mono focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
       >
         <option value="">Todos</option>
         @for (niv of nivelesDisponibles; track niv) {
@@ -83,7 +88,7 @@
     <div>
       <label
         for="audit-accion"
-        class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1"
+        class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 dark:text-slate-400"
       >
         Acción
       </label>
@@ -94,14 +99,14 @@
         [ngModel]="filtroAccion()"
         (ngModelChange)="filtroAccion.set($event)"
         placeholder="Ej. LOGIN, PAGAR..."
-        class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 font-mono placeholder:text-slate-400 focus:border-indigo-500 focus:outline-hidden"
+        class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 font-mono placeholder:text-slate-400 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
       />
     </div>
 
     <div>
       <label
         for="audit-usuario"
-        class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1"
+        class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 dark:text-slate-400"
       >
         Operador (UUID)
       </label>
@@ -112,14 +117,14 @@
         [ngModel]="filtroUsuarioId()"
         (ngModelChange)="filtroUsuarioId.set($event)"
         placeholder="UUID operador"
-        class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 font-mono placeholder:text-slate-400 focus:border-indigo-500 focus:outline-hidden"
+        class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 font-mono placeholder:text-slate-400 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
       />
     </div>
 
     <div>
       <label
         for="audit-desde"
-        class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1"
+        class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 dark:text-slate-400"
       >
         Desde
       </label>
@@ -129,14 +134,14 @@
         type="date"
         [ngModel]="filtroFechaDesde()"
         (ngModelChange)="filtroFechaDesde.set($event)"
-        class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 font-mono focus:border-indigo-500 focus:outline-hidden"
+        class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 font-mono focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
       />
     </div>
 
     <div>
       <label
         for="audit-hasta"
-        class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1"
+        class="block font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1 dark:text-slate-400"
       >
         Hasta
       </label>
@@ -146,7 +151,7 @@
         type="date"
         [ngModel]="filtroFechaHasta()"
         (ngModelChange)="filtroFechaHasta.set($event)"
-        class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 font-mono focus:border-indigo-500 focus:outline-hidden"
+        class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 font-mono focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
       />
     </div>
 
@@ -155,7 +160,7 @@
         <button
           type="button"
           (click)="limpiarFiltros()"
-          class="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600 cursor-pointer"
+          class="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600 cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           Limpiar filtros
         </button>
@@ -163,7 +168,7 @@
       <button
         type="submit"
         [disabled]="cargando()"
-        class="px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+        class="px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 dark:bg-indigo-600 dark:hover:bg-indigo-500"
       >
         <i class="pi pi-filter text-[11px]" aria-hidden="true"></i>
         <span>Aplicar filtros</span>
@@ -175,7 +180,7 @@
   @if (error(); as mensajeError) {
     <div
       role="alert"
-      class="rounded-2xl border border-rose-200 bg-rose-50 p-4 flex items-center justify-between gap-3 text-xs text-rose-700"
+      class="rounded-2xl border border-rose-200 bg-rose-50 p-4 flex items-center justify-between gap-3 text-xs text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
     >
       <span class="flex items-center gap-2 font-medium">
         <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
@@ -196,7 +201,7 @@
     <table class="w-full text-left font-sans text-xs">
       <thead>
         <tr
-          class="border-b border-slate-200 text-slate-400 font-mono text-[10px] uppercase tracking-wider"
+          class="border-b border-slate-200 text-slate-400 font-mono text-[10px] uppercase tracking-wider dark:border-slate-800 dark:text-slate-400"
         >
           <th class="pb-3 pr-3">ID / FECHA</th>
           <th class="pb-3 pr-3">NIVEL</th>
@@ -207,10 +212,15 @@
           <th class="pb-3 text-right">DETALLE</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-slate-100 text-slate-700">
+      <tbody
+        class="divide-y divide-slate-100 text-slate-700 dark:divide-slate-800 dark:text-slate-300"
+      >
         @if (cargando() && logs().length === 0) {
           <tr>
-            <td colspan="7" class="py-10 text-center text-slate-400 font-mono text-xs">
+            <td
+              colspan="7"
+              class="py-10 text-center text-slate-400 font-mono text-xs dark:text-slate-400"
+            >
               <i class="pi pi-spin pi-spinner mr-2" aria-hidden="true"></i>
               Consultando registros de auditoría...
             </td>
@@ -221,11 +231,11 @@
               (click)="abrirDetalle(log)"
               (keydown.enter)="abrirDetalle(log)"
               tabindex="0"
-              class="hover:bg-indigo-50/40 transition-colors cursor-pointer"
+              class="hover:bg-indigo-50/40 transition-colors cursor-pointer dark:hover:bg-slate-800/70"
             >
               <td class="py-3 pr-3 whitespace-nowrap font-mono text-[11px]">
-                <span class="font-bold text-slate-900">#{{ log.id }}</span>
-                <span class="block text-[10px] text-slate-400">
+                <span class="font-bold text-slate-900 dark:text-slate-100">#{{ log.id }}</span>
+                <span class="block text-[10px] text-slate-400 dark:text-slate-400">
                   {{ formatearFecha(log.createdAt) }}
                 </span>
               </td>
@@ -237,13 +247,17 @@
                   {{ log.nivel }}
                 </span>
               </td>
-              <td class="py-3 pr-3 whitespace-nowrap font-mono font-bold text-indigo-700">
+              <td
+                class="py-3 pr-3 whitespace-nowrap font-mono font-bold text-indigo-700 dark:text-indigo-300"
+              >
                 {{ log.modulo }}
               </td>
               <td class="py-3 pr-3">
-                <span class="font-mono font-semibold text-slate-800 block">{{ log.accion }}</span>
+                <span class="font-mono font-semibold text-slate-800 block dark:text-slate-100">{{
+                  log.accion
+                }}</span>
                 @if (log.entidadAfectada) {
-                  <span class="font-mono text-[10px] text-slate-400">
+                  <span class="font-mono text-[10px] text-slate-400 dark:text-slate-400">
                     {{ log.entidadAfectada }}
                     @if (log.entidadId) {
                       · {{ log.entidadId }}
@@ -253,24 +267,28 @@
               </td>
               <td class="py-3 pr-3">
                 @if (log.operador; as op) {
-                  <span class="font-semibold text-slate-800 block">{{ op.nombreCompleto }}</span>
-                  <span class="font-mono text-[10px] text-slate-400">
+                  <span class="font-semibold text-slate-800 block dark:text-slate-100">{{
+                    op.nombreCompleto
+                  }}</span>
+                  <span class="font-mono text-[10px] text-slate-400 dark:text-slate-400">
                     {{ op.email }} · {{ log.rolEnMomento ?? op.rol }}
                   </span>
                 } @else {
-                  <span class="font-mono text-[11px] text-slate-500">
+                  <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400">
                     {{ log.usuarioId ?? 'SISTEMA' }}
                   </span>
                 }
               </td>
-              <td class="py-3 pr-3 whitespace-nowrap font-mono text-[11px] text-slate-500">
+              <td
+                class="py-3 pr-3 whitespace-nowrap font-mono text-[11px] text-slate-500 dark:text-slate-400"
+              >
                 {{ log.direccionIp ?? 'N/D' }}
               </td>
               <td class="py-3 text-right whitespace-nowrap">
                 <button
                   type="button"
                   (click)="$event.stopPropagation(); abrirDetalle(log)"
-                  class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-indigo-300 hover:text-indigo-700 text-[11px] font-semibold text-slate-700 cursor-pointer"
+                  class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-indigo-300 hover:text-indigo-700 text-[11px] font-semibold text-slate-700 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-500 dark:hover:text-indigo-300"
                 >
                   Inspeccionar
                 </button>
@@ -278,7 +296,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="7" class="py-10 text-center text-slate-500 text-xs">
+              <td colspan="7" class="py-10 text-center text-slate-500 text-xs dark:text-slate-400">
                 No se encontraron eventos de auditoría para los filtros seleccionados.
               </td>
             </tr>
@@ -290,12 +308,12 @@
 
   <!-- Paginador -->
   <div
-    class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500"
+    class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400"
   >
     <span class="font-mono">
-      Página <strong class="text-slate-900">{{ meta().page }}</strong> de
-      <strong class="text-slate-900">{{ meta().totalPages }}</strong> · Total:
-      <strong class="text-slate-900">{{ meta().totalItems }}</strong>
+      Página <strong class="text-slate-900 dark:text-slate-100">{{ meta().page }}</strong> de
+      <strong class="text-slate-900 dark:text-slate-100">{{ meta().totalPages }}</strong> · Total:
+      <strong class="text-slate-900 dark:text-slate-100">{{ meta().totalItems }}</strong>
     </span>
 
     <div class="flex items-center gap-1" role="navigation" aria-label="Paginación de auditoría">
@@ -303,7 +321,7 @@
         type="button"
         (click)="irAPagina(meta().page - 1)"
         [disabled]="!meta().hasPreviousPage || cargando()"
-        class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+        class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
       >
         Anterior
       </button>
@@ -312,12 +330,12 @@
         <button
           type="button"
           (click)="irAPagina(p)"
-          [class.bg-slate-900]="meta().page === p"
-          [class.text-white]="meta().page === p"
-          [class.border-slate-900]="meta().page === p"
-          [class.border-slate-200]="meta().page !== p"
-          [class.text-slate-700]="meta().page !== p"
-          class="w-8 h-8 rounded-lg border font-mono text-xs font-semibold flex items-center justify-center cursor-pointer"
+          [class]="
+            'w-8 h-8 rounded-lg border font-mono text-xs font-semibold flex items-center justify-center cursor-pointer transition-colors ' +
+            (meta().page === p
+              ? 'bg-slate-900 text-white border-slate-900 dark:bg-indigo-600 dark:border-indigo-600'
+              : 'border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800')
+          "
         >
           {{ p }}
         </button>
@@ -327,7 +345,7 @@
         type="button"
         (click)="irAPagina(meta().page + 1)"
         [disabled]="!meta().hasNextPage || cargando()"
-        class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+        class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
       >
         Siguiente
       </button>
@@ -345,14 +363,16 @@
   [style]="{ width: '94vw', maxWidth: '780px' }"
 >
   @if (cargandoDetalle()) {
-    <div class="py-8 text-center font-mono text-xs text-slate-500">
+    <div class="py-8 text-center font-mono text-xs text-slate-500 dark:text-slate-400">
       <i class="pi pi-spin pi-spinner mr-2" aria-hidden="true"></i>
       Cargando expediente completo del evento...
     </div>
   }
 
   @if (errorDetalle(); as errDet) {
-    <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+    <div
+      class="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+    >
       {{ errDet }}
     </div>
   }
@@ -361,55 +381,79 @@
     <div class="space-y-5 text-xs">
       <!-- Metadatos principales -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
-          <span class="block font-mono text-[10px] uppercase text-slate-400 font-bold"
+        <div
+          class="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/80"
+        >
+          <span
+            class="block font-mono text-[10px] uppercase text-slate-400 font-bold dark:text-slate-400"
             >Evento / Nivel</span
           >
-          <p class="mt-1 font-mono font-bold text-slate-900">#{{ det.id }} · {{ det.nivel }}</p>
+          <p class="mt-1 font-mono font-bold text-slate-900 dark:text-slate-100">
+            #{{ det.id }} · {{ det.nivel }}
+          </p>
         </div>
 
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
-          <span class="block font-mono text-[10px] uppercase text-slate-400 font-bold"
+        <div
+          class="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/80"
+        >
+          <span
+            class="block font-mono text-[10px] uppercase text-slate-400 font-bold dark:text-slate-400"
             >Módulo / Acción</span
           >
-          <p class="mt-1 font-mono font-bold text-indigo-700">
+          <p class="mt-1 font-mono font-bold text-indigo-700 dark:text-indigo-300">
             {{ det.modulo }} · {{ det.accion }}
           </p>
         </div>
 
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
-          <span class="block font-mono text-[10px] uppercase text-slate-400 font-bold"
+        <div
+          class="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/80"
+        >
+          <span
+            class="block font-mono text-[10px] uppercase text-slate-400 font-bold dark:text-slate-400"
             >Fecha y Hora</span
           >
-          <p class="mt-1 font-mono font-semibold text-slate-800">
+          <p class="mt-1 font-mono font-semibold text-slate-800 dark:text-slate-100">
             {{ formatearFecha(det.createdAt) }}
           </p>
         </div>
 
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
-          <span class="block font-mono text-[10px] uppercase text-slate-400 font-bold"
+        <div
+          class="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/80"
+        >
+          <span
+            class="block font-mono text-[10px] uppercase text-slate-400 font-bold dark:text-slate-400"
             >Operador</span
           >
-          <p class="mt-1 font-semibold text-slate-800">
+          <p class="mt-1 font-semibold text-slate-800 dark:text-slate-100">
             {{ det.operador?.nombreCompleto ?? det.usuarioId ?? 'SISTEMA' }}
           </p>
           @if (det.operador?.email) {
-            <p class="font-mono text-[10px] text-slate-500">{{ det.operador?.email }}</p>
+            <p class="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+              {{ det.operador?.email }}
+            </p>
           }
         </div>
 
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
-          <span class="block font-mono text-[10px] uppercase text-slate-400 font-bold"
+        <div
+          class="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/80"
+        >
+          <span
+            class="block font-mono text-[10px] uppercase text-slate-400 font-bold dark:text-slate-400"
             >Dirección IP</span
           >
-          <p class="mt-1 font-mono font-semibold text-slate-800">{{ det.direccionIp ?? 'N/D' }}</p>
+          <p class="mt-1 font-mono font-semibold text-slate-800 dark:text-slate-100">
+            {{ det.direccionIp ?? 'N/D' }}
+          </p>
         </div>
 
-        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
-          <span class="block font-mono text-[10px] uppercase text-slate-400 font-bold"
+        <div
+          class="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/80"
+        >
+          <span
+            class="block font-mono text-[10px] uppercase text-slate-400 font-bold dark:text-slate-400"
             >Entidad Afectada</span
           >
-          <p class="mt-1 font-mono text-slate-800 break-all">
+          <p class="mt-1 font-mono text-slate-800 break-all dark:text-slate-100">
             {{ det.entidadAfectada ?? 'N/D' }}
             @if (det.entidadId) {
               ({{ det.entidadId }})
@@ -419,29 +463,35 @@
       </div>
 
       <!-- User-Agent -->
-      <div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
-        <span class="block font-mono text-[10px] uppercase text-slate-400 font-bold"
+      <div
+        class="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/80"
+      >
+        <span
+          class="block font-mono text-[10px] uppercase text-slate-400 font-bold dark:text-slate-400"
           >User-Agent</span
         >
-        <p class="mt-1 font-mono text-[11px] text-slate-700 break-all">
+        <p class="mt-1 font-mono text-[11px] text-slate-700 break-all dark:text-slate-300">
           {{ det.userAgent ?? 'No registrado' }}
         </p>
       </div>
 
       @if (det.detallesAdicionales) {
-        <div class="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3">
-          <span class="block font-mono text-[10px] uppercase text-indigo-600 font-bold"
+        <div
+          class="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3 dark:border-indigo-900 dark:bg-indigo-950/40"
+        >
+          <span
+            class="block font-mono text-[10px] uppercase text-indigo-600 font-bold dark:text-indigo-300"
             >Detalles Adicionales</span
           >
-          <p class="mt-1 text-slate-700">{{ det.detallesAdicionales }}</p>
+          <p class="mt-1 text-slate-700 dark:text-slate-200">{{ det.detallesAdicionales }}</p>
         </div>
       }
 
       <!-- Comparativa JSON datosAnteriores vs datosNuevos -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="rounded-2xl border border-slate-200 overflow-hidden">
+        <div class="rounded-2xl border border-slate-200 overflow-hidden dark:border-slate-700">
           <div
-            class="bg-slate-100 px-3.5 py-2 border-b border-slate-200 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600"
+            class="bg-slate-100 px-3.5 py-2 border-b border-slate-200 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300"
           >
             Datos Anteriores
           </div>
@@ -450,9 +500,9 @@
             >{{ formatearJson(det.datosAnteriores) }}</pre>
         </div>
 
-        <div class="rounded-2xl border border-slate-200 overflow-hidden">
+        <div class="rounded-2xl border border-slate-200 overflow-hidden dark:border-slate-700">
           <div
-            class="bg-indigo-50 px-3.5 py-2 border-b border-indigo-200 font-mono text-[10px] font-bold uppercase tracking-wider text-indigo-700"
+            class="bg-indigo-50 px-3.5 py-2 border-b border-indigo-200 font-mono text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:bg-indigo-950/60 dark:border-indigo-800 dark:text-indigo-300"
           >
             Datos Nuevos
           </div>

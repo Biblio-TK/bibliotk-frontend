@@ -12,6 +12,7 @@ import type { UsuarioConCredencialDto } from '../../core/api/models/usuario-con-
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfiguracionTarifasComponent } from '../multas/configuracion-tarifas.component';
 import { GestionMultasService } from '../multas/services/gestion-multas.service';
+import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme-toggle.component';
 import { DictamenDialogComponent } from '../usuarios/components/dictamen-dialog/dictamen-dialog.component';
 import {
   type AccionDictamen,
@@ -33,6 +34,7 @@ const SOLICITUDES_VISIBLES = 5;
     ConfiguracionTarifasComponent,
     DictamenDialogComponent,
     AuditoriaLogsComponent,
+    ThemeToggleComponent,
   ],
   templateUrl: './admin-dashboard.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
