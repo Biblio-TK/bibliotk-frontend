@@ -4,15 +4,50 @@ import {
   ElementRef,
   OnDestroy,
   ViewChild,
+  computed,
+  inject,
   output,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Api } from '../../../../core/api/api';
+import { subirArchivoStorage } from '../../../../core/api/fn/almacenamiento/subir-archivo-storage';
+import { mensajeDeError } from '../../../../core/services/api-error.util';
+import { ArchivoUrlPipe } from '../../../../shared/pipes/archivo-url.pipe';
+
+export const MAX_COVER_SIZE_BYTES = 5 * 1024 * 1024;
+export const MAX_COVER_URL_LENGTH = 2048;
+export const ALLOWED_COVER_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+
+export function esUrlPortadaValida(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_COVER_URL_LENGTH) {
+    return false;
+  }
+
+  if (/^data:/i.test(trimmed)) {
+    return false;
+  }
+
+  if (trimmed.startsWith('/uploads/')) {
+    return !/\s/.test(trimmed) && !trimmed.includes('..');
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    return (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      parsed.hostname.trim().length > 0
+    );
+  } catch {
+    return false;
+  }
+}
 
 @Component({
   selector: 'app-webcam-cover-modal',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, ArchivoUrlPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown.escape)': 'closeModal()',
@@ -59,7 +94,8 @@ import { FormsModule } from '@angular/forms';
           <button
             type="button"
             (click)="closeModal()"
-            class="cursor-pointer rounded-full p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            [disabled]="uploading()"
+            class="cursor-pointer rounded-full p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-slate-800 dark:hover:text-slate-200"
             aria-label="Cerrar modal"
           >
             <svg
@@ -81,8 +117,9 @@ import { FormsModule } from '@angular/forms';
         >
           <button
             type="button"
+            [disabled]="uploading()"
             (click)="setMode('URL')"
-            class="flex-1 cursor-pointer rounded-xl py-2 text-center transition-all"
+            class="flex-1 cursor-pointer rounded-xl py-2 text-center transition-all disabled:cursor-not-allowed disabled:opacity-50"
             [class]="
               mode() === 'URL'
                 ? 'bg-white text-indigo-900 shadow-2xs dark:bg-slate-900 dark:text-indigo-300'
@@ -93,8 +130,9 @@ import { FormsModule } from '@angular/forms';
           </button>
           <button
             type="button"
+            [disabled]="uploading()"
             (click)="setMode('FILE')"
-            class="flex-1 cursor-pointer rounded-xl py-2 text-center transition-all"
+            class="flex-1 cursor-pointer rounded-xl py-2 text-center transition-all disabled:cursor-not-allowed disabled:opacity-50"
             [class]="
               mode() === 'FILE'
                 ? 'bg-white text-indigo-900 shadow-2xs dark:bg-slate-900 dark:text-indigo-300'
@@ -105,8 +143,9 @@ import { FormsModule } from '@angular/forms';
           </button>
           <button
             type="button"
+            [disabled]="uploading()"
             (click)="setMode('WEBCAM')"
-            class="flex-1 cursor-pointer rounded-xl py-2 text-center transition-all"
+            class="flex-1 cursor-pointer rounded-xl py-2 text-center transition-all disabled:cursor-not-allowed disabled:opacity-50"
             [class]="
               mode() === 'WEBCAM'
                 ? 'bg-white text-indigo-900 shadow-2xs dark:bg-slate-900 dark:text-indigo-300'
@@ -116,6 +155,15 @@ import { FormsModule } from '@angular/forms';
             Foto WebCam
           </button>
         </div>
+
+        @if (errorMessage(); as error) {
+          <div
+            role="alert"
+            class="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+          >
+            {{ error }}
+          </div>
+        }
 
         <!-- Mode content -->
         @if (mode() === 'URL') {
@@ -127,92 +175,155 @@ import { FormsModule } from '@angular/forms';
               id="coverUrl"
               type="text"
               [ngModel]="imageUrl()"
-              (ngModelChange)="imageUrl.set($event)"
+              (ngModelChange)="onImageUrlChange($event)"
               name="coverUrl"
               placeholder="https://ejemplo.com/portada.jpg"
               class="w-full rounded-xl border border-slate-200 bg-[#f8f9fa] px-4 py-2.5 font-mono text-xs text-slate-900 focus:border-indigo-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
             />
-            @if (imageUrl()) {
+            @if (imageUrl().trim() && !urlValida()) {
+              <p class="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                Ingresa una URL HTTP/HTTPS válida o una ruta /uploads/... (máx. 2048 caracteres).
+              </p>
+            } @else if (urlValida()) {
               <div class="mt-3 text-center">
                 <p class="mb-1 text-[11px] text-slate-500 dark:text-slate-400">Previsualización:</p>
                 <img
-                  [src]="imageUrl()"
+                  [src]="imageUrl().trim() | archivoUrl"
                   alt="Vista previa URL"
                   class="mx-auto h-40 w-28 rounded-lg border border-slate-200 object-cover shadow-md dark:border-slate-700"
                   (error)="onImageError()"
                 />
+                @if (urlPreviewError()) {
+                  <p class="mt-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+                    No se pudo cargar la vista previa de esta URL.
+                  </p>
+                }
               </div>
             }
           </div>
         } @else if (mode() === 'FILE') {
-          <div
-            class="cursor-pointer rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/50 p-6 text-center transition-colors hover:border-indigo-500 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-indigo-400"
-            role="button"
-            tabindex="0"
-            (click)="fileInput.click()"
-            (keydown.enter)="fileInput.click()"
-            (keydown.space)="fileInput.click()"
-          >
-            <input
-              #fileInput
-              type="file"
-              accept="image/*"
-              class="hidden"
-              (change)="onFileSelected($event)"
-            />
-            <svg
-              class="mx-auto mb-2 h-10 w-10 text-indigo-500 dark:text-indigo-400"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
+          <div class="space-y-3">
+            <div
+              class="cursor-pointer rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/50 p-6 text-center transition-colors hover:border-indigo-500 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-indigo-400"
+              role="button"
+              tabindex="0"
+              (click)="!uploading() && fileInput.click()"
+              (keydown.enter)="!uploading() && fileInput.click()"
+              (keydown.space)="!uploading() && fileInput.click()"
+              (dragover)="$event.preventDefault()"
+              (drop)="onFileDropped($event)"
             >
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="17 8 12 3 7 8" />
-              <line x1="12" y1="3" x2="12" y2="15" />
-            </svg>
-            <p class="text-xs font-bold text-slate-800 dark:text-slate-100">
-              Haz clic para buscar o arrastra la imagen
-            </p>
-            <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-              Soporta PNG, JPG o WEBP (Máx 5MB)
-            </p>
+              <input
+                #fileInput
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                class="hidden"
+                (change)="onFileSelected($event)"
+              />
+              @if (uploading()) {
+                <i
+                  class="pi pi-spin pi-spinner mb-2 text-2xl text-indigo-600 dark:text-indigo-400"
+                  aria-hidden="true"
+                ></i>
+                <p class="text-xs font-bold text-slate-800 dark:text-slate-100">
+                  Subiendo portada al almacenamiento…
+                </p>
+              } @else {
+                <svg
+                  class="mx-auto mb-2 h-10 w-10 text-indigo-500 dark:text-indigo-400"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <p class="text-xs font-bold text-slate-800 dark:text-slate-100">
+                  Haz clic para buscar o arrastra la imagen
+                </p>
+                <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  Soporta PNG, JPG o WEBP (Máx 5MB)
+                </p>
+              }
+            </div>
+
+            @if (selectedCoverUrl(); as uploadedUrl) {
+              <div class="text-center">
+                <p class="mb-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                  Imagen almacenada correctamente:
+                </p>
+                <img
+                  [src]="uploadedUrl | archivoUrl"
+                  alt="Vista previa portada subida"
+                  class="mx-auto h-40 w-28 rounded-lg border border-slate-200 object-cover shadow-md dark:border-slate-700"
+                />
+              </div>
+            }
           </div>
         } @else if (mode() === 'WEBCAM') {
           <div class="space-y-3 text-center">
-            <div
-              class="relative w-full h-56 bg-slate-950 rounded-2xl overflow-hidden border border-slate-800 flex items-center justify-center"
-            >
-              @if (webcamActive()) {
-                <video
-                  #videoElement
-                  autoplay
-                  playsinline
-                  muted
-                  class="w-full h-full object-cover"
-                ></video>
-              } @else {
-                <div class="p-4 text-slate-400">
-                  <p class="text-xs">Camara web inactiva</p>
-                  <button
-                    type="button"
-                    (click)="startWebcam()"
-                    class="mt-2 px-4 py-1.5 rounded-full bg-indigo-600 text-white text-xs font-semibold"
-                  >
-                    Encender Cámara
-                  </button>
-                </div>
-              }
-            </div>
-            @if (webcamActive()) {
-              <button
-                type="button"
-                (click)="takeSnapshot()"
-                class="px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs shadow-md flex items-center justify-center gap-2 mx-auto cursor-pointer"
+            @if (uploading()) {
+              <div
+                class="flex h-56 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200"
               >
-                <span class="w-3 h-3 rounded-full bg-white animate-ping"></span>
-                Tomar Fotografía Instantánea
-              </button>
+                <i
+                  class="pi pi-spin pi-spinner text-2xl text-indigo-600 dark:text-indigo-400"
+                  aria-hidden="true"
+                ></i>
+                <span>Subiendo captura de cámara…</span>
+              </div>
+            } @else if (selectedCoverUrl() && !webcamActive()) {
+              <div class="space-y-3">
+                <img
+                  [src]="selectedCoverUrl() | archivoUrl"
+                  alt="Vista previa captura webcam"
+                  class="mx-auto h-48 w-36 rounded-xl border border-slate-200 object-cover shadow-md dark:border-slate-700"
+                />
+                <button
+                  type="button"
+                  (click)="startWebcam()"
+                  class="cursor-pointer rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  Tomar otra fotografía
+                </button>
+              </div>
+            } @else {
+              <div
+                class="relative flex h-56 w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-800 bg-slate-950"
+              >
+                @if (webcamActive()) {
+                  <video
+                    #videoElement
+                    autoplay
+                    playsinline
+                    muted
+                    class="w-full h-full object-cover"
+                  ></video>
+                } @else {
+                  <div class="p-4 text-slate-400">
+                    <p class="text-xs">Cámara web inactiva</p>
+                    <button
+                      type="button"
+                      (click)="startWebcam()"
+                      class="mt-2 cursor-pointer rounded-full bg-indigo-600 px-4 py-1.5 text-xs font-semibold text-white"
+                    >
+                      Encender Cámara
+                    </button>
+                  </div>
+                }
+              </div>
+              @if (webcamActive()) {
+                <button
+                  type="button"
+                  (click)="takeSnapshot()"
+                  class="mx-auto flex cursor-pointer items-center justify-center gap-2 rounded-full bg-rose-600 px-5 py-2.5 text-xs font-semibold text-white shadow-md hover:bg-rose-700"
+                >
+                  <span class="w-3 h-3 rounded-full bg-white animate-ping"></span>
+                  Tomar Fotografía Instantánea
+                </button>
+              }
             }
           </div>
         }
@@ -224,14 +335,15 @@ import { FormsModule } from '@angular/forms';
           <button
             type="button"
             (click)="closeModal()"
-            class="cursor-pointer rounded-xl border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            [disabled]="uploading()"
+            class="cursor-pointer rounded-xl border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             Cancelar
           </button>
           <button
             type="button"
             (click)="confirmSelection()"
-            [disabled]="!selectedCoverUrl()"
+            [disabled]="!canConfirm()"
             class="px-5 py-2 rounded-xl bg-indigo-900 hover:bg-indigo-950 text-white text-xs font-semibold shadow-md disabled:opacity-40 cursor-pointer dark:bg-indigo-600 dark:hover:bg-indigo-500"
           >
             Aplicar Portada
@@ -242,6 +354,8 @@ import { FormsModule } from '@angular/forms';
   `,
 })
 export class WebcamCoverModalComponent implements OnDestroy {
+  private readonly api = inject(Api);
+
   public readonly coverSelected = output<string>();
   public readonly closed = output<void>();
 
@@ -251,6 +365,15 @@ export class WebcamCoverModalComponent implements OnDestroy {
   protected readonly imageUrl = signal<string>('');
   protected readonly selectedCoverUrl = signal<string | null>(null);
   protected readonly webcamActive = signal<boolean>(false);
+  protected readonly uploading = signal<boolean>(false);
+  protected readonly errorMessage = signal<string | null>(null);
+  protected readonly urlPreviewError = signal<boolean>(false);
+
+  protected readonly urlValida = computed(() => esUrlPortadaValida(this.imageUrl()));
+  protected readonly canConfirm = computed(
+    () =>
+      !this.uploading() && (this.mode() === 'URL' ? this.urlValida() : !!this.selectedCoverUrl()),
+  );
 
   private mediaStream: MediaStream | null = null;
 
@@ -259,15 +382,27 @@ export class WebcamCoverModalComponent implements OnDestroy {
   }
 
   protected setMode(newMode: 'URL' | 'FILE' | 'WEBCAM'): void {
+    if (this.uploading()) {
+      return;
+    }
     this.mode.set(newMode);
+    this.errorMessage.set(null);
+    this.urlPreviewError.set(false);
     if (newMode !== 'WEBCAM') {
       this.stopWebcam();
     } else {
-      this.startWebcam();
+      void this.startWebcam();
     }
   }
 
+  protected onImageUrlChange(value: string): void {
+    this.imageUrl.set(value);
+    this.errorMessage.set(null);
+    this.urlPreviewError.set(false);
+  }
+
   protected async startWebcam(): Promise<void> {
+    this.errorMessage.set(null);
     try {
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         this.mediaStream = await navigator.mediaDevices.getUserMedia({
@@ -280,9 +415,12 @@ export class WebcamCoverModalComponent implements OnDestroy {
             this.videoElement.nativeElement.srcObject = this.mediaStream;
           }
         }, 100);
+      } else {
+        this.errorMessage.set('El navegador no permite acceder a la cámara web.');
       }
     } catch {
       this.webcamActive.set(false);
+      this.errorMessage.set('No fue posible acceder a la cámara web. Verifica los permisos.');
     }
   }
 
@@ -294,42 +432,64 @@ export class WebcamCoverModalComponent implements OnDestroy {
     this.webcamActive.set(false);
   }
 
-  protected takeSnapshot(): void {
-    if (!this.videoElement?.nativeElement) return;
+  protected async takeSnapshot(): Promise<void> {
+    if (!this.videoElement?.nativeElement || this.uploading()) return;
     const video = this.videoElement.nativeElement;
     const canvas = document.createElement('canvas');
     canvas.width = video.videoWidth || 640;
     canvas.height = video.videoHeight || 480;
     const ctx = canvas.getContext('2d');
-    if (ctx) {
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-      this.selectedCoverUrl.set(dataUrl);
-      this.stopWebcam();
+    if (!ctx) {
+      this.errorMessage.set('No fue posible capturar la imagen desde la cámara.');
+      return;
+    }
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve, 'image/jpeg', 0.85);
+    });
+    this.stopWebcam();
+
+    if (!blob) {
+      this.errorMessage.set('No fue posible procesar la fotografía capturada.');
+      return;
+    }
+
+    const file = new File([blob], `portada-webcam-${Date.now()}.jpg`, {
+      type: 'image/jpeg',
+    });
+    await this.subirArchivoPortada(file);
+  }
+
+  protected onFileDropped(event: DragEvent): void {
+    event.preventDefault();
+    if (this.uploading()) {
+      return;
+    }
+    const file = event.dataTransfer?.files?.[0];
+    if (file) {
+      void this.subirArchivoPortada(file);
     }
   }
 
   protected onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
-    if (input.files && input.files[0]) {
-      const file = input.files[0];
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const result = e.target?.result as string;
-        if (result) {
-          this.selectedCoverUrl.set(result);
-        }
-      };
-      reader.readAsDataURL(file);
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) {
+      void this.subirArchivoPortada(file);
     }
   }
 
   protected onImageError(): void {
-    // Si falla la URL
+    this.urlPreviewError.set(true);
   }
 
   protected confirmSelection(): void {
-    const url = this.mode() === 'URL' ? this.imageUrl() : this.selectedCoverUrl();
+    if (!this.canConfirm()) {
+      return;
+    }
+    const url = this.mode() === 'URL' ? this.imageUrl().trim() : this.selectedCoverUrl();
     if (url) {
       this.coverSelected.emit(url);
     }
@@ -337,6 +497,9 @@ export class WebcamCoverModalComponent implements OnDestroy {
   }
 
   protected closeModal(): void {
+    if (this.uploading()) {
+      return;
+    }
     this.stopWebcam();
     this.closed.emit();
   }
@@ -345,6 +508,36 @@ export class WebcamCoverModalComponent implements OnDestroy {
   protected onBackdropMouseDown(event: MouseEvent): void {
     if (event.target === event.currentTarget) {
       this.closeModal();
+    }
+  }
+
+  private async subirArchivoPortada(file: File): Promise<void> {
+    this.errorMessage.set(null);
+
+    if (
+      !ALLOWED_COVER_MIME_TYPES.includes(file.type as (typeof ALLOWED_COVER_MIME_TYPES)[number])
+    ) {
+      this.errorMessage.set('Formato no permitido. Usa una imagen JPG, PNG o WEBP.');
+      return;
+    }
+
+    if (file.size <= 0 || file.size > MAX_COVER_SIZE_BYTES) {
+      this.errorMessage.set('La imagen supera el tamaño máximo permitido de 5 MB.');
+      return;
+    }
+
+    this.uploading.set(true);
+    try {
+      const respuesta = await this.api.invoke(subirArchivoStorage, {
+        carpeta: 'portadas',
+        body: { file },
+      });
+      this.selectedCoverUrl.set(respuesta.url);
+    } catch (error: unknown) {
+      this.selectedCoverUrl.set(null);
+      this.errorMessage.set(mensajeDeError(error, 'No fue posible subir la imagen de portada.'));
+    } finally {
+      this.uploading.set(false);
     }
   }
 }

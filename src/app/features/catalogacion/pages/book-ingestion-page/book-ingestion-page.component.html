@@ -346,7 +346,7 @@
           >
             @if (coverPreview(); as cover) {
               <img
-                [src]="cover"
+                [src]="cover | archivoUrl"
                 alt="Portada del libro"
                 class="w-full h-full object-cover transition-transform group-hover:scale-105"
               />
