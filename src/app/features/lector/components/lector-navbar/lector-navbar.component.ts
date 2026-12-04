@@ -10,12 +10,13 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { ThemeToggleComponent } from '../../../../shared/components/theme-toggle/theme-toggle.component';
 
 /** Barra de navegación única del portal del lector con soporte móvil (RNF-03). */
 @Component({
   selector: 'app-lector-navbar',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, ThemeToggleComponent],
   templateUrl: './lector-navbar.component.html',
   host: {
     class: 'contents',
@@ -35,9 +36,10 @@ export class LectorNavbarComponent {
 
   protected readonly isMobileMenuOpen = signal<boolean>(false);
 
-  protected readonly claseActiva = 'bg-indigo-50 font-semibold text-indigo-700 shadow-2xs';
+  protected readonly claseActiva =
+    'bg-indigo-50 font-semibold text-indigo-700 shadow-2xs dark:bg-indigo-500/20 dark:text-indigo-300';
   protected readonly claseInactiva =
-    'text-slate-600 transition-all hover:bg-white/60 hover:text-slate-900';
+    'text-slate-600 transition-all hover:bg-white/60 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white';
 
   protected readonly nombreCompleto = computed(() => {
     const usuario = this.auth.currentUser();

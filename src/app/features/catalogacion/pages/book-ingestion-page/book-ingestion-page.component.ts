@@ -17,6 +17,7 @@ import { Ripple } from 'primeng/ripple';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CreateBookInventoryDto } from '../../../../core/api/models/create-book-inventory-dto';
 import { BookCatalogService as InventoryCatalogService } from '../../../../core/services/book-catalog.service';
+import { ThemeToggleComponent } from '../../../../shared/components/theme-toggle/theme-toggle.component';
 import { BarcodeScannerModalComponent } from '../../components/barcode-scanner-modal/barcode-scanner-modal.component';
 import { WebcamCoverModalComponent } from '../../components/webcam-cover-modal/webcam-cover-modal.component';
 import { AutorDTO, CategoriaDTO, FormatoMaterial, TipoAdquisicion } from '../../models/libro.model';
@@ -32,6 +33,7 @@ import { MostradorCirculacionService } from '../../../circulacion/services/mostr
     Ripple,
     BarcodeScannerModalComponent,
     WebcamCoverModalComponent,
+    ThemeToggleComponent,
   ],
   templateUrl: './book-ingestion-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -2,7 +2,7 @@
 
 <div
   id="credencial-page-root"
-  class="relative min-h-screen bg-[#f8fafc] pb-20 font-sans text-slate-800 selection:bg-indigo-500 selection:text-white"
+  class="relative min-h-screen bg-[#f8fafc] pb-20 font-sans text-slate-800 selection:bg-indigo-500 selection:text-white dark:bg-slate-950 dark:text-slate-100"
 >
   <!-- Mesh decorativo de fondo -->
   <div
@@ -10,10 +10,10 @@
     aria-hidden="true"
   >
     <div
-      class="absolute -top-24 left-1/4 h-[420px] w-[620px] rounded-full bg-indigo-100/60 blur-[130px]"
+      class="absolute -top-24 left-1/4 h-[420px] w-[620px] rounded-full bg-indigo-100/60 blur-[130px] dark:bg-indigo-900/25"
     ></div>
     <div
-      class="absolute right-0 bottom-10 h-[420px] w-[520px] rounded-full bg-emerald-100/50 blur-[140px]"
+      class="absolute right-0 bottom-10 h-[420px] w-[520px] rounded-full bg-emerald-100/50 blur-[140px] dark:bg-emerald-900/20"
     ></div>
   </div>
 
@@ -27,28 +27,34 @@
   <main id="credencial-main" class="relative z-10 mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
     @if (loading()) {
       <div class="animate-pulse space-y-6" aria-label="Cargando credencial digital">
-        <div class="h-7 w-2/3 rounded-full bg-slate-200"></div>
-        <div class="h-4 w-1/2 rounded-full bg-slate-100"></div>
+        <div class="h-7 w-2/3 rounded-full bg-slate-200 dark:bg-slate-800"></div>
+        <div class="h-4 w-1/2 rounded-full bg-slate-100 dark:bg-slate-800/60"></div>
         <div class="grid gap-6 lg:grid-cols-12">
-          <div class="h-[460px] rounded-3xl bg-slate-200/70 lg:col-span-7"></div>
-          <div class="h-[460px] rounded-3xl bg-slate-200/70 lg:col-span-5"></div>
+          <div
+            class="h-[460px] rounded-3xl bg-slate-200/70 lg:col-span-7 dark:bg-slate-800/70"
+          ></div>
+          <div
+            class="h-[460px] rounded-3xl bg-slate-200/70 lg:col-span-5 dark:bg-slate-800/70"
+          ></div>
         </div>
       </div>
     } @else if (error()) {
       <section
-        class="mx-auto mt-10 max-w-2xl rounded-3xl border border-rose-200 bg-white p-8 text-center shadow-xs"
+        class="mx-auto mt-10 max-w-2xl rounded-3xl border border-rose-200 bg-white p-8 text-center shadow-xs dark:border-rose-800/70 dark:bg-slate-900"
       >
         <div
-          class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600"
+          class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400"
         >
           <i class="pi pi-exclamation-triangle text-xl"></i>
         </div>
-        <h1 class="mt-4 text-2xl font-bold text-slate-900">No pudimos cargar tu credencial</h1>
-        <p class="mt-2 text-sm leading-relaxed text-slate-500">{{ error() }}</p>
+        <h1 class="mt-4 text-2xl font-bold text-slate-900 dark:text-slate-100">
+          No pudimos cargar tu credencial
+        </h1>
+        <p class="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">{{ error() }}</p>
         <button
           type="button"
           (click)="cargar()"
-          class="mt-6 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
+          class="mt-6 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
         >
           <i class="pi pi-refresh text-xs"></i>
           Reintentar
@@ -60,14 +66,14 @@
         <div class="flex flex-wrap items-center gap-2">
           @if (bloqueado()) {
             <span
-              class="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-[10px] font-bold tracking-wide text-rose-700 uppercase"
+              class="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-[10px] font-bold tracking-wide text-rose-700 uppercase dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-300"
             >
               <i class="pi pi-ban text-[10px]"></i>
               {{ tieneMultas() ? 'Con adeudo' : 'Con préstamos vencidos' }}
             </span>
           } @else {
             <span
-              class="inline-flex items-center gap-2 rounded-full border border-emerald-200/60 bg-emerald-50 px-3 py-1.5 text-[10px] font-bold tracking-wide text-emerald-700 uppercase"
+              class="inline-flex items-center gap-2 rounded-full border border-emerald-200/60 bg-emerald-50 px-3 py-1.5 text-[10px] font-bold tracking-wide text-emerald-700 uppercase dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-300"
             >
               <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
               Estatus: Alumno activo / regular
@@ -75,14 +81,14 @@
           }
           @if (credencialQr()?.estaActiva) {
             <span
-              class="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 font-mono text-[10px] font-bold tracking-wide text-blue-700 uppercase"
+              class="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 font-mono text-[10px] font-bold tracking-wide text-blue-700 uppercase dark:border-blue-800/70 dark:bg-blue-950/50 dark:text-blue-300"
             >
               <i class="pi pi-key text-[10px]"></i>
               Llave digital activa
             </span>
           } @else {
             <span
-              class="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 font-mono text-[10px] font-bold tracking-wide text-amber-700 uppercase"
+              class="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 font-mono text-[10px] font-bold tracking-wide text-amber-700 uppercase dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-300"
             >
               <i class="pi pi-exclamation-circle text-[10px]"></i>
               Llave digital inactiva
@@ -90,10 +96,12 @@
           }
         </div>
 
-        <h1 class="mt-5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+        <h1
+          class="mt-5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-slate-100"
+        >
           Mi Credencial Digital Universitaria
         </h1>
-        <p class="mt-2 max-w-3xl text-sm leading-relaxed text-slate-500">
+        <p class="mt-2 max-w-3xl text-sm leading-relaxed text-slate-500 dark:text-slate-400">
           Identificación oficial para préstamo en sala, mostrador y acceso al acervo bibliotecario
           físico.
         </p>
@@ -102,7 +110,7 @@
       @if (bloqueado()) {
         <div
           role="alert"
-          class="mt-6 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 print:hidden"
+          class="mt-6 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 print:hidden dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
         >
           @if (tieneMultas()) {
             <p class="font-bold">Circulación bloqueada por adeudo: {{ montoMultas() }} MXN</p>
@@ -126,14 +134,14 @@
           <div id="credencial-impresion">
             <article
               id="credencial-card-print"
-              class="credencial-card relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-5 shadow-md sm:p-7"
+              class="credencial-card relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-5 shadow-md sm:p-7 dark:border-slate-800"
             >
               <div class="grid grid-cols-1 gap-6 sm:grid-cols-[minmax(0,1fr)_190px] sm:gap-5">
                 <!-- Datos del estudiante -->
                 <div class="flex min-w-0 flex-col gap-5 sm:flex-row sm:gap-5">
                   <div class="flex shrink-0 flex-col items-center">
                     <div
-                      class="relative h-36 w-28 overflow-hidden rounded-xl border-4 border-white bg-slate-100 shadow-md ring-1 ring-slate-200"
+                      class="relative h-36 w-28 overflow-hidden rounded-xl border-4 border-white bg-slate-100 shadow-md ring-1 ring-slate-200 dark:border-slate-800 dark:bg-slate-800 dark:ring-slate-700 print:border-white print:ring-slate-200"
                     >
                       @if (fotoUrl(); as foto) {
                         <img
@@ -144,7 +152,7 @@
                         />
                       } @else {
                         <div
-                          class="flex h-full w-full items-center justify-center bg-linear-to-br from-slate-200 to-slate-300 text-2xl font-extrabold text-slate-600"
+                          class="flex h-full w-full items-center justify-center bg-linear-to-br from-slate-200 to-slate-300 text-2xl font-extrabold text-slate-600 dark:from-slate-700 dark:to-slate-800 dark:text-slate-200"
                         >
                           {{ iniciales() }}
                         </div>
@@ -155,50 +163,64 @@
                         VALIDADO
                       </span>
                     </div>
-                    <span class="mt-2 font-mono text-[10px] font-bold text-slate-500">
+                    <span
+                      class="mt-2 font-mono text-[10px] font-bold text-slate-500 dark:text-slate-400"
+                    >
                       ID: {{ idCredencial() }}
                     </span>
                   </div>
 
                   <div class="min-w-0 flex-1">
-                    <p class="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase">
+                    <p
+                      class="text-[10px] font-bold tracking-[0.18em] text-indigo-600 uppercase dark:text-indigo-400 print:text-indigo-600"
+                    >
                       {{ nivelAcademico() }}
                     </p>
-                    <h2 class="mt-1 truncate text-xl font-extrabold text-slate-900">
+                    <h2
+                      class="mt-1 truncate text-xl font-extrabold text-slate-900 dark:text-slate-100 print:text-slate-900"
+                    >
                       {{ nombreCompleto() }}
                     </h2>
-                    <p class="mt-0.5 font-mono text-xs text-slate-500">
+                    <p
+                      class="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400 print:text-slate-500"
+                    >
                       Matrícula: {{ matricula() }}
                     </p>
 
                     <div class="mt-5 space-y-3">
                       <div>
                         <p
-                          class="font-mono text-[9px] font-bold tracking-wider text-slate-400 uppercase"
+                          class="font-mono text-[9px] font-bold tracking-wider text-slate-400 uppercase dark:text-slate-500"
                         >
                           Programa académico
                         </p>
-                        <p class="mt-0.5 text-sm leading-snug font-semibold text-slate-700">
+                        <p
+                          class="mt-0.5 text-sm leading-snug font-semibold text-slate-700 dark:text-slate-200 print:text-slate-700"
+                        >
                           {{ programa() }}
                         </p>
                       </div>
                       <div>
                         <p
-                          class="font-mono text-[9px] font-bold tracking-wider text-slate-400 uppercase"
+                          class="font-mono text-[9px] font-bold tracking-wider text-slate-400 uppercase dark:text-slate-500"
                         >
                           Facultad / Instituto
                         </p>
-                        <p class="mt-0.5 text-sm leading-snug font-semibold text-slate-700">
+                        <p
+                          class="mt-0.5 text-sm leading-snug font-semibold text-slate-700 dark:text-slate-200 print:text-slate-700"
+                        >
                           {{ facultad() }}
                         </p>
                       </div>
                       <div>
                         <p
-                          class="font-mono text-[9px] font-bold tracking-wider text-slate-400 uppercase"
+                          class="font-mono text-[9px] font-bold tracking-wider text-slate-400 uppercase dark:text-slate-500"
                         >
                           Vigencia
                         </p>
-                        <p class="mt-0.5 font-mono text-xs font-bold text-slate-800">
+                        <p
+                          class="mt-0.5 font-mono text-xs font-bold text-slate-800 dark:text-slate-100 print:text-slate-800"
+                        >
                           {{ vigencia() }}
                         </p>
                       </div>
@@ -206,11 +228,13 @@
                   </div>
                 </div>
 
-                <!-- Llave digital y QR -->
+                <!-- Llave digital y QR (siempre sobre bg-white para garantizar contraste óptimo de escaneo) -->
                 <div
-                  class="flex flex-col items-center justify-center border-t border-slate-200 pt-5 sm:border-l sm:border-t-0 sm:pr-0 sm:pl-5 sm:pt-0"
+                  class="flex flex-col items-center justify-center border-t border-slate-200 pt-5 sm:border-l sm:border-t-0 sm:pr-0 sm:pl-5 sm:pt-0 dark:border-slate-800 print:border-slate-200"
                 >
-                  <div class="mb-2 flex w-full items-center justify-center gap-2 text-indigo-600">
+                  <div
+                    class="mb-2 flex w-full items-center justify-center gap-2 text-indigo-600 dark:text-indigo-400 print:text-indigo-600"
+                  >
                     <i class="pi pi-shield text-xs"></i>
                     <span class="font-mono text-[10px] font-bold tracking-widest uppercase">
                       Llave digital
@@ -237,7 +261,7 @@
                       }
                     </span>
                     <span
-                      class="text-[11px] font-semibold text-indigo-600 group-hover:underline print:hidden"
+                      class="text-[11px] font-semibold text-indigo-600 group-hover:underline print:hidden dark:text-indigo-400"
                     >
                       <i class="pi pi-search mr-1 text-[10px]"></i>
                       Tocar para ampliar QR
@@ -248,11 +272,18 @@
             </article>
 
             <section
-              class="mt-4 rounded-2xl border border-slate-200 bg-white p-4"
+              class="mt-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 print:border-slate-200 print:bg-white"
               aria-labelledby="terminos-carnet"
             >
-              <h3 id="terminos-carnet" class="text-xs font-bold text-slate-900">Términos de uso</h3>
-              <ol class="mt-2 list-decimal space-y-1 pl-4 text-xs text-slate-600">
+              <h3
+                id="terminos-carnet"
+                class="text-xs font-bold text-slate-900 dark:text-slate-100 print:text-slate-900"
+              >
+                Términos de uso
+              </h3>
+              <ol
+                class="mt-2 list-decimal space-y-1 pl-4 text-xs text-slate-600 dark:text-slate-300 print:text-slate-600"
+              >
                 @for (termino of terminos; track termino) {
                   <li>{{ termino }}</li>
                 }
@@ -266,7 +297,7 @@
               type="button"
               (click)="descargarPdf()"
               [disabled]="generandoPdf()"
-              class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-indigo-600 dark:hover:bg-indigo-500"
             >
               @if (generandoPdf()) {
                 <i class="pi pi-spin pi-spinner text-xs"></i>
@@ -278,7 +309,7 @@
             <button
               type="button"
               (click)="imprimir()"
-              class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-xs font-semibold text-slate-800 shadow-sm transition-colors hover:bg-slate-50"
+              class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-xs font-semibold text-slate-800 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <i class="pi pi-print text-xs"></i>
               Imprimir
@@ -288,30 +319,34 @@
 
         <!-- ---------- Columna derecha: estado del lector ---------- -->
         <section
-          class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs lg:col-span-5 print:hidden"
+          class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs lg:col-span-5 print:hidden dark:border-slate-800 dark:bg-slate-900"
         >
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-3">
               <div
-                class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"
+                class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300"
               >
                 <i class="pi pi-id-card text-base"></i>
               </div>
               <div>
-                <h2 class="text-base font-bold text-slate-900">Estado del Lector</h2>
-                <p class="font-mono text-[10px] text-slate-400">Circulación en tiempo real</p>
+                <h2 class="text-base font-bold text-slate-900 dark:text-slate-100">
+                  Estado del Lector
+                </h2>
+                <p class="font-mono text-[10px] text-slate-400 dark:text-slate-500">
+                  Circulación en tiempo real
+                </p>
               </div>
             </div>
 
             @if (tieneMultas()) {
               <span
-                class="shrink-0 rounded-full bg-rose-50 px-2.5 py-1 font-mono text-[10px] font-bold text-rose-700"
+                class="shrink-0 rounded-full bg-rose-50 px-2.5 py-1 font-mono text-[10px] font-bold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
               >
                 CON ADEUDO: {{ montoMultas() }} MXN
               </span>
             } @else {
               <span
-                class="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-700"
+                class="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
               >
                 SIN MULTAS
               </span>
@@ -321,22 +356,26 @@
           <div class="mt-6">
             <div class="flex items-end justify-between gap-3">
               <div>
-                <p class="font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                <p
+                  class="font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase dark:text-slate-500"
+                >
                   Cupo de préstamos
                 </p>
-                <p class="mt-1 text-lg font-extrabold text-slate-900">
+                <p class="mt-1 text-lg font-extrabold text-slate-900 dark:text-slate-100">
                   {{ prestamosActivos() }}
-                  <span class="text-sm font-medium text-slate-400"
+                  <span class="text-sm font-medium text-slate-400 dark:text-slate-500"
                     >de {{ cupoMaximo() }} en uso</span
                   >
                 </p>
               </div>
-              <span class="font-mono text-xs font-bold text-indigo-600">
+              <span class="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400">
                 {{ porcentajeUso() }}%
               </span>
             </div>
 
-            <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              class="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+            >
               <div
                 class="h-full rounded-full bg-linear-to-r from-indigo-500 to-indigo-700 transition-all duration-500"
                 [style.width.%]="porcentajeUso()"
@@ -344,70 +383,72 @@
             </div>
 
             <div
-              class="mt-2 flex items-center justify-between font-mono text-[10px] text-slate-500"
+              class="mt-2 flex items-center justify-between font-mono text-[10px] text-slate-500 dark:text-slate-400"
             >
               <span>{{ prestamosActivos() }} libros activos</span>
               <span>{{ espaciosDisponibles() }} espacios disponibles</span>
             </div>
           </div>
 
-          <div class="my-6 h-px bg-slate-100"></div>
+          <div class="my-6 h-px bg-slate-100 dark:bg-slate-800"></div>
 
           <div>
-            <h3 class="font-mono text-[10px] font-bold tracking-[0.16em] text-slate-400 uppercase">
+            <h3
+              class="font-mono text-[10px] font-bold tracking-[0.16em] text-slate-400 uppercase dark:text-slate-500"
+            >
               Ejemplares en posesión
             </h3>
 
             <ul class="mt-3 space-y-3">
               @for (prestamo of prestamos(); track prestamo.id) {
                 <li
-                  class="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 transition-colors hover:border-indigo-200 hover:bg-indigo-50/40"
+                  class="rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 transition-colors hover:border-indigo-200 hover:bg-indigo-50/40 dark:border-slate-800 dark:bg-slate-800/60 dark:hover:border-indigo-700/60 dark:hover:bg-indigo-950/30"
                 >
                   <div class="flex items-start gap-3">
                     <div
-                      class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600"
+                      class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300"
                     >
                       <i class="pi pi-book text-xs"></i>
                     </div>
                     <div class="min-w-0 flex-1">
                       <p
-                        class="truncate text-xs font-bold text-slate-900"
+                        class="truncate text-xs font-bold text-slate-900 dark:text-slate-100"
                         [title]="prestamo.titulo"
                       >
                         {{ prestamo.titulo }}
                       </p>
-                      <p class="mt-0.5 truncate text-[10px] text-slate-400">
+                      <p class="mt-0.5 truncate text-[10px] text-slate-400 dark:text-slate-500">
                         {{ prestamo.autor }}
                       </p>
                       <div class="mt-1.5 flex flex-wrap items-center gap-2">
-                        <span class="font-mono text-[10px] text-slate-500">
+                        <span class="font-mono text-[10px] text-slate-500 dark:text-slate-400">
                           Devolución: {{ formatearFecha(prestamo.fechaLimite) }}
                         </span>
                         @switch (prestamo.urgencia) {
                           @case ('VENCIDO') {
                             <span
-                              class="rounded-full bg-rose-50 px-2 py-0.5 font-mono text-[9px] font-bold text-rose-700"
+                              class="rounded-full bg-rose-50 px-2 py-0.5 font-mono text-[9px] font-bold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
                             >
                               Vencido
                             </span>
                           }
                           @case ('POR_VENCER') {
                             <span
-                              class="rounded-full bg-amber-50 px-2 py-0.5 font-mono text-[9px] font-bold text-amber-700"
+                              class="rounded-full bg-amber-50 px-2 py-0.5 font-mono text-[9px] font-bold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
                             >
                               Por vencer
                             </span>
                           }
                           @default {
                             <span
-                              class="rounded-full bg-emerald-50 px-2 py-0.5 font-mono text-[9px] font-bold text-emerald-700"
+                              class="rounded-full bg-emerald-50 px-2 py-0.5 font-mono text-[9px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
                             >
                               En tiempo
                             </span>
                           }
                         }
                       </div>
-                      <p class="mt-1 text-[10px] text-slate-400">
+                      <p class="mt-1 text-[10px] text-slate-400 dark:text-slate-500">
                         {{ diasRestantesTexto(prestamo) }}
                       </p>
                     </div>
@@ -415,13 +456,13 @@
                 </li>
               } @empty {
                 <li
-                  class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-6 text-center"
+                  class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-6 text-center dark:border-slate-700 dark:bg-slate-800/40"
                 >
                   <i class="pi pi-check-circle text-lg text-emerald-500"></i>
-                  <p class="mt-2 text-xs font-semibold text-slate-600">
+                  <p class="mt-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
                     No tienes ejemplares en posesión
                   </p>
-                  <p class="mt-1 text-[10px] text-slate-400">
+                  <p class="mt-1 text-[10px] text-slate-400 dark:text-slate-500">
                     Tu cupo está completamente disponible.
                   </p>
                 </li>
@@ -431,7 +472,7 @@
 
           <a
             routerLink="/lector"
-            class="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100"
+            class="mt-6 flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100 dark:border-indigo-800/70 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
           >
             <i class="pi pi-arrow-right-arrow-left text-xs"></i>
             Gestionar mis préstamos
@@ -442,11 +483,11 @@
       <!-- ==================== POLÍTICAS Y TÉRMINOS ==================== -->
       <section id="politicas" class="mt-12 print:hidden">
         <div class="flex flex-wrap items-end justify-between gap-3">
-          <h2 class="text-xl font-bold tracking-tight text-slate-900">
+          <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
             ⚖️ Políticas y Términos de Servicio
           </h2>
           <span
-            class="font-mono text-[10px] font-semibold tracking-widest text-slate-400 uppercase"
+            class="font-mono text-[10px] font-semibold tracking-widest text-slate-400 uppercase dark:text-slate-500"
           >
             Reglamento general vigente
           </span>
@@ -454,84 +495,88 @@
 
         <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <article
-            class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs transition-shadow hover:shadow-md"
+            class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
           >
             <div
-              class="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 text-purple-600"
+              class="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-300"
             >
               <i class="pi pi-book text-sm"></i>
             </div>
             <h3
-              class="mt-4 font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase"
+              class="mt-4 font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase dark:text-slate-500"
             >
               Límite permitido
             </h3>
-            <p class="mt-1 text-base font-extrabold text-slate-900">
+            <p class="mt-1 text-base font-extrabold text-slate-900 dark:text-slate-100">
               {{ cupoMaximo() }} Libros Simultáneos
             </p>
-            <p class="mt-2 text-[11px] leading-relaxed text-slate-500">
+            <p class="mt-2 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
               Préstamo en acervo general y salas especializadas para estudiantes con credencial
               vigente.
             </p>
           </article>
 
           <article
-            class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs transition-shadow hover:shadow-md"
+            class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
           >
             <div
-              class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600"
+              class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300"
             >
               <i class="pi pi-clock text-sm"></i>
             </div>
             <h3
-              class="mt-4 font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase"
+              class="mt-4 font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase dark:text-slate-500"
             >
               Plazo ordinario
             </h3>
-            <p class="mt-1 text-base font-extrabold text-slate-900">
+            <p class="mt-1 text-base font-extrabold text-slate-900 dark:text-slate-100">
               {{ diasPrestamo() }} Días Naturales
             </p>
-            <p class="mt-2 text-[11px] leading-relaxed text-slate-500">
+            <p class="mt-2 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
               Duración estándar por ejemplar a domicilio, con fecha límite sellada en tu cuenta
               electrónica.
             </p>
           </article>
 
           <article
-            class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs transition-shadow hover:shadow-md"
+            class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
           >
             <div
-              class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"
+              class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300"
             >
               <i class="pi pi-refresh text-sm"></i>
             </div>
             <h3
-              class="mt-4 font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase"
+              class="mt-4 font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase dark:text-slate-500"
             >
               Gestión en línea
             </h3>
-            <p class="mt-1 text-base font-extrabold text-slate-900">Hasta 2 Renovaciones</p>
-            <p class="mt-2 text-[11px] leading-relaxed text-slate-500">
+            <p class="mt-1 text-base font-extrabold text-slate-900 dark:text-slate-100">
+              Hasta 2 Renovaciones
+            </p>
+            <p class="mt-2 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
               Realizables desde el portal web o la app siempre y cuando el ejemplar no tenga
               reservaciones de otros usuarios.
             </p>
           </article>
 
           <article
-            class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs transition-shadow hover:shadow-md"
+            class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs transition-shadow hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
           >
             <div
-              class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"
+              class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300"
             >
               <i class="pi pi-desktop text-sm"></i>
             </div>
             <h3
-              class="mt-4 font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase"
+              class="mt-4 font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase dark:text-slate-500"
             >
               Horario de mostrador
             </h3>
-            <p class="mt-1 text-base font-extrabold text-slate-900">07:00 a 21:00 hrs</p>
-            <p class="mt-2 text-[11px] leading-relaxed text-slate-500">
+            <p class="mt-1 text-base font-extrabold text-slate-900 dark:text-slate-100">
+              07:00 a 21:00 hrs
+            </p>
+            <p class="mt-2 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
               Atención del personal de biblioteca para préstamos y devoluciones.
             </p>
           </article>
@@ -552,22 +597,27 @@
     [style]="{ width: '92vw', maxWidth: '440px' }"
     [contentStyle]="{ padding: '0' }"
   >
-    <div class="relative bg-white p-6 sm:p-8">
+    <div class="relative bg-white p-6 sm:p-8 dark:bg-slate-900">
       <button
         type="button"
         (click)="qrModalVisible.set(false)"
         aria-label="Cerrar visor de QR"
-        class="absolute top-4 right-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+        class="absolute top-4 right-4 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
       >
         <i class="pi pi-times text-sm"></i>
       </button>
 
       <div class="text-center">
-        <p class="font-mono text-[10px] font-bold tracking-[0.2em] text-indigo-600 uppercase">
+        <p
+          class="font-mono text-[10px] font-bold tracking-[0.2em] text-indigo-600 uppercase dark:text-indigo-400"
+        >
           Llave digital
         </p>
-        <h3 class="mt-1 text-lg font-extrabold text-slate-900">Código QR de acceso</h3>
+        <h3 class="mt-1 text-lg font-extrabold text-slate-900 dark:text-slate-100">
+          Código QR de acceso
+        </h3>
 
+        <!-- Contenedor blanco puro para garantizar contraste del QR al escanear -->
         <div
           class="mx-auto mt-5 flex aspect-square w-full max-w-[320px] items-center justify-center rounded-2xl border border-slate-200 bg-white p-3 shadow-inner"
         >
@@ -582,16 +632,20 @@
           }
         </div>
 
-        <p class="mt-4 text-sm font-bold text-slate-900">{{ nombreCompleto() }}</p>
-        <p class="mt-0.5 font-mono text-xs text-slate-500">Matrícula: {{ matricula() }}</p>
-        <p class="mt-4 text-[11px] leading-relaxed text-slate-400">
+        <p class="mt-4 text-sm font-bold text-slate-900 dark:text-slate-100">
+          {{ nombreCompleto() }}
+        </p>
+        <p class="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">
+          Matrícula: {{ matricula() }}
+        </p>
+        <p class="mt-4 text-[11px] leading-relaxed text-slate-400 dark:text-slate-500">
           Acerca este código al lector óptico del mostrador.
         </p>
 
         <button
           type="button"
           (click)="qrModalVisible.set(false)"
-          class="mt-5 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
+          class="mt-5 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
         >
           Cerrar
           <kbd class="rounded border border-white/20 px-1.5 py-0.5 font-mono text-[10px]">Esc</kbd>

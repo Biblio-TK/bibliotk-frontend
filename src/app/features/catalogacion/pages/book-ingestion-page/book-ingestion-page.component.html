@@ -1,22 +1,24 @@
 <div
-  [class.min-h-screen]="!embedded()"
-  [class.bg-[#f8f9fa]]="!embedded()"
-  class="text-slate-800 font-sans relative selection:bg-[#1e3a8a] selection:text-white flex flex-col justify-between pb-28"
+  [class]="
+    !embedded()
+      ? 'min-h-screen bg-[#f8f9fa] dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans relative selection:bg-[#1e3a8a] selection:text-white flex flex-col justify-between pb-28'
+      : 'text-slate-800 dark:text-slate-100 font-sans relative selection:bg-[#1e3a8a] selection:text-white flex flex-col justify-between pb-28'
+  "
 >
   @if (!embedded()) {
     <!-- Background Ambient Mesh -->
     <div class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
       <div
-        class="absolute -top-24 right-1/4 w-[600px] h-[400px] rounded-full bg-blue-100/50 blur-[130px]"
+        class="absolute -top-24 right-1/4 w-[600px] h-[400px] rounded-full bg-blue-100/50 blur-[130px] dark:bg-blue-900/20"
       ></div>
       <div
-        class="absolute bottom-10 left-10 w-[500px] h-[400px] rounded-full bg-indigo-100/60 blur-[140px]"
+        class="absolute bottom-10 left-10 w-[500px] h-[400px] rounded-full bg-indigo-100/60 blur-[140px] dark:bg-indigo-900/25"
       ></div>
     </div>
 
     <!-- Header Sticky Navigation (Modo Standalone) -->
     <header
-      class="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-slate-200/80 px-4 sm:px-8 py-3.5 shadow-2xs"
+      class="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-slate-200/80 px-4 sm:px-8 py-3.5 shadow-2xs dark:bg-slate-900/90 dark:border-slate-800"
     >
       <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">
@@ -24,7 +26,7 @@
             pRipple
             type="button"
             (click)="navigateBack()"
-            class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200/80 transition-colors flex items-center gap-1.5 cursor-pointer"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200/80 transition-colors flex items-center gap-1.5 cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200"
           >
             <svg
               class="w-4 h-4"
@@ -37,13 +39,15 @@
             </svg>
             <span>Volver [F3]</span>
           </button>
-          <span class="text-slate-300 font-light">|</span>
+          <span class="text-slate-300 font-light dark:text-slate-700">|</span>
           <div class="flex items-baseline gap-2">
-            <h1 class="font-display text-xl font-semibold text-slate-900 tracking-tight">
+            <h1
+              class="font-display text-xl font-semibold text-slate-900 tracking-tight dark:text-slate-100"
+            >
               Alta de Nuevo Material Bibliográfico
             </h1>
             <span
-              class="font-mono text-[10px] font-bold text-indigo-700 uppercase px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 hidden sm:inline-block"
+              class="font-mono text-[10px] font-bold text-indigo-700 uppercase px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 hidden sm:inline-block dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/70"
             >
               Catalogación e Inducción Física
             </span>
@@ -51,18 +55,19 @@
         </div>
 
         <div class="flex items-center gap-3">
+          <app-theme-toggle variant="pill" />
           <span
-            class="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"
+            class="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70"
           >
             <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
             MODO INDIVIDUAL (ISBNDB / GOOGLE)
           </span>
           @if (currentUser(); as user) {
             <div class="text-right hidden lg:block">
-              <p class="text-xs font-bold text-slate-900 leading-tight">
+              <p class="text-xs font-bold text-slate-900 leading-tight dark:text-slate-100">
                 {{ user.nombre }} {{ user.apellidos }}
               </p>
-              <p class="text-[11px] text-slate-500 font-mono">
+              <p class="text-[11px] text-slate-500 font-mono dark:text-slate-400">
                 {{ user.rol }}
               </p>
             </div>
@@ -73,23 +78,27 @@
   } @else {
     <!-- Breadcrumb Header cuando está incorporado con el Sidebar del Dashboard -->
     <div
-      class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 mb-2"
+      class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 mb-2 dark:border-slate-800"
     >
       <div>
         <div class="flex items-center gap-2 mb-1">
-          <span class="text-[10px] font-mono font-bold tracking-wider text-indigo-600 uppercase">
+          <span
+            class="text-[10px] font-mono font-bold tracking-wider text-indigo-600 uppercase dark:text-indigo-400"
+          >
             Módulo de Catálogo / Alta de Material
           </span>
           <span
-            class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hidden sm:inline-block"
+            class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hidden sm:inline-block dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70"
           >
             Modo Individual (ISBNdb / Google Books)
           </span>
         </div>
-        <h2 class="text-2xl sm:text-3xl font-serif font-bold text-slate-900 tracking-tight">
+        <h2
+          class="text-2xl sm:text-3xl font-serif font-bold text-slate-900 tracking-tight dark:text-slate-100"
+        >
           Alta de Nuevo Material Bibliográfico
         </h2>
-        <p class="text-xs text-slate-500 mt-0.5">
+        <p class="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
           Ingreso de títulos, captura fotográfica de cubiertas y asignación topográfica Dewey.
         </p>
       </div>
@@ -99,10 +108,10 @@
           pRipple
           type="button"
           (click)="navigateBack()"
-          class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 shadow-2xs transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+          class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 shadow-2xs transition-all flex items-center gap-2 cursor-pointer active:scale-95 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200"
         >
           <svg
-            class="w-3.5 h-3.5 text-slate-500"
+            class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -129,19 +138,17 @@
     @if (toastMessage(); as toast) {
       <div
         class="p-4 rounded-2xl border text-xs font-medium flex items-center justify-between shadow-xs transition-all animate-fade-in"
-        [class.bg-emerald-50]="toast.type === 'success'"
-        [class.border-emerald-200]="toast.type === 'success'"
-        [class.text-emerald-900]="toast.type === 'success'"
-        [class.bg-blue-50]="toast.type === 'info'"
-        [class.border-blue-200]="toast.type === 'info'"
-        [class.text-blue-900]="toast.type === 'info'"
-        [class.bg-rose-50]="toast.type === 'error'"
-        [class.border-rose-200]="toast.type === 'error'"
-        [class.text-rose-900]="toast.type === 'error'"
+        [class]="
+          toast.type === 'success'
+            ? 'bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-950/50 dark:border-emerald-800/70 dark:text-emerald-200'
+            : toast.type === 'info'
+              ? 'bg-blue-50 border-blue-200 text-blue-900 dark:bg-blue-950/50 dark:border-blue-800/70 dark:text-blue-200'
+              : 'bg-rose-50 border-rose-200 text-rose-900 dark:bg-rose-950/50 dark:border-rose-800/70 dark:text-rose-200'
+        "
       >
         <div class="flex items-center gap-2.5">
           <span
-            class="font-bold uppercase tracking-wider text-[10px] px-2 py-0.5 rounded bg-white/70"
+            class="font-bold uppercase tracking-wider text-[10px] px-2 py-0.5 rounded bg-white/70 dark:bg-slate-900/70"
           >
             {{ toast.type }}
           </span>
@@ -150,7 +157,7 @@
         <button
           type="button"
           (click)="toastMessage.set(null)"
-          class="text-slate-400 hover:text-slate-700 cursor-pointer"
+          class="text-slate-400 hover:text-slate-700 cursor-pointer dark:hover:text-slate-200"
         >
           ✕
         </button>
@@ -159,13 +166,13 @@
 
     <!-- 1. BARRA SUPERIOR DE ESCÁNER & CONSULTA ISBN -->
     <section
-      class="liquid-glass rounded-3xl p-5 border border-white/90 shadow-sm relative overflow-hidden"
+      class="liquid-glass rounded-3xl p-5 border border-white/90 shadow-sm relative overflow-hidden dark:border-slate-800 dark:bg-slate-900/90"
     >
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="flex-1 space-y-1">
           <label
             for="isbnInput"
-            class="block font-mono text-[11px] font-bold text-[#1e3a8a] uppercase tracking-wider"
+            class="block font-mono text-[11px] font-bold text-[#1e3a8a] uppercase tracking-wider dark:text-indigo-400"
           >
             // ESCÁNER DE CÓDIGO DE BARRAS / CONSULTA ISBN
           </label>
@@ -179,10 +186,10 @@
                 (input)="onIsbnInput($event)"
                 (keydown.enter)="consultarIsbn()"
                 placeholder="Escanee o ingrese ISBN-10 / 13 (ej. 978-0134494166)"
-                class="w-full pl-10 pr-20 py-2.5 rounded-2xl border border-indigo-200 bg-white/90 text-sm font-mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 shadow-2xs transition-all"
+                class="w-full pl-10 pr-20 py-2.5 rounded-2xl border border-indigo-200 bg-white/90 text-sm font-mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 shadow-2xs transition-all dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-indigo-400 dark:focus:ring-indigo-900/40"
               />
               <svg
-                class="w-5 h-5 text-indigo-500 absolute left-3 top-1/2 -translate-y-1/2"
+                class="w-5 h-5 text-indigo-500 absolute left-3 top-1/2 -translate-y-1/2 dark:text-indigo-400"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -198,7 +205,7 @@
                 <button
                   type="button"
                   (click)="isbnInput.set('')"
-                  class="absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded-full transition-colors cursor-pointer"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded-full transition-colors cursor-pointer dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"
                 >
                   LIMPIAR
                 </button>
@@ -210,7 +217,7 @@
               type="button"
               (click)="consultarIsbn()"
               [disabled]="isLoading()"
-              class="w-full sm:w-auto px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs shadow-sm flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+              class="w-full sm:w-auto px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs shadow-sm flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 dark:bg-indigo-600 dark:hover:bg-indigo-500"
             >
               @if (isLoading()) {
                 <span
@@ -236,7 +243,7 @@
               pRipple
               type="button"
               (click)="openOpticalScanner()"
-              class="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs border border-indigo-200 flex items-center justify-center gap-2 transition-all cursor-pointer"
+              class="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs border border-indigo-200 flex items-center justify-center gap-2 transition-all cursor-pointer dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 dark:text-indigo-300 dark:border-indigo-800/70"
             >
               <svg
                 class="w-4 h-4"
@@ -259,16 +266,18 @@
         <div class="flex items-center gap-3 self-end lg:self-center">
           @if (apiStatus(); as status) {
             <div
-              class="px-3 py-1.5 rounded-2xl bg-white/90 border border-slate-200 shadow-2xs font-mono text-[11px]"
+              class="px-3 py-1.5 rounded-2xl bg-white/90 border border-slate-200 shadow-2xs font-mono text-[11px] dark:bg-slate-800 dark:border-slate-700"
             >
-              <span class="text-slate-400 block text-[9px] uppercase">Fuente de Datos:</span>
-              <span class="font-bold text-slate-800"
+              <span class="text-slate-400 block text-[9px] uppercase dark:text-slate-500"
+                >Fuente de Datos:</span
+              >
+              <span class="font-bold text-slate-800 dark:text-slate-100"
                 >{{ status.source }} ({{ status.latencyMs }}ms)</span
               >
             </div>
           } @else {
             <div
-              class="px-3 py-1.5 rounded-2xl bg-white/70 border border-slate-200/80 font-mono text-[11px] text-slate-400"
+              class="px-3 py-1.5 rounded-2xl bg-white/70 border border-slate-200/80 font-mono text-[11px] text-slate-400 dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-400"
             >
               ● Servicios Activos: Google Books / OpenLibrary
             </div>
@@ -280,14 +289,17 @@
     <!-- Fallback Callout Banner (Modo Alta Manual) -->
     @if (isManualMode()) {
       <div
-        class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium flex items-start gap-3 shadow-2xs animate-fade-in"
+        class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium flex items-start gap-3 shadow-2xs animate-fade-in dark:bg-amber-950/50 dark:border-amber-800/70 dark:text-amber-200"
       >
-        <span class="p-2 rounded-xl bg-amber-100 text-amber-800 font-bold shrink-0">⚠️</span>
+        <span
+          class="p-2 rounded-xl bg-amber-100 text-amber-800 font-bold shrink-0 dark:bg-amber-900/60 dark:text-amber-200"
+          >⚠️</span
+        >
         <div>
-          <p class="font-bold text-amber-950 text-sm">
+          <p class="font-bold text-amber-950 text-sm dark:text-amber-100">
             No se encontraron metadatos para el ISBN ingresado (o no cuenta con ISBN).
           </p>
-          <p class="text-amber-800 mt-0.5">
+          <p class="text-amber-800 mt-0.5 dark:text-amber-300">
             El formulario se ha configurado en modo de <strong>Captura Manual</strong> (RF-07).
             Puede ingresar el título, autores, editorial y adjuntar o capturar la portada
             directamente.
@@ -305,21 +317,23 @@
       <!-- COLUMNA IZQUIERDA: REGISTRO VISUAL (4 COLS) -->
       <div class="lg:col-span-4 space-y-5">
         <div
-          class="bg-white/90 rounded-3xl p-6 border border-slate-200/80 shadow-xs flex flex-col items-center"
+          class="bg-white/90 rounded-3xl p-6 border border-slate-200/80 shadow-xs flex flex-col items-center dark:bg-slate-900 dark:border-slate-800"
         >
-          <div class="w-full flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-            <h3 class="text-xs font-mono font-bold text-slate-600 uppercase">
+          <div
+            class="w-full flex items-center justify-between pb-3 border-b border-slate-100 mb-4 dark:border-slate-800"
+          >
+            <h3 class="text-xs font-mono font-bold text-slate-600 uppercase dark:text-slate-300">
               Portada del Libro (Aspect 2:3)
             </h3>
             @if (bookForm.get('extraidoDeApi')?.value) {
               <span
-                class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70"
               >
                 Carátula de API
               </span>
             } @else {
               <span
-                class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200"
+                class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/70"
               >
                 Captura Manual
               </span>
@@ -328,7 +342,7 @@
 
           <!-- Portada Box -->
           <div
-            class="relative w-48 h-68 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-300 overflow-hidden flex flex-col items-center justify-center shadow-md group transition-all hover:border-indigo-400"
+            class="relative w-48 h-68 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-300 overflow-hidden flex flex-col items-center justify-center shadow-md group transition-all hover:border-indigo-400 dark:bg-slate-800 dark:border-slate-700 dark:hover:border-indigo-500"
           >
             @if (coverPreview(); as cover) {
               <img
@@ -357,7 +371,7 @@
             } @else {
               <div class="text-center p-4">
                 <svg
-                  class="w-12 h-12 mx-auto text-slate-400 mb-2 group-hover:text-indigo-500 transition-colors"
+                  class="w-12 h-12 mx-auto text-slate-400 mb-2 group-hover:text-indigo-500 transition-colors dark:text-slate-500"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -367,8 +381,12 @@
                   <circle cx="9" cy="9" r="2" />
                   <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
                 </svg>
-                <p class="text-xs font-bold text-slate-600">Sin carátula asignada</p>
-                <p class="text-[11px] text-slate-400 mt-0.5">Suba una imagen o use la cámara</p>
+                <p class="text-xs font-bold text-slate-600 dark:text-slate-300">
+                  Sin carátula asignada
+                </p>
+                <p class="text-[11px] text-slate-400 mt-0.5 dark:text-slate-500">
+                  Suba una imagen o use la cámara
+                </p>
               </div>
             }
           </div>
@@ -378,10 +396,10 @@
             <button
               type="button"
               (click)="openCoverModal()"
-              class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700"
             >
               <svg
-                class="w-3.5 h-3.5 text-slate-600"
+                class="w-3.5 h-3.5 text-slate-600 dark:text-slate-300"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -397,10 +415,10 @@
             <button
               type="button"
               (click)="openCoverModal()"
-              class="w-full py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs border border-indigo-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              class="w-full py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs border border-indigo-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 dark:text-indigo-300 dark:border-indigo-800/70"
             >
               <svg
-                class="w-3.5 h-3.5 text-indigo-600"
+                class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -417,17 +435,17 @@
 
           <!-- Metadatos de control técnico -->
           <div
-            class="w-full mt-5 pt-4 border-t border-slate-100 space-y-2 text-xs font-mono text-slate-500"
+            class="w-full mt-5 pt-4 border-t border-slate-100 space-y-2 text-xs font-mono text-slate-500 dark:border-slate-800 dark:text-slate-400"
           >
             <div class="flex justify-between">
               <span>ISBN-13:</span>
-              <span class="font-bold text-slate-800">{{
+              <span class="font-bold text-slate-800 dark:text-slate-200">{{
                 bookForm.get('isbn')?.value || 'N/A'
               }}</span>
             </div>
             <div class="flex justify-between">
               <span>ISBN-10:</span>
-              <span class="font-bold text-slate-800">{{
+              <span class="font-bold text-slate-800 dark:text-slate-200">{{
                 bookForm.get('isbn10')?.value || 'N/A'
               }}</span>
             </div>
@@ -436,6 +454,7 @@
               <span
                 class="font-bold"
                 [class.text-emerald-700]="bookForm.get('extraidoDeApi')?.value"
+                [class.dark:text-emerald-400]="bookForm.get('extraidoDeApi')?.value"
               >
                 {{ bookForm.get('extraidoDeApi')?.value ? 'SÍ (Automático)' : 'NO (Manual)' }}
               </span>
@@ -446,16 +465,22 @@
 
       <!-- COLUMNA DERECHA: METADATOS BIBLIOGRÁFICOS (8 COLS) -->
       <div
-        class="lg:col-span-8 bg-white/90 rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-5"
+        class="lg:col-span-8 bg-white/90 rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-5 dark:bg-slate-900 dark:border-slate-800"
       >
-        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+        <div
+          class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800"
+        >
           <div>
-            <h2 class="text-lg font-bold text-slate-900 tracking-tight">
+            <h2 class="text-lg font-bold text-slate-900 tracking-tight dark:text-slate-100">
               Información Bibliográfica
             </h2>
-            <p class="text-xs text-slate-500">Metadatos del libro para el catálogo general</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Metadatos del libro para el catálogo general
+            </p>
           </div>
-          <span class="text-xs font-mono text-slate-400">* Campos obligatorios</span>
+          <span class="text-xs font-mono text-slate-400 dark:text-slate-500"
+            >* Campos obligatorios</span
+          >
         </div>
 
         <!-- Título Principal & Subtítulo -->
@@ -463,7 +488,7 @@
           <div>
             <label
               for="titulo"
-              class="block font-mono text-[11px] font-bold text-slate-700 uppercase mb-1"
+              class="block font-mono text-[11px] font-bold text-slate-700 uppercase mb-1 dark:text-slate-200"
             >
               Título Principal *
             </label>
@@ -473,17 +498,19 @@
               formControlName="titulo"
               (input)="autoSuggestSignatura()"
               placeholder="Ej. Clean Code: A Handbook of Agile Software Craftsmanship"
-              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] text-base font-bold text-slate-900 focus:bg-white focus:border-indigo-600 focus:outline-none transition-colors"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] text-base font-bold text-slate-900 focus:bg-white focus:border-indigo-600 focus:outline-none transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
             />
             @if (bookForm.get('titulo')?.touched && bookForm.get('titulo')?.invalid) {
-              <p class="text-[11px] text-rose-600 mt-1">El título principal es obligatorio.</p>
+              <p class="text-[11px] text-rose-600 mt-1 dark:text-rose-400">
+                El título principal es obligatorio.
+              </p>
             }
           </div>
 
           <div>
             <label
               for="subtitulo"
-              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1"
+              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
             >
               Subtítulo / Mención Paralela
             </label>
@@ -492,14 +519,18 @@
               type="text"
               formControlName="subtitulo"
               placeholder="Ej. Manual de estilo para el desarrollo ágil de software"
-              class="w-full px-4 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-sans text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none"
+              class="w-full px-4 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-sans text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
             />
           </div>
         </div>
 
         <!-- Lista Interactiva de Autores -->
-        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
-          <span class="block font-mono text-[11px] font-bold text-slate-700 uppercase">
+        <div
+          class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3 dark:bg-slate-800/60 dark:border-slate-700"
+        >
+          <span
+            class="block font-mono text-[11px] font-bold text-slate-700 uppercase dark:text-slate-200"
+          >
             Autores y Responsabilidad Editorial
           </span>
 
@@ -507,7 +538,7 @@
           <div class="flex flex-wrap gap-2">
             @for (autor of authorsList(); track $index) {
               <div
-                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium border shadow-2xs bg-white border-slate-200"
+                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium border shadow-2xs bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-700"
               >
                 <button
                   type="button"
@@ -517,29 +548,33 @@
                 >
                   @if (autor.esPrincipal) {
                     <span
-                      class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-indigo-100 text-indigo-800"
+                      class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300"
                     >
                       Autor [aut]
                     </span>
                   } @else {
                     <span
-                      class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-100 text-slate-500 hover:bg-slate-200"
+                      class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700"
                     >
                       Coautor
                     </span>
                   }
                 </button>
-                <span class="font-bold text-slate-800">{{ autor.nombreCompleto }}</span>
+                <span class="font-bold text-slate-800 dark:text-slate-100">{{
+                  autor.nombreCompleto
+                }}</span>
                 <button
                   type="button"
                   (click)="removeAuthor($index)"
-                  class="text-slate-400 hover:text-rose-600 cursor-pointer text-xs ml-1"
+                  class="text-slate-400 hover:text-rose-600 cursor-pointer text-xs ml-1 dark:hover:text-rose-400"
                 >
                   ✕
                 </button>
               </div>
             } @empty {
-              <p class="text-xs text-slate-400 italic">No hay autores registrados todavía.</p>
+              <p class="text-xs text-slate-400 italic dark:text-slate-500">
+                No hay autores registrados todavía.
+              </p>
             }
           </div>
 
@@ -549,7 +584,7 @@
               #newAuthorInput
               type="text"
               placeholder="Nombre del autor o entidad..."
-              class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-indigo-600"
+              class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:border-indigo-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               (keydown.enter)="$event.preventDefault(); addAuthor(newAuthorInput)"
             />
             <button
@@ -567,7 +602,7 @@
           <div>
             <label
               for="editorial"
-              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1"
+              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
             >
               Editorial / Publicador
             </label>
@@ -576,14 +611,14 @@
               type="text"
               formControlName="editorial"
               placeholder="Ej. Pearson Prentice Hall"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs focus:bg-white focus:border-indigo-600 focus:outline-none"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
             />
           </div>
 
           <div>
             <label
               for="anioPublicacion"
-              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1"
+              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
             >
               Año Publicación
             </label>
@@ -592,14 +627,14 @@
               type="number"
               formControlName="anioPublicacion"
               placeholder="Ej. 2022"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-mono focus:bg-white focus:border-indigo-600 focus:outline-none"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-mono text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
             />
           </div>
 
           <div>
             <label
               for="edicion"
-              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1"
+              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
             >
               Edición
             </label>
@@ -608,21 +643,21 @@
               type="text"
               formControlName="edicion"
               placeholder="Ej. 1ra Edición"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs focus:bg-white focus:border-indigo-600 focus:outline-none"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
             />
           </div>
 
           <div>
             <label
               for="idioma"
-              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1"
+              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
             >
               Idioma
             </label>
             <select
               id="idioma"
               formControlName="idioma"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs focus:bg-white focus:border-indigo-600 focus:outline-none"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
             >
               <option value="Español">Español</option>
               <option value="Inglés">Inglés</option>
@@ -635,7 +670,7 @@
           <div>
             <label
               for="numeroPaginas"
-              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1"
+              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
             >
               Nº de Páginas
             </label>
@@ -644,14 +679,14 @@
               type="number"
               formControlName="numeroPaginas"
               placeholder="Ej. 464"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-mono focus:bg-white focus:border-indigo-600 focus:outline-none"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-mono text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
             />
           </div>
 
           <div>
             <label
               for="categoriaId"
-              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1"
+              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
             >
               Categoría Temática
             </label>
@@ -659,7 +694,7 @@
               id="categoriaId"
               formControlName="categoriaId"
               (change)="autoSuggestSignatura()"
-              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs focus:bg-white focus:border-indigo-600 focus:outline-none"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
             >
               @for (cat of categorias; track cat.id) {
                 <option [value]="cat.id">{{ cat.nombre }}</option>
@@ -672,7 +707,7 @@
         <div>
           <label
             for="descripcion"
-            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1"
+            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
           >
             Sinopsis / Resumen Bibliográfico
           </label>
@@ -681,7 +716,7 @@
             rows="4"
             formControlName="descripcion"
             placeholder="Ingrese un resumen del contenido o tabla de materias del libro..."
-            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-sans text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-sans text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
           ></textarea>
         </div>
       </div>
@@ -689,13 +724,13 @@
 
     <!-- 2.1 CONFIGURACIÓN DEL LOTE Y FORMATO DEL MATERIAL -->
     <section
-      class="bg-white/90 rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-5"
+      class="bg-white/90 rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-5 dark:bg-slate-900 dark:border-slate-800"
     >
-      <div class="pb-4 border-b border-slate-100">
-        <h2 class="text-lg font-bold text-slate-900 tracking-tight">
+      <div class="pb-4 border-b border-slate-100 dark:border-slate-800">
+        <h2 class="text-lg font-bold text-slate-900 tracking-tight dark:text-slate-100">
           Configuración del Lote y Formato
         </h2>
-        <p class="text-xs text-slate-500 mt-0.5">
+        <p class="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
           Define cuántos ejemplares se generarán y si el material es físico o digital.
         </p>
       </div>
@@ -704,7 +739,7 @@
         <div>
           <label
             for="cantidadCopias"
-            class="block font-mono text-[11px] font-bold text-slate-700 uppercase mb-1"
+            class="block font-mono text-[11px] font-bold text-slate-700 uppercase mb-1 dark:text-slate-200"
           >
             Cantidad de Copias / Ejemplares *
           </label>
@@ -713,7 +748,7 @@
               type="button"
               (click)="adjustCopies(-1)"
               aria-label="Disminuir cantidad de copias"
-              class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm cursor-pointer"
+              class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200"
             >
               −
             </button>
@@ -723,36 +758,41 @@
               min="1"
               max="100"
               formControlName="cantidadCopias"
-              class="w-24 px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-sm font-mono font-bold text-slate-900 text-center focus:bg-white focus:border-indigo-600 focus:outline-none"
+              class="w-24 px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-sm font-mono font-bold text-slate-900 text-center focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
             />
             <button
               type="button"
               (click)="adjustCopies(1)"
               aria-label="Aumentar cantidad de copias"
-              class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm cursor-pointer"
+              class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200"
             >
               +
             </button>
-            <span class="text-[11px] text-slate-400 font-mono">1 a 100</span>
+            <span class="text-[11px] text-slate-400 font-mono dark:text-slate-500">1 a 100</span>
           </div>
           @if (bookForm.get('cantidadCopias')?.touched && bookForm.get('cantidadCopias')?.invalid) {
-            <p class="text-[11px] text-rose-600 mt-1">Ingresa un valor entre 1 y 100.</p>
+            <p class="text-[11px] text-rose-600 mt-1 dark:text-rose-400">
+              Ingresa un valor entre 1 y 100.
+            </p>
           }
         </div>
 
         <div>
-          <span class="block font-mono text-[11px] font-bold text-slate-700 uppercase mb-1">
+          <span
+            class="block font-mono text-[11px] font-bold text-slate-700 uppercase mb-1 dark:text-slate-200"
+          >
             Formato del Material *
           </span>
-          <div class="inline-flex rounded-xl bg-slate-100 p-1 gap-1">
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 gap-1 dark:bg-slate-800">
             <button
               type="button"
               (click)="setFormato('FISICO')"
               class="px-4 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-              [class.bg-white]="bookForm.get('formato')?.value === 'FISICO'"
-              [class.text-indigo-700]="bookForm.get('formato')?.value === 'FISICO'"
-              [class.shadow-xs]="bookForm.get('formato')?.value === 'FISICO'"
-              [class.text-slate-500]="bookForm.get('formato')?.value !== 'FISICO'"
+              [class]="
+                bookForm.get('formato')?.value === 'FISICO'
+                  ? 'bg-white text-indigo-700 shadow-xs dark:bg-slate-900 dark:text-indigo-300'
+                  : 'text-slate-500 dark:text-slate-400'
+              "
             >
               <i class="pi pi-book mr-1.5 text-[11px]"></i>
               FÍSICO
@@ -761,10 +801,11 @@
               type="button"
               (click)="setFormato('DIGITAL')"
               class="px-4 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-              [class.bg-white]="bookForm.get('formato')?.value === 'DIGITAL'"
-              [class.text-indigo-700]="bookForm.get('formato')?.value === 'DIGITAL'"
-              [class.shadow-xs]="bookForm.get('formato')?.value === 'DIGITAL'"
-              [class.text-slate-500]="bookForm.get('formato')?.value !== 'DIGITAL'"
+              [class]="
+                bookForm.get('formato')?.value === 'DIGITAL'
+                  ? 'bg-white text-indigo-700 shadow-xs dark:bg-slate-900 dark:text-indigo-300'
+                  : 'text-slate-500 dark:text-slate-400'
+              "
             >
               <i class="pi pi-desktop mr-1.5 text-[11px]"></i>
               DIGITAL
@@ -775,7 +816,7 @@
             <div class="mt-3">
               <label
                 for="urlRecursoDigital"
-                class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1"
+                class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
               >
                 Enlace al Recurso Digital
               </label>
@@ -784,7 +825,7 @@
                 type="url"
                 formControlName="urlRecursoDigital"
                 placeholder="https://repositorio.utt.edu.mx/..."
-                class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
               />
             </div>
           }
@@ -794,23 +835,23 @@
 
     <!-- 3. SECCIÓN DE INDUCCIÓN FÍSICA DEL EJEMPLAR (INVENTARIO) -->
     <section
-      class="bg-white/90 rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-5"
+      class="bg-white/90 rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-5 dark:bg-slate-900 dark:border-slate-800"
     >
       <div
-        class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-2"
+        class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-2 dark:border-slate-800"
       >
         <div>
           <div class="flex items-center gap-2">
-            <h2 class="text-lg font-bold text-slate-900 tracking-tight">
+            <h2 class="text-lg font-bold text-slate-900 tracking-tight dark:text-slate-100">
               Inducción Física de Ejemplar (RF-06, RF-12)
             </h2>
             <span
-              class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-blue-50 text-blue-800 border border-blue-200"
+              class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800/70"
             >
               Primera Copia para Inventario
             </span>
           </div>
-          <p class="text-xs text-slate-500 mt-0.5">
+          <p class="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
             Parametrización de signatura Dewey, código de barras interno y ubicación en estantería
           </p>
         </div>
@@ -818,7 +859,7 @@
         <button
           type="button"
           (click)="regenerateInventoryCode()"
-          class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto"
+          class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200"
         >
           🔄 Generar Nuevo Código de Inventario
         </button>
@@ -828,7 +869,7 @@
         <div>
           <label
             for="codigoInventario"
-            class="block font-mono text-[11px] font-bold text-slate-700 uppercase mb-1"
+            class="block font-mono text-[11px] font-bold text-slate-700 uppercase mb-1 dark:text-slate-200"
           >
             Código de Inventario *
           </label>
@@ -836,19 +877,19 @@
             id="codigoInventario"
             type="text"
             formControlName="codigoInventario"
-            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-100 font-mono text-sm font-bold text-indigo-900 focus:outline-none"
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-100 font-mono text-sm font-bold text-indigo-900 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-indigo-300"
           />
           @if (
             bookForm.get('codigoInventario')?.touched && bookForm.get('codigoInventario')?.invalid
           ) {
-            <p class="text-[11px] text-rose-600 mt-1">Requerido.</p>
+            <p class="text-[11px] text-rose-600 mt-1 dark:text-rose-400">Requerido.</p>
           }
         </div>
 
         <div>
           <label
             for="signaturaTopografica"
-            class="block font-mono text-[11px] font-bold text-slate-700 uppercase mb-1"
+            class="block font-mono text-[11px] font-bold text-slate-700 uppercase mb-1 dark:text-slate-200"
           >
             Signatura Topográfica *
           </label>
@@ -857,20 +898,20 @@
             type="text"
             formControlName="signaturaTopografica"
             placeholder="Ej. QA76.73.C153 D76"
-            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] font-mono text-sm font-bold text-slate-900 focus:bg-white focus:border-indigo-600 focus:outline-none"
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] font-mono text-sm font-bold text-slate-900 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
           />
           @if (
             bookForm.get('signaturaTopografica')?.touched &&
             bookForm.get('signaturaTopografica')?.invalid
           ) {
-            <p class="text-[11px] text-rose-600 mt-1">Requerido.</p>
+            <p class="text-[11px] text-rose-600 mt-1 dark:text-rose-400">Requerido.</p>
           }
         </div>
 
         <div>
           <label
             for="pasillo"
-            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1"
+            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
           >
             Pasillo *
           </label>
@@ -879,14 +920,14 @@
             type="text"
             formControlName="pasillo"
             placeholder="Ej. Pasillo A-02"
-            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none"
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
           />
         </div>
 
         <div>
           <label
             for="estante"
-            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1"
+            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
           >
             Estante / Mueble *
           </label>
@@ -895,14 +936,14 @@
             type="text"
             formControlName="estante"
             placeholder="Ej. Estante 04"
-            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none"
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
           />
         </div>
 
         <div>
           <label
             for="nivelRepisa"
-            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1"
+            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
           >
             Nivel / Repisa
           </label>
@@ -911,21 +952,21 @@
             type="text"
             formControlName="nivelRepisa"
             placeholder="Ej. Repisa 3 (Superior)"
-            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
           />
         </div>
 
         <div>
           <label
             for="adquisicion"
-            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1"
+            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
           >
             Modo de Adquisición
           </label>
           <select
             id="adquisicion"
             formControlName="adquisicion"
-            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium focus:bg-white focus:border-indigo-600 focus:outline-none"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
           >
             <option value="COMPRA">COMPRA DIRECTA</option>
             <option value="DONACION">DONACIÓN / CONVENIO</option>
@@ -936,7 +977,7 @@
         <div>
           <label
             for="costoEstimado"
-            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1"
+            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
           >
             Costo Estimado ($ MXN)
           </label>
@@ -946,14 +987,14 @@
             step="0.50"
             formControlName="costoEstimado"
             placeholder="Ej. 450.00"
-            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-mono text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-mono text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
           />
         </div>
 
         <div>
           <label
             for="donadorOProveedor"
-            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1"
+            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
           >
             Proveedor / Donador
           </label>
@@ -962,7 +1003,7 @@
             type="text"
             formControlName="donadorOProveedor"
             placeholder="Ej. Pearson Education S.A."
-            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
           />
         </div>
       </div>
@@ -971,7 +1012,7 @@
 
   <!-- 4. STICKY FOOTER BAR WITH ACTION SHORTCUTS -->
   <footer
-    class="fixed bottom-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-slate-200/90 px-4 sm:px-8 py-3.5 shadow-2xl transition-all"
+    class="fixed bottom-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-slate-200/90 px-4 sm:px-8 py-3.5 shadow-2xl transition-all dark:bg-slate-900/95 dark:border-slate-800"
     [class.left-0]="!embedded()"
     [class.inset-x-0]="!embedded()"
     [class.md:left-64]="embedded()"
@@ -983,10 +1024,10 @@
         <button
           type="button"
           (click)="saveDraft()"
-          class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs border border-slate-300/80 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+          class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs border border-slate-300/80 transition-colors flex items-center justify-center gap-1.5 cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700"
         >
           <svg
-            class="w-4 h-4 text-slate-600"
+            class="w-4 h-4 text-slate-600 dark:text-slate-300"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -1002,7 +1043,7 @@
         <button
           type="button"
           (click)="limpiarFormulario()"
-          class="px-3.5 py-2.5 rounded-xl hover:bg-rose-50 text-slate-500 hover:text-rose-700 font-medium text-xs transition-colors cursor-pointer"
+          class="px-3.5 py-2.5 rounded-xl hover:bg-rose-50 text-slate-500 hover:text-rose-700 font-medium text-xs transition-colors cursor-pointer dark:text-slate-400 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
         >
           🔄 Limpiar Formulario
         </button>
@@ -1015,7 +1056,7 @@
           type="button"
           (click)="onSubmit()"
           [disabled]="isSaving()"
-          class="flex-1 sm:flex-initial px-6 py-3 rounded-xl bg-slate-950 hover:bg-black text-white font-semibold text-xs tracking-tight shadow-xl shadow-slate-950/20 flex items-center justify-center gap-2.5 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          class="flex-1 sm:flex-initial px-6 py-3 rounded-xl bg-slate-950 hover:bg-black text-white font-semibold text-xs tracking-tight shadow-xl shadow-slate-950/20 flex items-center justify-center gap-2.5 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed dark:bg-indigo-600 dark:hover:bg-indigo-500"
         >
           @if (isSaving()) {
             <span
@@ -1024,7 +1065,7 @@
             <span>Guardando...</span>
           } @else {
             <svg
-              class="w-4.5 h-4.5 text-indigo-400"
+              class="w-4.5 h-4.5 text-indigo-400 dark:text-white"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"

@@ -125,18 +125,18 @@ export class SyncPanelComponent {
     const base = 'inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ';
     switch (estado) {
       case 'PENDIENTE':
-        return `${base}bg-amber-100 text-amber-800 border-amber-200`;
+        return `${base}bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/70`;
       case 'SINCRONIZADO':
-        return `${base}bg-emerald-100 text-emerald-800 border-emerald-200`;
+        return `${base}bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70`;
       case 'CONFLICTO':
-        return `${base}bg-rose-100 text-rose-800 border-rose-200`;
+        return `${base}bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/70`;
     }
   }
 
   protected claseTipo(tipo: TransaccionOfflineItem['tipoOperacion']): string {
     const base = 'inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ';
     return tipo === 'PRESTAMO'
-      ? `${base}bg-indigo-50 text-indigo-700 border-indigo-200`
-      : `${base}bg-sky-50 text-sky-700 border-sky-200`;
+      ? `${base}bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/70`
+      : `${base}bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/70`;
   }
 }

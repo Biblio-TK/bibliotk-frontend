@@ -30,23 +30,27 @@ const ESTATUS: Record<
 > = {
   EN_TIEMPO: {
     texto: 'En tiempo',
-    clase: 'text-emerald-700 bg-emerald-50 border-emerald-200',
-    borde: 'border-slate-200 border-l-emerald-500',
+    clase:
+      'text-emerald-700 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70',
+    borde: 'border-slate-200 border-l-emerald-500 dark:border-slate-800 dark:border-l-emerald-500',
   },
   POR_VENCER: {
     texto: 'Por vencer',
-    clase: 'text-amber-800 bg-amber-50 border-amber-200',
-    borde: 'border-amber-200 border-l-amber-500',
+    clase:
+      'text-amber-800 bg-amber-50 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/70',
+    borde: 'border-amber-200 border-l-amber-500 dark:border-amber-800/70 dark:border-l-amber-500',
   },
   VENCIDO: {
     texto: 'Vencido',
-    clase: 'text-rose-700 bg-rose-50 border-rose-200',
-    borde: 'border-rose-200 border-l-rose-500',
+    clase:
+      'text-rose-700 bg-rose-50 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/70',
+    borde: 'border-rose-200 border-l-rose-500 dark:border-rose-800/70 dark:border-l-rose-500',
   },
   DEVUELTO: {
     texto: 'Devuelto',
-    clase: 'text-slate-600 bg-slate-50 border-slate-200',
-    borde: 'border-slate-200 border-l-slate-400',
+    clase:
+      'text-slate-600 bg-slate-50 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+    borde: 'border-slate-200 border-l-slate-400 dark:border-slate-800 dark:border-l-slate-500',
   },
 };
 
@@ -57,9 +61,18 @@ const MOTIVO_MULTA: Record<MultaDetalladaDto['motivo'], string> = {
 };
 
 const ESTADO_MULTA: Record<MultaDetalladaDto['estado'], { texto: string; clase: string }> = {
-  PENDIENTE: { texto: 'Pendiente', clase: 'bg-rose-50 text-rose-700' },
-  PAGADA_EFECTIVO: { texto: 'Pagada', clase: 'bg-emerald-50 text-emerald-700' },
-  CONDONADA: { texto: 'Condonada', clase: 'bg-slate-100 text-slate-600' },
+  PENDIENTE: {
+    texto: 'Pendiente',
+    clase: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300',
+  },
+  PAGADA_EFECTIVO: {
+    texto: 'Pagada',
+    clase: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
+  },
+  CONDONADA: {
+    texto: 'Condonada',
+    clase: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+  },
 };
 
 function porcentaje(parte: number, total: number): number {
