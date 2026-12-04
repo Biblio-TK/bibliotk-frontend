@@ -14,6 +14,11 @@ export interface RegenerarCredencialQr$Params {
    * Identificador único UUID v4 del usuario en `public.usuarios`.
    */
   id: string;
+
+  /**
+   * Prueba MFA de un solo uso para la acción USUARIO_CREDENCIAL_REGENERAR. Obligatoria para personal con MFA.
+   */
+  'X-MFA-Proof'?: string;
 }
 
 export function regenerarCredencialQr(
@@ -25,6 +30,7 @@ export function regenerarCredencialQr(
   const rb = new RequestBuilder(rootUrl, regenerarCredencialQr.PATH, 'post');
   if (params) {
     rb.path('id', params.id, {});
+    rb.header('X-MFA-Proof', params['X-MFA-Proof'], {});
   }
 
   return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(

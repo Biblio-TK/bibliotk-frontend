@@ -15,6 +15,11 @@ export interface PagarMultaEfectivo$Params {
    * ID de la multa.
    */
   id: string;
+
+  /**
+   * Prueba MFA de un solo uso para la acción MULTA_PAGO_EFECTIVO. Obligatoria para personal con MFA.
+   */
+  'X-MFA-Proof'?: string;
   body: PagarMultaEfectivoDto;
 }
 
@@ -27,6 +32,7 @@ export function pagarMultaEfectivo(
   const rb = new RequestBuilder(rootUrl, pagarMultaEfectivo.PATH, 'patch');
   if (params) {
     rb.path('id', params.id, {});
+    rb.header('X-MFA-Proof', params['X-MFA-Proof'], {});
     rb.body(params.body, 'application/json');
   }
 

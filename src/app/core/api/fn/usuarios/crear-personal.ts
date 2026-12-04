@@ -11,6 +11,10 @@ import { CrearPersonalDto } from '../../models/crear-personal-dto';
 import { UsuarioPublicoDto } from '../../models/usuario-publico-dto';
 
 export interface CrearPersonal$Params {
+  /**
+   * Prueba MFA de un solo uso para la acción PERSONAL_CREAR. Obligatoria para personal con MFA.
+   */
+  'X-MFA-Proof'?: string;
   body: CrearPersonalDto;
 }
 
@@ -22,6 +26,7 @@ export function crearPersonal(
 ): Observable<StrictHttpResponse<UsuarioPublicoDto>> {
   const rb = new RequestBuilder(rootUrl, crearPersonal.PATH, 'post');
   if (params) {
+    rb.header('X-MFA-Proof', params['X-MFA-Proof'], {});
     rb.body(params.body, 'application/json');
   }
 

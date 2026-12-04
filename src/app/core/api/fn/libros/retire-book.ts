@@ -14,6 +14,11 @@ export interface RetireBook$Params {
    * Identificador único UUID del libro.
    */
   id: string;
+
+  /**
+   * Prueba MFA de un solo uso para la acción LIBRO_BAJA. Obligatoria para personal con MFA.
+   */
+  'X-MFA-Proof'?: string;
 }
 
 export function retireBook(
@@ -25,6 +30,7 @@ export function retireBook(
   const rb = new RequestBuilder(rootUrl, retireBook.PATH, 'delete');
   if (params) {
     rb.path('id', params.id, {});
+    rb.header('X-MFA-Proof', params['X-MFA-Proof'], {});
   }
 
   return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(

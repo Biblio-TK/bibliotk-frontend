@@ -16,7 +16,7 @@ export interface SubirArchivoStorage$Params {
   carpeta: 'usuarios' | 'portadas' | 'documentos';
   body: {
     /**
-     * Archivo a subir: JPEG/PNG/WebP (máx. 2 MB) para usuarios/portadas o PDF/EPUB (máx. 10 MB) para documentos.
+     * Archivo a subir: JPEG/PNG/WebP (máx. 5 MB) para usuarios/portadas o PDF/EPUB (máx. 10 MB) para documentos.
      */
     file: Blob;
   };

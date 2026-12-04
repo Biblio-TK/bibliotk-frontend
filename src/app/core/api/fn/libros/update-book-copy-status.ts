@@ -15,6 +15,11 @@ export interface UpdateBookCopyStatus$Params {
    * Identificador único UUID del ejemplar físico (`ejemplares.id`).
    */
   id: string;
+
+  /**
+   * Prueba MFA de un solo uso para la acción EJEMPLAR_ESTADO. Obligatoria para personal con MFA.
+   */
+  'X-MFA-Proof'?: string;
   body: UpdateCopyStatusDto;
 }
 
@@ -27,6 +32,7 @@ export function updateBookCopyStatus(
   const rb = new RequestBuilder(rootUrl, updateBookCopyStatus.PATH, 'patch');
   if (params) {
     rb.path('id', params.id, {});
+    rb.header('X-MFA-Proof', params['X-MFA-Proof'], {});
     rb.body(params.body, 'application/json');
   }
 

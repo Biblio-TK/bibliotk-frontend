@@ -4,9 +4,10 @@
 import { UserProfileDto } from '../models/user-profile-dto';
 export interface LoginResponseDto {
   /**
-   * Token de acceso JWT firmado para autenticación Bearer.
+   * Token de acceso JWT firmado para autenticación Bearer. Ausente cuando el
+   * login requiere un segundo factor (`mfaRequired`) o enrolamiento (`mfaSetupRequired`).
    */
-  accessToken: string;
+  accessToken?: string;
 
   /**
    * Tiempo de vigencia del token expresado en segundos.
@@ -14,12 +15,27 @@ export interface LoginResponseDto {
   expiresIn: number;
 
   /**
+   * `true` si debe completarse el login en `POST /auth/mfa/login` con `mfaToken`.
+   */
+  mfaRequired?: boolean;
+
+  /**
+   * `true` si el usuario debe enrolar MFA con `POST /auth/mfa/setup` y `activate` usando `mfaToken`.
+   */
+  mfaSetupRequired?: boolean;
+
+  /**
+   * Token temporal (5 min) válido solo para los endpoints `/auth/mfa/*` del flujo de login.
+   */
+  mfaToken?: string;
+
+  /**
    * Esquema de autenticación HTTP requerido en el encabezado Authorization.
    */
   tokenType: string;
 
   /**
-   * Perfil del usuario autenticado.
+   * Perfil del usuario autenticado. Ausente mientras el login no esté completo.
    */
-  user: UserProfileDto;
+  user?: UserProfileDto;
 }

@@ -14,6 +14,11 @@ export interface DarDeBajaPersonal$Params {
    * Identificador único UUID v4 del usuario en `public.usuarios`.
    */
   id: string;
+
+  /**
+   * Prueba MFA de un solo uso para la acción PERSONAL_BAJA. Obligatoria para personal con MFA.
+   */
+  'X-MFA-Proof'?: string;
 }
 
 export function darDeBajaPersonal(
@@ -25,6 +30,7 @@ export function darDeBajaPersonal(
   const rb = new RequestBuilder(rootUrl, darDeBajaPersonal.PATH, 'delete');
   if (params) {
     rb.path('id', params.id, {});
+    rb.header('X-MFA-Proof', params['X-MFA-Proof'], {});
   }
 
   return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(

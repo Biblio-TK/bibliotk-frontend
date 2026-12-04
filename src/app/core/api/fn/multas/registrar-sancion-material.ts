@@ -11,6 +11,10 @@ import { CrearMultaMaterialDto } from '../../models/crear-multa-material-dto';
 import { MultaDetalladaDto } from '../../models/multa-detallada-dto';
 
 export interface RegistrarSancionMaterial$Params {
+  /**
+   * Prueba MFA de un solo uso para la acción MULTA_SANCION_MATERIAL. Obligatoria para personal con MFA.
+   */
+  'X-MFA-Proof'?: string;
   body: CrearMultaMaterialDto;
 }
 
@@ -22,6 +26,7 @@ export function registrarSancionMaterial(
 ): Observable<StrictHttpResponse<MultaDetalladaDto>> {
   const rb = new RequestBuilder(rootUrl, registrarSancionMaterial.PATH, 'post');
   if (params) {
+    rb.header('X-MFA-Proof', params['X-MFA-Proof'], {});
     rb.body(params.body, 'application/json');
   }
 
