@@ -254,16 +254,7 @@
         <app-theme-toggle variant="pill" />
 
         <!-- Bell Notification -->
-        <button
-          type="button"
-          class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors relative cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300"
-          title="Notificaciones de circulación"
-        >
-          <i class="pi pi-bell text-xs"></i>
-          <span
-            class="w-2 h-2 rounded-full bg-amber-500 absolute top-2 right-2 ring-2 ring-white dark:ring-slate-900"
-          ></span>
-        </button>
+        <app-notificaciones-circulacion (navegarASeccion)="activeSection.set($event)" />
 
         <!-- User Profile Pill -->
         <div class="flex items-center gap-3 pl-3 border-l border-slate-200 dark:border-slate-800">

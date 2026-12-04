@@ -1,0 +1,142 @@
+<div class="relative">
+  <button
+    type="button"
+    (click)="toggle()"
+    aria-haspopup="menu"
+    [attr.aria-expanded]="abierto()"
+    aria-controls="notificaciones-circulacion-panel"
+    [attr.aria-label]="etiquetaBoton()"
+    title="Notificaciones de circulación"
+    class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors relative cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300"
+  >
+    <i class="pi pi-bell text-xs" aria-hidden="true"></i>
+
+    @if (totalAlertas() > 0) {
+      <span
+        data-testid="notificaciones-badge"
+        class="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold leading-none flex items-center justify-center absolute -top-1 -right-1 ring-2 ring-white dark:ring-slate-900"
+      >
+        {{ badgeTexto() }}
+      </span>
+    }
+  </button>
+
+  @if (abierto()) {
+    <div
+      id="notificaciones-circulacion-panel"
+      role="menu"
+      aria-label="Alertas de circulación"
+      class="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white border border-slate-200 shadow-xl z-50 overflow-hidden dark:bg-slate-900 dark:border-slate-700"
+    >
+      <div
+        class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 dark:border-slate-800"
+      >
+        <div>
+          <h3 class="text-xs font-bold text-slate-900 dark:text-slate-100">
+            Notificaciones de circulación
+          </h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">
+            @if (totalAlertas() === 1) {
+              1 alerta operativa pendiente
+            } @else {
+              {{ totalAlertas() }} alertas operativas pendientes
+            }
+          </p>
+        </div>
+
+        <button
+          type="button"
+          (click)="cargarAlertas()"
+          [disabled]="cargando()"
+          title="Actualizar alertas"
+          aria-label="Actualizar alertas de circulación"
+          class="w-7 h-7 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-slate-100 disabled:opacity-50 flex items-center justify-center transition-colors cursor-pointer dark:text-slate-400 dark:hover:text-indigo-400 dark:hover:bg-slate-800"
+        >
+          <i class="pi pi-refresh text-xs" [class.pi-spin]="cargando()" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      @if (errorCarga(); as errorMsg) {
+        <div
+          role="alert"
+          class="mx-3 mt-3 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 flex items-center gap-2 dark:bg-amber-950/40 dark:border-amber-800/60 dark:text-amber-300"
+        >
+          <i class="pi pi-exclamation-circle text-xs shrink-0" aria-hidden="true"></i>
+          <span>{{ errorMsg }}</span>
+        </div>
+      }
+
+      <div class="p-2 max-h-96 overflow-y-auto">
+        @if (alertas().length > 0) {
+          <div class="space-y-1">
+            @for (alerta of alertas(); track alerta.id) {
+              <button
+                type="button"
+                role="menuitem"
+                [attr.data-testid]="'alerta-' + alerta.id"
+                (click)="seleccionarAlerta(alerta)"
+                class="w-full text-left p-3 rounded-xl hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-2 focus-visible:outline-indigo-500 transition-colors flex items-start gap-3 cursor-pointer dark:hover:bg-slate-800/70 dark:focus-visible:bg-slate-800/70"
+              >
+                <span
+                  class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
+                  [class.bg-rose-50]="alerta.severidad === 'critica'"
+                  [class.text-rose-600]="alerta.severidad === 'critica'"
+                  [class.dark:bg-rose-950/60]="alerta.severidad === 'critica'"
+                  [class.dark:text-rose-400]="alerta.severidad === 'critica'"
+                  [class.bg-amber-50]="alerta.severidad === 'advertencia'"
+                  [class.text-amber-600]="alerta.severidad === 'advertencia'"
+                  [class.dark:bg-amber-950/60]="alerta.severidad === 'advertencia'"
+                  [class.dark:text-amber-400]="alerta.severidad === 'advertencia'"
+                  [class.bg-indigo-50]="alerta.severidad === 'info'"
+                  [class.text-indigo-600]="alerta.severidad === 'info'"
+                  [class.dark:bg-indigo-950/60]="alerta.severidad === 'info'"
+                  [class.dark:text-indigo-400]="alerta.severidad === 'info'"
+                >
+                  <i class="pi {{ alerta.icono }} text-xs" aria-hidden="true"></i>
+                </span>
+
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                      {{ alerta.titulo }}
+                    </span>
+                    <span
+                      class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    >
+                      {{ alerta.cantidad }}
+                    </span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 mt-0.5 leading-snug dark:text-slate-400">
+                    {{ alerta.descripcion }}
+                  </p>
+                  <span
+                    class="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 mt-1.5 dark:text-indigo-400"
+                  >
+                    {{ alerta.etiquetaAccion }}
+                    <i class="pi pi-arrow-right text-[10px]" aria-hidden="true"></i>
+                  </span>
+                </div>
+              </button>
+            }
+          </div>
+        } @else if (cargando() && !cargaInicialCompleta()) {
+          <div class="py-8 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+            Consultando alertas de circulación...
+          </div>
+        } @else {
+          <div data-testid="notificaciones-vacias" class="py-8 px-4 text-center">
+            <div
+              class="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-2 dark:bg-emerald-950/50 dark:text-emerald-400"
+            >
+              <i class="pi pi-check-circle text-base" aria-hidden="true"></i>
+            </div>
+            <p class="text-xs font-semibold text-slate-800 dark:text-slate-200">Todo al día</p>
+            <p class="text-[11px] text-slate-500 mt-1 dark:text-slate-400">
+              No hay préstamos vencidos, solicitudes ni multas pendientes.
+            </p>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
