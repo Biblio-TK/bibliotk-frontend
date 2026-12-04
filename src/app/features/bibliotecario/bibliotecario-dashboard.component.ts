@@ -28,6 +28,7 @@ import { BookIngestionPageComponent } from '../catalogacion/pages/book-ingestion
 import { BookDetailPageComponent } from '../catalogo/pages/book-detail-page/book-detail-page.component';
 import { MostradorPageComponent } from '../circulacion/pages/mostrador-page/mostrador-page.component';
 import { SyncPanelComponent } from './components/sync-panel/sync-panel.component';
+import { EjemplaresSedesComponent } from './components/ejemplares-sedes/ejemplares-sedes.component';
 import { ConfiguracionTarifasComponent } from '../multas/configuracion-tarifas.component';
 import { MfaSeguridadCardComponent } from '../auth/components/mfa-seguridad-card/mfa-seguridad-card.component';
 import { MultasPanelComponent } from '../multas/multas-panel.component';
@@ -80,6 +81,7 @@ function requiresConditionObservation(control: AbstractControl): ValidationError
     ValidarAutoprestamoComponent,
     ConfiguracionTarifasComponent,
     MfaSeguridadCardComponent,
+    EjemplaresSedesComponent,
     SyncPanelComponent,
     ConnectivityBannerComponent,
     ThemeToggleComponent,

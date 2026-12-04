@@ -5,6 +5,7 @@ import { MessageService } from 'primeng/api';
 import { Api } from '../../core/api/api';
 import { mfaEstado } from '../../core/api/fn/auth-mfa/mfa-estado';
 import { obtenerDetalleLibroCatalogo } from '../../core/api/fn/catalogo/obtener-detalle-libro-catalogo';
+import { getBookCopiesAdmin } from '../../core/api/fn/libros/get-book-copies-admin';
 import { getBooksInventory } from '../../core/api/fn/libros/get-books-inventory';
 import { updateBookCopyStatus } from '../../core/api/fn/libros/update-book-copy-status';
 import { listarConfiguracionMultas } from '../../core/api/fn/multas/listar-configuracion-multas';
@@ -74,6 +75,9 @@ describe('BibliotecarioDashboardComponent: paginación y métricas reales', () =
     invoke.mockImplementation((fn: unknown) => {
       if (fn === obtenerDetalleLibroCatalogo) {
         return Promise.resolve({ ejemplares: ejemplaresMock });
+      }
+      if (fn === getBookCopiesAdmin) {
+        return Promise.resolve({ book: inventarioResponse.data[0], copies: ejemplaresMock });
       }
       if (fn === updateBookCopyStatus) {
         return Promise.resolve({ id: ejemplaresMock[0]?.id ?? 'copy-1' });
@@ -243,5 +247,19 @@ describe('BibliotecarioDashboardComponent: paginación y métricas reales', () =
     expect(invoke).toHaveBeenCalledWith(mfaEstado);
     expect(el().querySelector('app-mfa-seguridad-card')).not.toBeNull();
     expect(el().textContent).toContain('Autenticación en dos pasos (MFA)');
+  });
+
+  it('muestra la vista global real en la sección SEDES reemplazando el placeholder estático', async () => {
+    const comp = fixture.componentInstance;
+    comp['activeSection'].set('SEDES');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+
+    expect(el().querySelector('app-ejemplares-sedes')).not.toBeNull();
+    expect(invoke).toHaveBeenCalledWith(getBookCopiesAdmin, { id: 'book-1' });
+    expect(el().textContent).toContain('BTK-2026-0001');
+    expect(el().textContent).not.toContain('Campus Norte');
   });
 });
