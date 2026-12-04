@@ -1,4 +1,5 @@
 import { Directive, ElementRef, effect, inject, input } from '@angular/core';
+import { resolverUrlArchivo } from '../utils/archivo-url';
 
 /**
  * Recurso placeholder oficial de Biblio-TK para libros sin portada remota
@@ -38,7 +39,8 @@ export class BookCoverFallbackDirective {
 
   constructor() {
     effect(() => {
-      const candidateSrc = this.src()?.trim() ?? '';
+      const rawSrc = this.src()?.trim() ?? '';
+      const candidateSrc = resolverUrlArchivo(rawSrc) ?? rawSrc;
       const fallbackUrl = this.resolveFallbackUrl();
       const img = this.elementRef.nativeElement;
 

@@ -4,6 +4,7 @@ import {
   BookCoverFallbackDirective,
   OFFICIAL_BOOK_COVER_PLACEHOLDER,
 } from './book-cover-fallback.directive';
+import { resolverUrlArchivo } from '../utils/archivo-url';
 
 @Component({
   standalone: true,
@@ -75,5 +76,14 @@ describe('BookCoverFallbackDirective', () => {
 
     expect(img.getAttribute('src')).toBe('https://example.com/otra-portada.jpg');
     expect(img.dataset['fallbackApplied']).toBeUndefined();
+  });
+
+  it('resuelve rutas relativas /uploads/ contra apiUrl al renderizar la portada', () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.componentInstance.coverUrl.set('/uploads/portadas/portada-1.jpg');
+    fixture.detectChanges();
+
+    const img = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe(resolverUrlArchivo('/uploads/portadas/portada-1.jpg'));
   });
 });
