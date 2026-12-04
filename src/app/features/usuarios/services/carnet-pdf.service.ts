@@ -6,6 +6,7 @@ import type { CredencialQrLectorDto } from '../../../core/api/models/credencial-
 import type { UsuarioCredencialLectorDto } from '../../../core/api/models/usuario-credencial-lector-dto';
 import type { UsuarioPublicoDto } from '../../../core/api/models/usuario-publico-dto';
 import { TERMINOS_CARNET } from './terminos-carnet';
+import { resolverUrlArchivo } from '../../../shared/utils/archivo-url';
 
 const CARD_WIDTH_MM = 85.6;
 const CARD_HEIGHT_MM = 53.98;
@@ -200,7 +201,8 @@ export class CarnetPdfService {
     const ancho = 17;
     const alto = 21;
 
-    const foto = usuario.fotografiaUrl ? await this.imagenADataUrl(usuario.fotografiaUrl) : null;
+    const urlFoto = resolverUrlArchivo(usuario.fotografiaUrl);
+    const foto = urlFoto ? await this.imagenADataUrl(urlFoto) : null;
 
     if (foto) {
       pdf.addImage(foto, 'JPEG', x, y, ancho, alto);

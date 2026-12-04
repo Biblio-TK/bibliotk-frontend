@@ -142,7 +142,7 @@
             >
               @if (u.fotografiaUrl && !fotoFallida()) {
                 <img
-                  [src]="u.fotografiaUrl"
+                  [src]="u.fotografiaUrl | archivoUrl"
                   alt=""
                   (error)="fotoFallida.set(true)"
                   class="h-16 w-16 shrink-0 rounded-xl object-cover"

@@ -18,18 +18,21 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../../core/api/api';
 import { crearSolicitudUsuario } from '../../../core/api/fn/usuarios/crear-solicitud-usuario';
+import { subirFotografiaSolicitud } from '../../../core/api/fn/usuarios/subir-fotografia-solicitud';
 import type { CrearSolicitudUsuarioDto } from '../../../core/api/models/crear-solicitud-usuario-dto';
 import { mensajeDeError } from '../../../core/services/api-error.util';
 import {
   AvisoLegalComponent,
   type PestanaLegal,
 } from '../../../shared/components/aviso-legal/aviso-legal.component';
+import { CapturaFotoComponent } from '../../../shared/components/captura-foto/captura-foto.component';
 import { RecaptchaComponent } from '../../../shared/components/recaptcha/recaptcha.component';
 import { RequisitosContrasenaComponent } from '../../../shared/components/requisitos-contrasena/requisitos-contrasena.component';
 import {
   PASSWORD_MAX_LENGTH,
   contrasenaRobusta,
 } from '../../../shared/validators/usuario.validators';
+import { resolverUrlArchivo } from '../../../shared/utils/archivo-url';
 
 const texto = (max: number, requerido = false): FormControl<string> =>
   new FormControl('', {
@@ -59,6 +62,7 @@ function contrasenasIguales(grupo: AbstractControl): ValidationErrors | null {
     AvisoLegalComponent,
     RecaptchaComponent,
     RequisitosContrasenaComponent,
+    CapturaFotoComponent,
   ],
   templateUrl: './registro.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -110,8 +114,12 @@ export class RegistroComponent {
   protected readonly fotoFallida = signal<boolean>(false);
   protected readonly vistaFoto = computed(() => {
     const url = this.fotoValor().trim();
-    return /^https?:\/\//i.test(url) && !this.fotoFallida() ? url : null;
+    const valida = /^https?:\/\//i.test(url) || url.startsWith('/uploads/');
+    return valida && !this.fotoFallida() ? resolverUrlArchivo(url) : null;
   });
+  protected readonly camaraAbierta = signal<boolean>(false);
+  protected readonly subiendoFoto = signal<boolean>(false);
+  protected readonly errorFoto = signal<string | null>(null);
 
   constructor() {
     this.formulario.controls.foto.valueChanges.pipe(takeUntilDestroyed()).subscribe((valor) => {
@@ -132,6 +140,29 @@ export class RegistroComponent {
     );
   }
 
+  protected abrirCamara(): void {
+    this.errorFoto.set(null);
+    this.camaraAbierta.set(true);
+  }
+
+  /** Sube la captura a `POST /usuarios/solicitud/foto` y usa la URL devuelta en la solicitud. */
+  protected async subirFotoCapturada(foto: File): Promise<void> {
+    this.camaraAbierta.set(false);
+    this.subiendoFoto.set(true);
+    this.errorFoto.set(null);
+    try {
+      const { url } = await this.api.invoke(subirFotografiaSolicitud, { body: { foto } });
+      this.formulario.controls.foto.setValue(url);
+      this.formulario.controls.foto.markAsDirty();
+    } catch (error: unknown) {
+      this.errorFoto.set(
+        mensajeDeError(error, 'No fue posible subir tu fotografía. Intenta nuevamente.'),
+      );
+    } finally {
+      this.subiendoFoto.set(false);
+    }
+  }
+
   protected abrirAviso(pestana: PestanaLegal): void {
     this.pestanaAviso.set(pestana);
     this.mostrarAviso.set(true);
@@ -141,7 +172,7 @@ export class RegistroComponent {
     this.intentoEnviar.set(true);
     this.formulario.markAllAsTouched();
     const recaptchaToken = this.tokenCaptcha();
-    if (this.formulario.invalid || this.enviando() || !recaptchaToken) {
+    if (this.formulario.invalid || this.enviando() || this.subiendoFoto() || !recaptchaToken) {
       return;
     }
 

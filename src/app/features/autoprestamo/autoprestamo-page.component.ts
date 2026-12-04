@@ -15,6 +15,7 @@ import { AutoprestamoService, type TicketAutoprestamo } from './autoprestamo.ser
 import { SesionKioscoService } from './sesion-kiosco.service';
 import { type FalloAutoprestamo } from './autoprestamo.service';
 import { TicketPdfService } from './ticket-pdf.service';
+import { ArchivoUrlPipe } from '../../shared/pipes/archivo-url.pipe';
 
 export { INACTIVIDAD_MS } from './sesion-kiosco.service';
 
@@ -26,6 +27,7 @@ export { INACTIVIDAD_MS } from './sesion-kiosco.service';
     ToastModule,
     LectorNavbarComponent,
     BarcodeScannerModalComponent,
+    ArchivoUrlPipe,
     BookCoverFallbackDirective,
   ],
   templateUrl: './autoprestamo-page.component.html',
