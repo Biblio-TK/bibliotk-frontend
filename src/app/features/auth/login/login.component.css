@@ -233,3 +233,26 @@
 :host-context([data-theme='dark']) .btn-solid-brand:hover:not(:disabled) {
   background-color: #3b82f6;
 }
+
+/* Cajas del flujo MFA acordes a Liquid Glass en modo día y noche */
+.login-mfa-box {
+  background: rgba(255, 254, 250, 0.56);
+  border: 1px solid rgba(30, 41, 59, 0.14);
+}
+
+.login-secret-pill {
+  background: rgba(241, 245, 249, 0.9);
+  border: 1px solid rgba(30, 41, 59, 0.12);
+  color: var(--color-ink);
+}
+
+:host-context([data-theme='dark']) .login-mfa-box {
+  background: rgba(15, 23, 42, 0.52);
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+:host-context([data-theme='dark']) .login-secret-pill {
+  background: rgba(15, 23, 42, 0.78);
+  border-color: rgba(148, 163, 184, 0.26);
+  color: #f8fafc;
+}

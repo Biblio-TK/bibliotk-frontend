@@ -119,7 +119,7 @@
                   "file": {
                     "type": "string",
                     "format": "binary",
-                    "description": "Archivo a subir: JPEG/PNG/WebP (máx. 2 MB) para usuarios/portadas o PDF/EPUB (máx. 10 MB) para documentos."
+                    "description": "Archivo a subir: JPEG/PNG/WebP (máx. 5 MB) para usuarios/portadas o PDF/EPUB (máx. 10 MB) para documentos."
                   }
                 }
               }
@@ -224,6 +224,271 @@
         ],
         "summary": "Obtener perfil del usuario autenticado",
         "tags": ["Auth"]
+      }
+    },
+    "/auth/mfa/estado": {
+      "get": {
+        "operationId": "mfaEstado",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaEstadoResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token inválido o expirado."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar estado MFA del usuario autenticado",
+        "tags": ["Auth MFA"]
+      }
+    },
+    "/auth/mfa/setup": {
+      "post": {
+        "operationId": "mfaSetup",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaSetupResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token inválido o expirado."
+          },
+          "429": {
+            "description": "Demasiadas solicitudes."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Iniciar enrolamiento MFA",
+        "tags": ["Auth MFA"]
+      }
+    },
+    "/auth/mfa/activate": {
+      "post": {
+        "operationId": "mfaActivate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaActivarDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaActivarResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Código inválido o token expirado."
+          },
+          "429": {
+            "description": "Demasiadas solicitudes."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Activar MFA",
+        "tags": ["Auth MFA"]
+      }
+    },
+    "/auth/mfa/login": {
+      "post": {
+        "operationId": "mfaLogin",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaVerificarDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Código inválido o token expirado."
+          },
+          "403": {
+            "description": "Verificación MFA bloqueada temporalmente."
+          },
+          "429": {
+            "description": "Demasiadas solicitudes."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Completar login con MFA",
+        "tags": ["Auth MFA"]
+      }
+    },
+    "/auth/mfa/step-up": {
+      "post": {
+        "operationId": "mfaStepUp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaStepUpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaStepUpResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Código inválido o token expirado."
+          },
+          "403": {
+            "description": "Sin MFA habilitado o MFA bloqueado."
+          },
+          "429": {
+            "description": "Demasiadas solicitudes."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Obtener prueba MFA para una acción delicada",
+        "tags": ["Auth MFA"]
+      }
+    },
+    "/auth/mfa/codigos-respaldo/regenerar": {
+      "post": {
+        "operationId": "mfaRegenerarCodigosRespaldo",
+        "parameters": [
+          {
+            "name": "X-MFA-Proof",
+            "in": "header",
+            "description": "Prueba MFA de un solo uso para la acción MFA_CODIGOS_RESPALDO. Obligatoria para personal con MFA.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaCodigosRespaldoResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin privilegios, o falta/es inválida la prueba MFA (code MFA_REQUIRED)."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Regenerar códigos de respaldo MFA",
+        "tags": ["Auth MFA"]
+      }
+    },
+    "/auth/mfa/usuarios/{id}/reset": {
+      "post": {
+        "operationId": "mfaResetUsuario",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-MFA-Proof",
+            "in": "header",
+            "description": "Prueba MFA de un solo uso para la acción MFA_RESET_USUARIO. Obligatoria para personal con MFA.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "403": {
+            "description": "Sin privilegios, o falta/es inválida la prueba MFA (code MFA_REQUIRED)."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reiniciar MFA de un usuario",
+        "tags": ["Auth MFA"]
       }
     },
     "/libros/isbn/{isbn}": {
@@ -447,6 +712,15 @@
               "example": "550e8400-e29b-41d4-a716-446655440000",
               "type": "string"
             }
+          },
+          {
+            "name": "X-MFA-Proof",
+            "in": "header",
+            "description": "Prueba MFA de un solo uso para la acción EJEMPLAR_ESTADO. Obligatoria para personal con MFA.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -477,7 +751,7 @@
             "description": "Sesión no válida o expirada."
           },
           "403": {
-            "description": "Sin permisos para gestionar el inventario bibliográfico."
+            "description": "Sin permisos para gestionar el inventario bibliográfico.\n\nSin privilegios, o falta/es inválida la prueba MFA (code MFA_REQUIRED)."
           },
           "404": {
             "description": "No existe un ejemplar físico con el ID especificado."
@@ -618,6 +892,15 @@
               "example": "550e8400-e29b-41d4-a716-446655440000",
               "type": "string"
             }
+          },
+          {
+            "name": "X-MFA-Proof",
+            "in": "header",
+            "description": "Prueba MFA de un solo uso para la acción LIBRO_BAJA. Obligatoria para personal con MFA.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -638,7 +921,7 @@
             "description": "Sesión no válida o expirada."
           },
           "403": {
-            "description": "Sin permisos para dar de baja libros."
+            "description": "Sin permisos para dar de baja libros.\n\nSin privilegios, o falta/es inválida la prueba MFA (code MFA_REQUIRED)."
           },
           "404": {
             "description": "No existe un libro con el identificador especificado."
@@ -1331,7 +1614,17 @@
       "post": {
         "description": "Crea una cuenta activa de personal con rol ADMIN o BIBLIOTECARIO y registra el evento en la bitácora de auditoría.",
         "operationId": "crearPersonal",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-MFA-Proof",
+            "in": "header",
+            "description": "Prueba MFA de un solo uso para la acción PERSONAL_CREAR. Obligatoria para personal con MFA.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -1360,7 +1653,7 @@
             "description": "Sesión no válida o expirada."
           },
           "403": {
-            "description": "Solo un administrador puede crear cuentas de personal."
+            "description": "Solo un administrador puede crear cuentas de personal.\n\nSin privilegios, o falta/es inválida la prueba MFA (code MFA_REQUIRED)."
           },
           "409": {
             "description": "El identificador o correo electrónico ya están registrados."
@@ -1388,6 +1681,15 @@
             "schema": {
               "format": "uuid",
               "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-MFA-Proof",
+            "in": "header",
+            "description": "Prueba MFA de un solo uso para la acción PERSONAL_EDITAR. Obligatoria para personal con MFA.",
+            "required": false,
+            "schema": {
               "type": "string"
             }
           }
@@ -1420,7 +1722,7 @@
             "description": "Sesión no válida o expirada."
           },
           "403": {
-            "description": "Solo un administrador puede modificar personal, y no puede degradar ni desactivar su propia cuenta."
+            "description": "Solo un administrador puede modificar personal, y no puede degradar ni desactivar su propia cuenta.\n\nSin privilegios, o falta/es inválida la prueba MFA (code MFA_REQUIRED)."
           },
           "404": {
             "description": "Cuenta de personal no encontrada."
@@ -1451,6 +1753,15 @@
               "example": "550e8400-e29b-41d4-a716-446655440000",
               "type": "string"
             }
+          },
+          {
+            "name": "X-MFA-Proof",
+            "in": "header",
+            "description": "Prueba MFA de un solo uso para la acción PERSONAL_BAJA. Obligatoria para personal con MFA.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1471,7 +1782,7 @@
             "description": "Sesión no válida o expirada."
           },
           "403": {
-            "description": "Solo un administrador puede dar de baja personal y no puede darse de baja a sí mismo."
+            "description": "Solo un administrador puede dar de baja personal y no puede darse de baja a sí mismo.\n\nSin privilegios, o falta/es inválida la prueba MFA (code MFA_REQUIRED)."
           },
           "404": {
             "description": "Cuenta de personal no encontrada."
@@ -1499,6 +1810,15 @@
             "schema": {
               "format": "uuid",
               "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-MFA-Proof",
+            "in": "header",
+            "description": "Prueba MFA de un solo uso para la acción USUARIO_DICTAMINAR. Obligatoria para personal con MFA.",
+            "required": false,
+            "schema": {
               "type": "string"
             }
           }
@@ -1531,7 +1851,7 @@
             "description": "Sesión no válida o expirada."
           },
           "403": {
-            "description": "Sin permisos para dictaminar."
+            "description": "Sin permisos para dictaminar.\n\nSin privilegios, o falta/es inválida la prueba MFA (code MFA_REQUIRED)."
           },
           "404": {
             "description": "Usuario no encontrado."
@@ -1687,6 +2007,15 @@
               "example": "550e8400-e29b-41d4-a716-446655440000",
               "type": "string"
             }
+          },
+          {
+            "name": "X-MFA-Proof",
+            "in": "header",
+            "description": "Prueba MFA de un solo uso para la acción USUARIO_BAJA. Obligatoria para personal con MFA.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1702,6 +2031,9 @@
           },
           "400": {
             "description": "El usuario no es un alumno con rol LECTOR."
+          },
+          "403": {
+            "description": "Sin privilegios, o falta/es inválida la prueba MFA (code MFA_REQUIRED)."
           },
           "404": {
             "description": "Usuario no encontrado."
@@ -1731,6 +2063,15 @@
               "example": "550e8400-e29b-41d4-a716-446655440000",
               "type": "string"
             }
+          },
+          {
+            "name": "X-MFA-Proof",
+            "in": "header",
+            "description": "Prueba MFA de un solo uso para la acción USUARIO_CREDENCIAL_REGENERAR. Obligatoria para personal con MFA.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1746,6 +2087,9 @@
           },
           "400": {
             "description": "El usuario no es un alumno activo con rol LECTOR."
+          },
+          "403": {
+            "description": "Sin privilegios, o falta/es inválida la prueba MFA (code MFA_REQUIRED)."
           },
           "404": {
             "description": "Usuario no encontrado."
@@ -2565,7 +2909,17 @@
       "post": {
         "description": "Crea una multa pendiente por daño o extravío de material y actualiza el estado del préstamo y del ejemplar.",
         "operationId": "registrarSancionMaterial",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-MFA-Proof",
+            "in": "header",
+            "description": "Prueba MFA de un solo uso para la acción MULTA_SANCION_MATERIAL. Obligatoria para personal con MFA.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -2594,7 +2948,7 @@
             "description": "Token inválido o expirado."
           },
           "403": {
-            "description": "Sin permisos para registrar multas."
+            "description": "Sin permisos para registrar multas.\n\nSin privilegios, o falta/es inválida la prueba MFA (code MFA_REQUIRED)."
           },
           "404": {
             "description": "Préstamo no encontrado."
@@ -2622,6 +2976,15 @@
             "schema": {
               "format": "uuid",
               "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-MFA-Proof",
+            "in": "header",
+            "description": "Prueba MFA de un solo uso para la acción MULTA_PAGO_EFECTIVO. Obligatoria para personal con MFA.",
+            "required": false,
+            "schema": {
               "type": "string"
             }
           }
@@ -2654,7 +3017,7 @@
             "description": "Token inválido o expirado."
           },
           "403": {
-            "description": "Sin permisos para cobrar multas."
+            "description": "Sin permisos para cobrar multas.\n\nSin privilegios, o falta/es inválida la prueba MFA (code MFA_REQUIRED)."
           },
           "404": {
             "description": "Multa no encontrada."
@@ -2687,6 +3050,15 @@
               "example": "550e8400-e29b-41d4-a716-446655440000",
               "type": "string"
             }
+          },
+          {
+            "name": "X-MFA-Proof",
+            "in": "header",
+            "description": "Prueba MFA de un solo uso para la acción MULTA_CONDONAR. Obligatoria para personal con MFA.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -2717,7 +3089,7 @@
             "description": "Token inválido o expirado."
           },
           "403": {
-            "description": "Sin permisos para condonar multas."
+            "description": "Sin permisos para condonar multas.\n\nSin privilegios, o falta/es inválida la prueba MFA (code MFA_REQUIRED)."
           },
           "404": {
             "description": "Multa no encontrada."
@@ -2896,6 +3268,15 @@
                 "MAX_RENOVACIONES"
               ]
             }
+          },
+          {
+            "name": "X-MFA-Proof",
+            "in": "header",
+            "description": "Prueba MFA de un solo uso para la acción MULTA_CONFIG. Obligatoria para personal con MFA.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -2926,7 +3307,7 @@
             "description": "Token inválido o expirado."
           },
           "403": {
-            "description": "Solo el administrador puede modificar la configuración."
+            "description": "Solo el administrador puede modificar la configuración.\n\nSin privilegios, o falta/es inválida la prueba MFA (code MFA_REQUIRED)."
           },
           "404": {
             "description": "Parámetro no encontrado."
@@ -3340,7 +3721,7 @@
         "properties": {
           "accessToken": {
             "type": "string",
-            "description": "Token de acceso JWT firmado para autenticación Bearer.",
+            "description": "Token de acceso JWT firmado para autenticación Bearer. Ausente cuando el\nlogin requiere un segundo factor (`mfaRequired`) o enrolamiento (`mfaSetupRequired`).",
             "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
           },
           "tokenType": {
@@ -3354,15 +3735,240 @@
             "example": 28800
           },
           "user": {
-            "description": "Perfil del usuario autenticado.",
+            "description": "Perfil del usuario autenticado. Ausente mientras el login no esté completo.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/UserProfileDto"
               }
             ]
+          },
+          "mfaRequired": {
+            "type": "boolean",
+            "description": "`true` si debe completarse el login en `POST /auth/mfa/login` con `mfaToken`.",
+            "example": true
+          },
+          "mfaSetupRequired": {
+            "type": "boolean",
+            "description": "`true` si el usuario debe enrolar MFA con `POST /auth/mfa/setup` y `activate` usando `mfaToken`.",
+            "example": true
+          },
+          "mfaToken": {
+            "type": "string",
+            "description": "Token temporal (5 min) válido solo para los endpoints `/auth/mfa/*` del flujo de login.",
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
           }
         },
-        "required": ["accessToken", "tokenType", "expiresIn", "user"]
+        "required": ["tokenType", "expiresIn"]
+      },
+      "MfaEstadoResponseDto": {
+        "type": "object",
+        "properties": {
+          "habilitado": {
+            "type": "boolean",
+            "description": "`true` si el usuario ya completó el enrolamiento y activó MFA.",
+            "example": true
+          },
+          "obligatorio": {
+            "type": "boolean",
+            "description": "`true` si el MFA es obligatorio actualmente para el usuario según su rol y `MFA_ENFORCED` o si ya está habilitado.",
+            "example": true
+          },
+          "aplicaARol": {
+            "type": "boolean",
+            "description": "`true` si el rol del usuario admite MFA (`ADMIN` o `BIBLIOTECARIO`).",
+            "example": true
+          },
+          "fechaActivacion": {
+            "type": "string",
+            "nullable": true,
+            "description": "Fecha de activación en formato ISO 8601, o `null` si no está habilitado.",
+            "example": "2026-12-03T17:00:00.000Z"
+          },
+          "codigosRespaldoRestantes": {
+            "type": "number",
+            "description": "Cantidad de códigos de respaldo aún sin utilizar.",
+            "example": 10
+          }
+        },
+        "required": [
+          "habilitado",
+          "obligatorio",
+          "aplicaARol",
+          "fechaActivacion",
+          "codigosRespaldoRestantes"
+        ]
+      },
+      "MfaSetupResponseDto": {
+        "type": "object",
+        "properties": {
+          "otpauthUri": {
+            "type": "string",
+            "description": "URI `otpauth://` para generar el código QR en el cliente.",
+            "example": "otpauth://totp/Biblio-TK:admin%40bibliotk.utt.edu.mx?secret=ABC&issuer=Biblio-TK"
+          },
+          "secretoBase32": {
+            "type": "string",
+            "description": "Secreto en base32 para captura manual en la app autenticadora.",
+            "example": "JBSWY3DPEHPK3PXP"
+          }
+        },
+        "required": ["otpauthUri", "secretoBase32"]
+      },
+      "MfaActivarDto": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "description": "Código TOTP de 6 dígitos generado por la app autenticadora.",
+            "example": "123456",
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "required": ["codigo"]
+      },
+      "MfaActivarResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "Token de acceso JWT firmado para autenticación Bearer. Ausente cuando el\nlogin requiere un segundo factor (`mfaRequired`) o enrolamiento (`mfaSetupRequired`).",
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+          },
+          "tokenType": {
+            "type": "string",
+            "description": "Esquema de autenticación HTTP requerido en el encabezado Authorization.",
+            "example": "Bearer"
+          },
+          "expiresIn": {
+            "type": "number",
+            "description": "Tiempo de vigencia del token expresado en segundos.",
+            "example": 28800
+          },
+          "user": {
+            "description": "Perfil del usuario autenticado. Ausente mientras el login no esté completo.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserProfileDto"
+              }
+            ]
+          },
+          "mfaRequired": {
+            "type": "boolean",
+            "description": "`true` si debe completarse el login en `POST /auth/mfa/login` con `mfaToken`.",
+            "example": true
+          },
+          "mfaSetupRequired": {
+            "type": "boolean",
+            "description": "`true` si el usuario debe enrolar MFA con `POST /auth/mfa/setup` y `activate` usando `mfaToken`.",
+            "example": true
+          },
+          "mfaToken": {
+            "type": "string",
+            "description": "Token temporal (5 min) válido solo para los endpoints `/auth/mfa/*` del flujo de login.",
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+          },
+          "codigosRespaldo": {
+            "description": "Códigos de respaldo de un solo uso. Se muestran una única vez.",
+            "example": ["ABCDE-12345"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["tokenType", "expiresIn", "codigosRespaldo"]
+      },
+      "MfaVerificarDto": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "description": "Código TOTP de 6 dígitos. Obligatorio si no se envía `codigoRespaldo`.",
+            "example": "123456",
+            "pattern": "^\\d{6}$"
+          },
+          "codigoRespaldo": {
+            "type": "string",
+            "description": "Código de respaldo de un solo uso.",
+            "example": "ABCDE-12345",
+            "maxLength": 20
+          }
+        }
+      },
+      "MfaStepUpDto": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "description": "Código TOTP de 6 dígitos. Obligatorio si no se envía `codigoRespaldo`.",
+            "example": "123456",
+            "pattern": "^\\d{6}$"
+          },
+          "codigoRespaldo": {
+            "type": "string",
+            "description": "Código de respaldo de un solo uso.",
+            "example": "ABCDE-12345",
+            "maxLength": 20
+          },
+          "accion": {
+            "type": "string",
+            "description": "Acción delicada que se desea autorizar.",
+            "example": "MULTA_CONDONAR",
+            "enum": [
+              "MULTA_CONDONAR",
+              "MULTA_PAGO_EFECTIVO",
+              "MULTA_SANCION_MATERIAL",
+              "MULTA_CONFIG",
+              "LIBRO_BAJA",
+              "EJEMPLAR_ESTADO",
+              "USUARIO_BAJA",
+              "USUARIO_DICTAMINAR",
+              "USUARIO_CREDENCIAL_REGENERAR",
+              "PERSONAL_CREAR",
+              "PERSONAL_EDITAR",
+              "PERSONAL_BAJA",
+              "MFA_RESET_USUARIO",
+              "MFA_CODIGOS_RESPALDO"
+            ]
+          },
+          "recursoId": {
+            "type": "string",
+            "description": "Identificador del recurso objetivo (p. ej. UUID de la multa). Si se envía,\nla prueba solo será válida para ese recurso.",
+            "example": "6f1c1d9e-2d51-4a0a-8f34-1d8f6c5b7a10",
+            "maxLength": 60
+          }
+        },
+        "required": ["accion"]
+      },
+      "MfaStepUpResponseDto": {
+        "type": "object",
+        "properties": {
+          "mfaProof": {
+            "type": "string",
+            "description": "Prueba efímera de un solo uso; enviar en el encabezado `X-MFA-Proof`.",
+            "example": "eyJhbGciOiJIUzI1NiIs..."
+          },
+          "expiresIn": {
+            "type": "number",
+            "description": "Vigencia de la prueba en segundos.",
+            "example": 300
+          }
+        },
+        "required": ["mfaProof", "expiresIn"]
+      },
+      "MfaCodigosRespaldoResponseDto": {
+        "type": "object",
+        "properties": {
+          "codigosRespaldo": {
+            "description": "Códigos de respaldo de un solo uso. Se muestran una única vez.",
+            "example": ["ABCDE-12345"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["codigosRespaldo"]
       },
       "BookMetadataDto": {
         "type": "object",

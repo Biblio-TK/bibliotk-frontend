@@ -16,3 +16,28 @@ export function mensajeDeError(error: unknown, porDefecto: string): string {
 
   return typeof message === 'string' && message.trim().length > 0 ? message : porDefecto;
 }
+
+/** Extrae el código de error de negocio (`error.error.code`) si viene en la respuesta HTTP. */
+export function codigoDeError(error: unknown): string | null {
+  if (typeof error !== 'object' || error === null) {
+    return null;
+  }
+
+  const body = (error as Record<string, unknown>)['error'];
+  if (typeof body !== 'object' || body === null) {
+    return null;
+  }
+
+  const code = (body as Record<string, unknown>)['code'];
+  return typeof code === 'string' && code.trim().length > 0 ? code.trim() : null;
+}
+
+/** Extrae el código de estado HTTP (`error.status`) si existe en el error. */
+export function estadoHttpDeError(error: unknown): number | null {
+  if (typeof error !== 'object' || error === null) {
+    return null;
+  }
+
+  const status = (error as Record<string, unknown>)['status'];
+  return typeof status === 'number' && Number.isFinite(status) ? status : null;
+}

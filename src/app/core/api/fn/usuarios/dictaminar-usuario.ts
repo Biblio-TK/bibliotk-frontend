@@ -15,6 +15,11 @@ export interface DictaminarUsuario$Params {
    * Identificador único UUID v4 del usuario en `public.usuarios`.
    */
   id: string;
+
+  /**
+   * Prueba MFA de un solo uso para la acción USUARIO_DICTAMINAR. Obligatoria para personal con MFA.
+   */
+  'X-MFA-Proof'?: string;
   body: DictaminarUsuarioDto;
 }
 
@@ -27,6 +32,7 @@ export function dictaminarUsuario(
   const rb = new RequestBuilder(rootUrl, dictaminarUsuario.PATH, 'patch');
   if (params) {
     rb.path('id', params.id, {});
+    rb.header('X-MFA-Proof', params['X-MFA-Proof'], {});
     rb.body(params.body, 'application/json');
   }
 

@@ -15,6 +15,11 @@ export interface ActualizarConfiguracionMultas$Params {
    * Clave del parámetro a modificar.
    */
   clave: 'MONTO_MULTA_DIARIA' | 'DIAS_PRESTAMO_DEFAULT' | 'MAX_LIBROS_DEFAULT' | 'MAX_RENOVACIONES';
+
+  /**
+   * Prueba MFA de un solo uso para la acción MULTA_CONFIG. Obligatoria para personal con MFA.
+   */
+  'X-MFA-Proof'?: string;
   body: ActualizarConfiguracionDto;
 }
 
@@ -27,6 +32,7 @@ export function actualizarConfiguracionMultas(
   const rb = new RequestBuilder(rootUrl, actualizarConfiguracionMultas.PATH, 'patch');
   if (params) {
     rb.path('clave', params.clave, {});
+    rb.header('X-MFA-Proof', params['X-MFA-Proof'], {});
     rb.body(params.body, 'application/json');
   }
 

@@ -15,6 +15,11 @@ export interface CondonarMulta$Params {
    * ID de la multa.
    */
   id: string;
+
+  /**
+   * Prueba MFA de un solo uso para la acción MULTA_CONDONAR. Obligatoria para personal con MFA.
+   */
+  'X-MFA-Proof'?: string;
   body: CondonarMultaDto;
 }
 
@@ -27,6 +32,7 @@ export function condonarMulta(
   const rb = new RequestBuilder(rootUrl, condonarMulta.PATH, 'patch');
   if (params) {
     rb.path('id', params.id, {});
+    rb.header('X-MFA-Proof', params['X-MFA-Proof'], {});
     rb.body(params.body, 'application/json');
   }
 

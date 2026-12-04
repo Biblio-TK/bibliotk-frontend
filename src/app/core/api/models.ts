@@ -43,6 +43,14 @@ export type { MetadatosPaginacionCatalogoDto } from './models/metadatos-paginaci
 export type { MetadatosPaginacionMultasDto } from './models/metadatos-paginacion-multas-dto';
 export type { MetadatosPaginacionPrestamosDto } from './models/metadatos-paginacion-prestamos-dto';
 export type { MetadatosPaginacionUsuariosDto } from './models/metadatos-paginacion-usuarios-dto';
+export type { MfaActivarDto } from './models/mfa-activar-dto';
+export type { MfaActivarResponseDto } from './models/mfa-activar-response-dto';
+export type { MfaCodigosRespaldoResponseDto } from './models/mfa-codigos-respaldo-response-dto';
+export type { MfaEstadoResponseDto } from './models/mfa-estado-response-dto';
+export type { MfaSetupResponseDto } from './models/mfa-setup-response-dto';
+export type { MfaStepUpDto } from './models/mfa-step-up-dto';
+export type { MfaStepUpResponseDto } from './models/mfa-step-up-response-dto';
+export type { MfaVerificarDto } from './models/mfa-verificar-dto';
 export type { MiCredencialDigitalResponseDto } from './models/mi-credencial-digital-response-dto';
 export type { MultaDetalladaDto } from './models/multa-detallada-dto';
 export type { MultaGeneradaResumenDto } from './models/multa-generada-resumen-dto';
