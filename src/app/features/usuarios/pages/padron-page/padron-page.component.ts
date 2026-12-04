@@ -25,6 +25,8 @@ import type { CrearAlumnoAdminDto } from '../../../../core/api/models/crear-alum
 import type { KpisUsuariosDto } from '../../../../core/api/models/kpis-usuarios-dto';
 import type { UsuarioConCredencialDto } from '../../../../core/api/models/usuario-con-credencial-dto';
 import { ConnectivityObserverService } from '../../../../core/services/connectivity-observer.service';
+import { CapturaFotoComponent } from '../../../../shared/components/captura-foto/captura-foto.component';
+import { ArchivoUrlPipe } from '../../../../shared/pipes/archivo-url.pipe';
 import { RequisitosContrasenaComponent } from '../../../../shared/components/requisitos-contrasena/requisitos-contrasena.component';
 import {
   DIAS_PRESTAMO,
@@ -113,7 +115,9 @@ const MESES_CORTOS = [
   selector: 'app-padron-page',
   standalone: true,
   imports: [
+    ArchivoUrlPipe,
     BloquearCierreDialogoDirective,
+    CapturaFotoComponent,
     DictamenDialogComponent,
     FormsModule,
     ReactiveFormsModule,
@@ -164,6 +168,10 @@ export class PadronPageComponent implements OnInit {
   protected readonly modoFormulario = signal<ModoFormulario>('CREAR');
   protected readonly usuarioEditando = signal<FilaPadron | null>(null);
   protected readonly guardando = signal<boolean>(false);
+  protected readonly camaraAbierta = signal<boolean>(false);
+  /** Fotografía tomada con la cámara; se sube al guardar el formulario. */
+  protected readonly fotoCapturada = signal<File | null>(null);
+  protected readonly fotoCapturadaUrl = signal<string | null>(null);
   protected readonly fechaMinimaHoy = signal<string>(hoyLocal());
   protected readonly limiteLibros = LIMITE_LIBROS;
   protected readonly diasPrestamo = DIAS_PRESTAMO;
@@ -238,6 +246,7 @@ export class PadronPageComponent implements OnInit {
       });
 
     void this.padron.cargarTodo();
+    this.destroyRef.onDestroy(() => this.descartarFotoCapturada());
   }
 
   @HostListener('document:keydown', ['$event'])
@@ -346,6 +355,7 @@ export class PadronPageComponent implements OnInit {
     this.modoFormulario.set('CREAR');
     this.usuarioEditando.set(null);
     this.prepararFormulario('CREAR');
+    this.descartarFotoCapturada();
     this.formulario.reset({
       matriculaOIdentificador: '',
       nombre: '',
@@ -369,6 +379,7 @@ export class PadronPageComponent implements OnInit {
     this.modoFormulario.set('EDITAR');
     this.usuarioEditando.set(usuario);
     this.prepararFormulario('EDITAR');
+    this.descartarFotoCapturada();
     this.formulario.reset({
       matriculaOIdentificador: usuario.matriculaOIdentificador,
       nombre: usuario.nombre,
@@ -391,6 +402,29 @@ export class PadronPageComponent implements OnInit {
       return;
     }
     this.formularioAbierto.set(false);
+  }
+
+  protected abrirCamara(): void {
+    if (this.guardando()) {
+      return;
+    }
+    this.camaraAbierta.set(true);
+  }
+
+  protected usarFotoCapturada(foto: File): void {
+    this.camaraAbierta.set(false);
+    this.descartarFotoCapturada();
+    this.fotoCapturada.set(foto);
+    this.fotoCapturadaUrl.set(URL.createObjectURL(foto));
+  }
+
+  protected descartarFotoCapturada(): void {
+    const url = this.fotoCapturadaUrl();
+    if (url) {
+      URL.revokeObjectURL(url);
+    }
+    this.fotoCapturadaUrl.set(null);
+    this.fotoCapturada.set(null);
   }
 
   protected async guardarAlumno(): Promise<void> {
@@ -422,9 +456,13 @@ export class PadronPageComponent implements OnInit {
     }
 
     this.guardando.set(true);
+    const foto = this.fotoCapturada();
 
     try {
       if (this.modoFormulario() === 'CREAR') {
+        if (foto) {
+          cuerpo.fotografiaUrl = await this.padron.subirFotografia(foto);
+        }
         // El validador garantiza la contraseña al crear.
         await this.padron.crearAlumno({ ...cuerpo, password });
         this.messageService.add({
@@ -438,6 +476,10 @@ export class PadronPageComponent implements OnInit {
           return;
         }
         await this.padron.actualizarAlumno(usuario.id, cuerpo);
+        // Después de los datos, para que su `fotografiaUrl` no pise la fotografía nueva.
+        if (foto) {
+          await this.actualizarFotografia(usuario.id, foto);
+        }
         this.messageService.add({
           severity: 'success',
           summary: 'Datos actualizados',
@@ -447,6 +489,7 @@ export class PadronPageComponent implements OnInit {
 
       this.formularioAbierto.set(false);
       this.formulario.reset();
+      this.descartarFotoCapturada();
       await this.recargar();
     } catch (error: unknown) {
       this.messageService.add({
@@ -456,6 +499,19 @@ export class PadronPageComponent implements OnInit {
       });
     } finally {
       this.guardando.set(false);
+    }
+  }
+
+  /** Si falla, los datos ya quedaron guardados: se avisa sin tratarlo como error del guardado. */
+  private async actualizarFotografia(id: string, foto: File): Promise<void> {
+    try {
+      await this.padron.actualizarFotografia(id, foto);
+    } catch (error: unknown) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Fotografía no actualizada',
+        detail: `Los datos se guardaron, pero la fotografía no: ${this.padron.mensajeDeError(error)}`,
+      });
     }
   }
 

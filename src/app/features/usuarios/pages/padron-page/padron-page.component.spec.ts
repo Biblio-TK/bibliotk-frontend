@@ -1,7 +1,10 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { MessageService } from 'primeng/api';
 import { Api } from '../../../../core/api/api';
+import { subirArchivoStorage } from '../../../../core/api/fn/almacenamiento/subir-archivo-storage';
+import { actualizarFotografiaUsuario } from '../../../../core/api/fn/usuarios/actualizar-fotografia-usuario';
 import { actualizarAlumno } from '../../../../core/api/fn/usuarios/actualizar-alumno';
 import { crearAlumno } from '../../../../core/api/fn/usuarios/crear-alumno';
 import { dictaminarUsuario } from '../../../../core/api/fn/usuarios/dictaminar-usuario';
@@ -10,6 +13,7 @@ import { obtenerKpisUsuarios } from '../../../../core/api/fn/usuarios/obtener-kp
 import type { UsuarioConCredencialDto } from '../../../../core/api/models/usuario-con-credencial-dto';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ConnectivityObserverService } from '../../../../core/services/connectivity-observer.service';
+import { CapturaFotoComponent } from '../../../../shared/components/captura-foto/captura-foto.component';
 import { hoyLocal } from '../../../../shared/validators/usuario.validators';
 import { PadronUsuariosService } from '../../services/padron-usuarios.service';
 import { crearUsuario } from '../../testing/usuarios.fixture';
@@ -361,6 +365,123 @@ describe('PadronPageComponent: dictamen', () => {
 
       expect(error('fechaExpiracionCredencial')).toContain('fecha pasada');
       expect(llamadas(crearAlumno)).toHaveLength(0);
+    });
+
+    describe('fotografía con cámara', () => {
+      const foto = new File(['jpeg'], 'foto-1.jpg', { type: 'image/jpeg' });
+      const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
+      const revokeObjectURL = vi.fn();
+      const orden = (): unknown[] =>
+        invoke.mock.calls
+          .map(([fn]) => fn)
+          .filter((fn) =>
+            [
+              subirArchivoStorage,
+              crearAlumno,
+              actualizarAlumno,
+              actualizarFotografiaUsuario,
+            ].includes(fn as never),
+          );
+      const tomarFoto = async (): Promise<void> => {
+        document.body
+          .querySelector<HTMLButtonElement>('[data-testid="padron-tomar-foto"]')!
+          .click();
+        await estabilizar();
+        const captura = fixture.debugElement.query(By.directive(CapturaFotoComponent));
+        expect(captura).not.toBeNull();
+        (captura.componentInstance as CapturaFotoComponent).capturada.emit(foto);
+        await estabilizar();
+      };
+
+      beforeEach(() => {
+        URL.createObjectURL = vi.fn(() => 'blob:captura');
+        URL.revokeObjectURL = revokeObjectURL;
+        revokeObjectURL.mockClear();
+        const base = invoke.getMockImplementation()!;
+        invoke.mockImplementation((fn: unknown, params: unknown) =>
+          fn === subirArchivoStorage
+            ? Promise.resolve({
+                url: '/uploads/usuarios/nueva.jpg',
+                key: 'k',
+                mimeType: 'image/jpeg',
+                size: 4,
+              })
+            : base(fn, params),
+        );
+      });
+
+      afterEach(() => {
+        URL.createObjectURL = original.create;
+        URL.revokeObjectURL = original.revoke;
+      });
+
+      it('al crear sube la captura a storage y da de alta con la URL devuelta', async () => {
+        await abrirAlta();
+        escribir('password', 'ClaveSegura1!');
+        await tomarFoto();
+
+        expect(fixture.debugElement.query(By.directive(CapturaFotoComponent))).toBeNull();
+        expect(
+          document.body.querySelector('[data-testid="padron-foto-previa"]')?.getAttribute('src'),
+        ).toBe('blob:captura');
+
+        await guardar();
+
+        expect(llamadas(subirArchivoStorage)).toEqual([
+          [subirArchivoStorage, { carpeta: 'usuarios', body: { file: foto } }],
+        ]);
+        const [[, { body }]] = llamadas(crearAlumno) as [
+          [unknown, { body: Record<string, unknown> }],
+        ];
+        expect(body['fotografiaUrl']).toBe('/uploads/usuarios/nueva.jpg');
+        expect(orden()).toEqual([subirArchivoStorage, crearAlumno]);
+        expect(revokeObjectURL).toHaveBeenCalledWith('blob:captura');
+      });
+
+      it('al editar guarda los datos y después reemplaza la fotografía', async () => {
+        await abrirEdicionDe(1);
+        await tomarFoto();
+        await guardar();
+
+        expect(llamadas(actualizarFotografiaUsuario)).toEqual([
+          [actualizarFotografiaUsuario, { id: 'u2', body: { foto } }],
+        ]);
+        expect(orden()).toEqual([actualizarAlumno, actualizarFotografiaUsuario]);
+      });
+
+      it('si la fotografía falla al editar avisa que los datos sí se guardaron', async () => {
+        const add = vi.spyOn(TestBed.inject(MessageService), 'add');
+        const base = invoke.getMockImplementation()!;
+        invoke.mockImplementation((fn: unknown, params: unknown) =>
+          fn === actualizarFotografiaUsuario
+            ? Promise.reject(new Error('falló'))
+            : base(fn, params),
+        );
+        await abrirEdicionDe(1);
+        await tomarFoto();
+        await guardar();
+
+        expect(add).toHaveBeenCalledWith(
+          expect.objectContaining({ severity: 'warn', summary: 'Fotografía no actualizada' }),
+        );
+        expect(add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success' }));
+      });
+
+      it('descartar la captura vuelve a la URL y no sube nada', async () => {
+        await abrirAlta();
+        escribir('password', 'ClaveSegura1!');
+        await tomarFoto();
+        document.body
+          .querySelector<HTMLButtonElement>('[data-testid="padron-descartar-foto"]')!
+          .click();
+        await estabilizar();
+
+        expect(campo('fotografia')).toBeTruthy();
+        await guardar();
+
+        expect(llamadas(subirArchivoStorage)).toHaveLength(0);
+        expect(llamadas(crearAlumno)).toHaveLength(1);
+      });
     });
   });
 });

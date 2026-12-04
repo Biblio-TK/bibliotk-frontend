@@ -1,7 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { Api } from '../../../core/api/api';
 import { crearSolicitudUsuario } from '../../../core/api/fn/usuarios/crear-solicitud-usuario';
+import { subirFotografiaSolicitud } from '../../../core/api/fn/usuarios/subir-fotografia-solicitud';
+import { CapturaFotoComponent } from '../../../shared/components/captura-foto/captura-foto.component';
 import { RecaptchaService, type OpcionesRecaptcha } from '../../../core/services/recaptcha.service';
 import { environment } from '../../../../environments/environment';
 import { RegistroComponent } from './registro.component';
@@ -342,6 +345,74 @@ describe('RegistroComponent', () => {
       el().querySelector<HTMLButtonElement>('[data-abrir-aviso="REGLAMENTO"]')!.click();
       await estabilizar();
       expect(document.body.textContent).toContain('Reglamento Interno de Préstamo Bibliotecario');
+    });
+  });
+
+  describe('fotografía con cámara', () => {
+    const foto = new File(['jpeg'], 'foto-1.jpg', { type: 'image/jpeg' });
+    const abrirYCapturar = async (): Promise<void> => {
+      el().querySelector<HTMLButtonElement>('[data-testid="registro-tomar-foto"]')!.click();
+      await estabilizar();
+      const captura = fixture.debugElement.query(By.directive(CapturaFotoComponent));
+      expect(captura).not.toBeNull();
+      (captura.componentInstance as CapturaFotoComponent).capturada.emit(foto);
+      await estabilizar();
+    };
+
+    it('sube la captura y envía la URL devuelta en la solicitud', async () => {
+      invoke.mockImplementation((fn: unknown) =>
+        Promise.resolve(
+          fn === subirFotografiaSolicitud
+            ? { url: '/uploads/usuarios/abc.jpg', key: 'k', mimeType: 'image/jpeg', size: 4 }
+            : { id: 'nuevo', estado: 'PENDIENTE' },
+        ),
+      );
+      llenarObligatorios();
+
+      await abrirYCapturar();
+
+      expect(invoke).toHaveBeenCalledWith(subirFotografiaSolicitud, { body: { foto } });
+      expect(fixture.debugElement.query(By.directive(CapturaFotoComponent))).toBeNull();
+      expect(el().querySelector<HTMLInputElement>('#foto')!.value).toBe(
+        '/uploads/usuarios/abc.jpg',
+      );
+      expect(
+        el()
+          .querySelector<HTMLImageElement>('[data-testid="registro-foto-previa"]')!
+          .getAttribute('src'),
+      ).toBe(`${environment.apiUrl}/uploads/usuarios/abc.jpg`);
+
+      await marcarCaptcha();
+      await enviar();
+
+      expect(invoke).toHaveBeenCalledWith(
+        crearSolicitudUsuario,
+        expect.objectContaining({
+          body: expect.objectContaining({ fotografiaUrl: '/uploads/usuarios/abc.jpg' }),
+        }),
+      );
+    });
+
+    it('si la subida falla lo explica y no asigna la fotografía', async () => {
+      invoke.mockRejectedValueOnce(new Error('falló'));
+
+      await abrirYCapturar();
+
+      expect(el().querySelector('[data-testid="registro-foto-error"]')?.textContent).toContain(
+        'No fue posible subir tu fotografía',
+      );
+      expect(el().querySelector<HTMLInputElement>('#foto')!.value).toBe('');
+    });
+
+    it('cancelar la cámara cierra el modal sin subir nada', async () => {
+      el().querySelector<HTMLButtonElement>('[data-testid="registro-tomar-foto"]')!.click();
+      await estabilizar();
+      const captura = fixture.debugElement.query(By.directive(CapturaFotoComponent));
+      (captura.componentInstance as CapturaFotoComponent).cerrada.emit();
+      await estabilizar();
+
+      expect(fixture.debugElement.query(By.directive(CapturaFotoComponent))).toBeNull();
+      expect(invoke).not.toHaveBeenCalled();
     });
   });
 });
