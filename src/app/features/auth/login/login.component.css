@@ -68,24 +68,55 @@
   opacity: 0.9;
 }
 
-.login-field-input:hover {
-  border-color: rgba(37, 99, 235, 0.34);
+.login-field-icon {
+  transition: color 0.2s ease;
 }
 
-.login-field-input:focus {
+.login-field-group:hover .login-field-icon,
+.login-field-group:focus-within .login-field-icon {
+  color: var(--color-brand-indigo);
+}
+
+:host-context([data-theme='dark']) .login-field-group:hover .login-field-icon,
+:host-context([data-theme='dark']) .login-field-group:focus-within .login-field-icon {
+  color: #60a5fa;
+}
+
+.login-field-input:hover,
+.login-field-group:hover .login-field-input {
+  border-color: rgba(37, 99, 235, 0.45);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.08);
+}
+
+.login-field-input:focus,
+.login-field-group:focus-within .login-field-input {
   outline: none;
   border-color: var(--input-focus);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
 }
 
-.login-field-input:-webkit-autofill,
-.login-field-input:-webkit-autofill:hover,
-.login-field-input:-webkit-autofill:focus {
+.login-field-input:-webkit-autofill {
   -webkit-text-fill-color: #161d31 !important;
   box-shadow: 0 0 0 1000px #f3efe6 inset !important;
   border-color: rgba(30, 41, 59, 0.22) !important;
   caret-color: #161d31;
   transition: background-color 5000s ease-in-out 0s;
+}
+
+.login-field-input:-webkit-autofill:hover,
+.login-field-group:hover .login-field-input:-webkit-autofill {
+  border-color: rgba(37, 99, 235, 0.45) !important;
+  box-shadow:
+    0 0 0 1000px #f3efe6 inset,
+    0 0 0 2px rgba(37, 99, 235, 0.08) !important;
+}
+
+.login-field-input:-webkit-autofill:focus,
+.login-field-group:focus-within .login-field-input:-webkit-autofill {
+  border-color: var(--input-focus) !important;
+  box-shadow:
+    0 0 0 1000px #f3efe6 inset,
+    0 0 0 3px rgba(37, 99, 235, 0.18) !important;
 }
 
 :host-context([data-theme='dark']) .login-field-input {
@@ -101,22 +132,41 @@
   opacity: 0.9;
 }
 
-:host-context([data-theme='dark']) .login-field-input:hover {
-  border-color: rgba(147, 197, 253, 0.42);
+:host-context([data-theme='dark']) .login-field-input:hover,
+:host-context([data-theme='dark']) .login-field-group:hover .login-field-input {
+  border-color: rgba(147, 197, 253, 0.52);
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.12);
 }
 
-:host-context([data-theme='dark']) .login-field-input:focus {
+:host-context([data-theme='dark']) .login-field-input:focus,
+:host-context([data-theme='dark']) .login-field-group:focus-within .login-field-input {
   border-color: #60a5fa;
-  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.22);
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.26);
 }
 
-:host-context([data-theme='dark']) .login-field-input:-webkit-autofill,
-:host-context([data-theme='dark']) .login-field-input:-webkit-autofill:hover,
-:host-context([data-theme='dark']) .login-field-input:-webkit-autofill:focus {
+:host-context([data-theme='dark']) .login-field-input:-webkit-autofill {
   -webkit-text-fill-color: #f8fafc !important;
   box-shadow: 0 0 0 1000px #151e38 inset !important;
   border-color: rgba(148, 163, 184, 0.34) !important;
   caret-color: #f8fafc;
+}
+
+:host-context([data-theme='dark']) .login-field-input:-webkit-autofill:hover,
+:host-context([data-theme='dark']) .login-field-group:hover .login-field-input:-webkit-autofill {
+  border-color: rgba(147, 197, 253, 0.52) !important;
+  box-shadow:
+    0 0 0 1000px #151e38 inset,
+    0 0 0 2px rgba(96, 165, 250, 0.12) !important;
+}
+
+:host-context([data-theme='dark']) .login-field-input:-webkit-autofill:focus,
+:host-context([data-theme='dark'])
+  .login-field-group:focus-within
+  .login-field-input:-webkit-autofill {
+  border-color: #60a5fa !important;
+  box-shadow:
+    0 0 0 1000px #151e38 inset,
+    0 0 0 3px rgba(96, 165, 250, 0.26) !important;
 }
 
 /* Botón ojito dentro del input de contraseña (sin pRipple para mantener position: absolute) */
