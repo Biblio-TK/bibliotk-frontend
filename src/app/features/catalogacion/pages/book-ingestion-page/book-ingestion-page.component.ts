@@ -133,6 +133,7 @@ export class BookIngestionPageComponent implements OnInit {
       if (draft.isManualMode !== undefined) this.isManualMode.set(draft.isManualMode);
       if (draft.libro) {
         this.bookForm.patchValue(draft.libro);
+        this.bookForm.patchValue({ formato: 'FISICO', urlRecursoDigital: '' });
         if (draft.libro.portadaUrl) this.coverPreview.set(draft.libro.portadaUrl);
         if (draft.libro.autores) this.authorsList.set(draft.libro.autores);
       }
@@ -368,8 +369,8 @@ export class BookIngestionPageComponent implements OnInit {
         descripcion: rawVal.descripcion,
         portadaUrl: this.coverPreview() || '',
         categoriaId: rawVal.categoriaId,
-        formato: rawVal.formato as FormatoMaterial,
-        urlRecursoDigital: rawVal.urlRecursoDigital,
+        formato: 'FISICO' as FormatoMaterial,
+        urlRecursoDigital: '',
         extraidoDeApi: rawVal.extraidoDeApi,
       },
       ejemplar: {
@@ -427,8 +428,8 @@ export class BookIngestionPageComponent implements OnInit {
       descripcion: val.descripcion || null,
       portadaUrl: this.coverPreview() || null,
       categoria,
-      formato: val.formato as FormatoMaterial,
-      urlRecursoDigital: val.formato === 'DIGITAL' ? val.urlRecursoDigital?.trim() || null : null,
+      formato: 'FISICO' as FormatoMaterial,
+      urlRecursoDigital: null,
       nivelRepisa: val.nivelRepisa || null,
       costoEstimado: val.costoEstimado != null ? String(val.costoEstimado) : null,
       donadorOProveedor: val.donadorOProveedor || null,
@@ -481,10 +482,6 @@ export class BookIngestionPageComponent implements OnInit {
     const actual = Number(this.bookForm.get('cantidadCopias')?.value) || 1;
     const siguiente = Math.min(100, Math.max(1, actual + delta));
     this.bookForm.patchValue({ cantidadCopias: siguiente });
-  }
-
-  protected setFormato(formato: FormatoMaterial): void {
-    this.bookForm.patchValue({ formato });
   }
 
   // Modals & Navigation
