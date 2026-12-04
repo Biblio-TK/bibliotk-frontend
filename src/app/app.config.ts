@@ -16,13 +16,14 @@ import { environment } from '../environments/environment';
 import { routes } from './app.routes';
 import { provideApiConfiguration } from './core/api/api-configuration';
 import { authInterceptor } from './core/auth/auth.interceptor';
+import { mfaStepUpInterceptor } from './core/auth/mfa-step-up.interceptor';
 import { OfflineSyncService } from './core/services/offline-sync.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor, mfaStepUpInterceptor])),
     provideApiConfiguration(environment.apiUrl),
     MessageService,
     provideServiceWorker('ngsw-worker.js', {

@@ -15,6 +15,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { AuthService } from '../../core/auth/auth.service';
+import { esCancelacionMfa } from '../../core/services/api-error.util';
 import { EjemplarPublicoDetalleDto } from '../../core/api/models/ejemplar-publico-detalle-dto';
 import { UpdateCopyStatusDto } from '../../core/api/models/update-copy-status-dto';
 import { BookCatalogService, BookExtendedItem } from '../../core/services/book-catalog.service';
@@ -268,16 +269,27 @@ export class BibliotecarioDashboardComponent {
       observacionesCondicion: val.observacionesCondicion.trim() || null,
     };
 
-    const success = await this.catalogService.updateCopy(copyId, payload);
-    if (success) {
-      this.messageService.add({
-        severity: 'success',
-        summary: 'Ejemplar Actualizado',
-        detail: `El ejemplar fue actualizado a estado ${val.estado}.`,
-      });
-      this.showStatusDialog.set(false);
-      await this.catalogService.loadFromApi();
-    } else {
+    try {
+      const success = await this.catalogService.updateCopy(copyId, payload);
+      if (success) {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Ejemplar Actualizado',
+          detail: `El ejemplar fue actualizado a estado ${val.estado}.`,
+        });
+        this.showStatusDialog.set(false);
+        await this.catalogService.loadFromApi();
+      } else {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error al actualizar',
+          detail: 'No se pudo guardar el cambio en el servidor. Revisa tu conexión.',
+        });
+      }
+    } catch (error: unknown) {
+      if (esCancelacionMfa(error)) {
+        return;
+      }
       this.messageService.add({
         severity: 'error',
         summary: 'Error al actualizar',

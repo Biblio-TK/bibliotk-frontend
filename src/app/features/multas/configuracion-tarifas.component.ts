@@ -15,7 +15,7 @@ import {
 import { listarConfiguracionMultas } from '../../core/api/fn/multas/listar-configuracion-multas';
 import type { ParametroConfiguracionDto } from '../../core/api/models/parametro-configuracion-dto';
 import { AuthService } from '../../core/auth/auth.service';
-import { mensajeDeError } from '../../core/services/api-error.util';
+import { esCancelacionMfa, mensajeDeError } from '../../core/services/api-error.util';
 
 type ClaveEditable = ActualizarConfiguracionMultas$Params['clave'];
 
@@ -110,6 +110,9 @@ export class ConfiguracionTarifasComponent implements OnInit {
         detail: `${actualizado.clave} ahora vale ${actualizado.valor}.`,
       });
     } catch (error: unknown) {
+      if (esCancelacionMfa(error)) {
+        return;
+      }
       this.mensajes.add({
         severity: 'error',
         summary: 'No se pudo guardar',

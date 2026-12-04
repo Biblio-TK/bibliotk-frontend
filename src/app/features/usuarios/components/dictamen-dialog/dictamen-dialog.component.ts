@@ -11,6 +11,7 @@ import {
 import { MessageService } from 'primeng/api';
 import { DialogModule } from 'primeng/dialog';
 import { BloquearCierreDialogoDirective } from '../../../../shared/directives/bloquear-cierre-dialogo.directive';
+import { esCancelacionMfa } from '../../../../core/services/api-error.util';
 import type { UsuarioPublicoDto } from '../../../../core/api/models/usuario-publico-dto';
 import {
   type AccionDictamen,
@@ -129,6 +130,9 @@ export class DictamenDialogComponent {
         this.resuelto.emit();
       }
     } catch (error: unknown) {
+      if (esCancelacionMfa(error)) {
+        return;
+      }
       this.mensajes.add({
         severity: 'error',
         summary: 'No se pudo registrar el dictamen',

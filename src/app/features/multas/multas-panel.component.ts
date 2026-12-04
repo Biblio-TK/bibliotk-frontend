@@ -14,7 +14,7 @@ import { SolicitudesRegistroComponent } from './solicitudes-registro.component';
 import type { MultaDetalladaDto } from '../../core/api/models/multa-detallada-dto';
 import type { PrestamoDetalladoDto } from '../../core/api/models/prestamo-detallado-dto';
 import type { ResultadoSincronizacionRetrasosDto } from '../../core/api/models/resultado-sincronizacion-retrasos-dto';
-import { mensajeDeError } from '../../core/services/api-error.util';
+import { esCancelacionMfa, mensajeDeError } from '../../core/services/api-error.util';
 import {
   MENSAJE_MULTA_PREVIA,
   type EstadoHistorial,
@@ -235,6 +235,9 @@ export class MultasPanelComponent implements OnInit {
       }
       this.accion.set(null);
     } catch (error: unknown) {
+      if (esCancelacionMfa(error)) {
+        return;
+      }
       this.avisar('error', 'No se pudo completar', this.textoError(error));
     } finally {
       this.enviando.set(false);
@@ -307,6 +310,9 @@ export class MultasPanelComponent implements OnInit {
         `Se registró la multa para «${prestamo.ejemplar.titulo}».`,
       );
     } catch (error: unknown) {
+      if (esCancelacionMfa(error)) {
+        return;
+      }
       this.avisar('error', 'No se pudo registrar', this.textoError(error));
     } finally {
       this.enviando.set(false);
