@@ -302,7 +302,14 @@ describe('RegistroComponent', () => {
 
   describe('sin clave pública configurada', () => {
     const claveOriginal = environment.recaptchaSiteKey;
-    afterEach(() => (environment.recaptchaSiteKey = claveOriginal));
+    afterEach(() => {
+      environment.recaptchaSiteKey = claveOriginal;
+      delete (
+        globalThis as typeof globalThis & {
+          __BIBLIOTK_ENV__?: { recaptchaSiteKey?: string };
+        }
+      ).__BIBLIOTK_ENV__;
+    });
 
     it('avisa que la verificación no está disponible, sin cargar Google ni ofrecer reintento', async () => {
       environment.recaptchaSiteKey = '';
@@ -323,6 +330,32 @@ describe('RegistroComponent', () => {
       expect(recaptcha.cargar).not.toHaveBeenCalled();
       expect(el().textContent).toContain('La verificación anti-bot no está disponible');
       expect(el().querySelector('[data-reintentar-captcha]')).toBeNull();
+    });
+
+    it('prioriza recaptchaSiteKey inyectada en runtime cuando environment.recaptchaSiteKey está vacía', async () => {
+      environment.recaptchaSiteKey = '';
+      (
+        globalThis as typeof globalThis & {
+          __BIBLIOTK_ENV__?: { recaptchaSiteKey?: string };
+        }
+      ).__BIBLIOTK_ENV__ = { recaptchaSiteKey: 'clave-runtime-vps' };
+      TestBed.resetTestingModule();
+      recaptcha.cargar.mockReset().mockResolvedValue(undefined);
+      recaptcha.renderizar.mockReset().mockReturnValue(7);
+      TestBed.configureTestingModule({
+        imports: [RegistroComponent],
+        providers: [
+          provideRouter([]),
+          { provide: Api, useValue: { invoke } },
+          { provide: RecaptchaService, useValue: recaptcha },
+        ],
+      });
+      fixture = TestBed.createComponent(RegistroComponent);
+      await estabilizar();
+
+      expect(recaptcha.cargar).toHaveBeenCalled();
+      const [, parametros] = recaptcha.renderizar.mock.calls[0];
+      expect(parametros.siteKey).toBe('clave-runtime-vps');
     });
   });
 

@@ -18,8 +18,10 @@ RUN npx ng build --configuration production
 # =============================================================================
 FROM nginx:1.27-alpine AS runtime
 
-# Configuración SPA + cabeceras PWA
+# Configuración SPA + cabeceras PWA + inyección runtime de variables de entorno
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY docker/40-env-config.sh /docker-entrypoint.d/40-env-config.sh
+RUN chmod +x /docker-entrypoint.d/40-env-config.sh
 
 # Copiar artefactos compilados desde el builder
 # IMPORTANTE: @angular/build:application genera la salida en dist/<proyecto>/browser

@@ -1,14 +1,29 @@
 {
   "$schema": "./node_modules/@angular/service-worker/config/schema.json",
   "index": "/index.html",
-  "navigationUrls": ["/**", "!/**/*.*", "!/**/*__*", "!/**/*__*/**", "!/api/**", "!/docs/**"],
+  "navigationUrls": [
+    "/**",
+    "!/**/*.*",
+    "!/**/*__*",
+    "!/**/*__*/**",
+    "!/api/**",
+    "!/docs/**",
+    "!/uploads/**"
+  ],
   "assetGroups": [
     {
       "name": "app",
       "installMode": "prefetch",
       "updateMode": "prefetch",
       "resources": {
-        "files": ["/favicon.ico", "/index.html", "/manifest.webmanifest", "/*.css", "/*.js"]
+        "files": [
+          "/favicon.ico",
+          "/index.html",
+          "/manifest.webmanifest",
+          "/*.css",
+          "/*.js",
+          "!/env-config.js"
+        ]
       }
     },
     {
@@ -38,12 +53,7 @@
   "dataGroups": [
     {
       "name": "api-catalogo",
-      "urls": [
-        "/api/catalogo/**",
-        "/api/libros/**",
-        "http://localhost:3000/catalogo/**",
-        "http://localhost:3000/libros/**"
-      ],
+      "urls": ["/api/catalogo/**", "/api/libros/**"],
       "cacheConfig": {
         "strategy": "freshness",
         "maxSize": 100,
