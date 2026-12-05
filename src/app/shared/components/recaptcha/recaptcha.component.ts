@@ -18,6 +18,14 @@ const AVISO_CADUCADO = 'La verificación caducó. Márcala de nuevo.';
 const AVISO_FALLO_WIDGET =
   'No se pudo completar la verificación. Revisa tu conexión e inténtalo de nuevo.';
 
+interface BiblioTkRuntimeEnv {
+  recaptchaSiteKey?: string;
+}
+
+interface GlobalConBiblioTkEnv {
+  __BIBLIOTK_ENV__?: BiblioTkRuntimeEnv;
+}
+
 /**
  * Casilla «No soy un robot» (Google reCAPTCHA v2) para formularios públicos.
  * Emite el token al marcarla y `null` cuando caduca, falla o se reinicia.
@@ -101,7 +109,8 @@ export class RecaptchaComponent {
   /** Carga el script de Google si hace falta y dibuja la casilla. También sirve para reintentar. */
   protected async iniciar(): Promise<void> {
     this.noDisponible.set(false);
-    if (!environment.recaptchaSiteKey) {
+    const siteKey = this.obtenerSiteKey();
+    if (!siteKey) {
       this.sinClave.set(true);
       return;
     }
@@ -111,7 +120,7 @@ export class RecaptchaComponent {
         return;
       }
       this.widgetId = this.recaptcha.renderizar(this.contenedor().nativeElement, {
-        siteKey: environment.recaptchaSiteKey,
+        siteKey,
         tema: this.tema() ?? (this.theme.isDark() ? 'dark' : 'light'),
         alResolver: (token) => {
           this.aviso.set(null);
@@ -125,6 +134,13 @@ export class RecaptchaComponent {
         this.noDisponible.set(true);
       }
     }
+  }
+
+  private obtenerSiteKey(): string {
+    const envGlobal = (globalThis as GlobalConBiblioTkEnv).__BIBLIOTK_ENV__;
+    const runtimeKey =
+      typeof envGlobal?.recaptchaSiteKey === 'string' ? envGlobal.recaptchaSiteKey.trim() : '';
+    return runtimeKey || environment.recaptchaSiteKey.trim();
   }
 
   private descartar(aviso: string): void {
