@@ -328,6 +328,47 @@ describe('PadronPageComponent: dictamen', () => {
       expect(llamadas(actualizarAlumno)).toHaveLength(0);
     });
 
+    it('permite alternar la visibilidad de la contraseña y la reinicia al cerrar y reabrir el diálogo', async () => {
+      await abrirAlta();
+
+      const btnVer = document.body.querySelector<HTMLButtonElement>(
+        'button[aria-label="Ver contraseña"]',
+      );
+      expect(btnVer).not.toBeNull();
+      expect(campo('password').type).toBe('password');
+
+      btnVer!.click();
+      await estabilizar();
+
+      expect(campo('password').type).toBe('text');
+      expect(
+        document.body.querySelector<HTMLButtonElement>('button[aria-label="Ocultar contraseña"]'),
+      ).not.toBeNull();
+
+      boton('Cancelar').click();
+      await estabilizar();
+
+      await abrirAlta();
+      const btnReabierto = document.body.querySelector<HTMLButtonElement>(
+        'button[aria-label="Ver contraseña"]',
+      );
+      expect(campo('password').type).toBe('password');
+      expect(btnReabierto).not.toBeNull();
+
+      btnReabierto!.click();
+      await estabilizar();
+      expect(campo('password').type).toBe('text');
+
+      boton('Cancelar').click();
+      await estabilizar();
+
+      await abrirEdicionDe(1);
+      expect(campo('password').type).toBe('password');
+      expect(
+        document.body.querySelector<HTMLButtonElement>('button[aria-label="Ver contraseña"]'),
+      ).not.toBeNull();
+    });
+
     it('limita los libros a 0..10 y los días a 1..30', async () => {
       await abrirAlta();
       expect(campo('limite').getAttribute('min')).toBe('0');

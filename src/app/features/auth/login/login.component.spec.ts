@@ -199,6 +199,27 @@ describe('LoginComponent: estado de la cuenta', () => {
     expect(btnOjo.getAttribute('aria-label')).toBe('Ocultar contraseña');
   });
 
+  it('no muestra el indicador "Conexión segura TLS" y conserva el selector de tema', () => {
+    TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [
+        provideRouter([]),
+        MessageService,
+        { provide: MFA_QR_GENERATOR, useValue: generarQr },
+        {
+          provide: AuthService,
+          useValue: { isAuthenticated: () => false, currentUser: () => null },
+        },
+      ],
+    });
+    const login = TestBed.createComponent(LoginComponent);
+    login.detectChanges();
+    const raiz = login.nativeElement as HTMLElement;
+
+    expect(raiz.textContent).not.toContain('Conexión segura TLS');
+    expect(raiz.querySelector('button[aria-label*="Cambiar a modo"]')).not.toBeNull();
+  });
+
   it('pasa a MFA_VERIFICAR cuando mfaRequired=true, permite usar código de respaldo y redirige por rol', async () => {
     const completeMfaLogin = vi.fn().mockResolvedValue({ user: { rol: 'ADMIN' } });
     const pendingMfaToken = signal<string | null>('temp-mfa-token');
