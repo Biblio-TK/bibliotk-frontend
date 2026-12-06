@@ -763,6 +763,7 @@
 <!-- ==================== MODAL: ALTA / EDICIÓN DE ALUMNO ==================== -->
 <p-dialog
   [(visible)]="formularioAbierto"
+  (onHide)="showPassword.set(false)"
   [modal]="true"
   [appBloquearCierre]="guardando() || camaraAbierta()"
   [dismissableMask]="true"
@@ -876,15 +877,29 @@
             ({{ modoFormulario() === 'CREAR' ? 'obligatoria' : 'dejar en blanco para no cambiar' }})
           </span>
         </label>
-        <input
-          id="password"
-          type="password"
-          formControlName="password"
-          autocomplete="new-password"
-          maxlength="72"
-          placeholder="Mínimo 8 caracteres"
-          class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
-        />
+        <div class="relative flex items-center">
+          <input
+            id="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="new-password"
+            maxlength="72"
+            placeholder="Mínimo 8 caracteres"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-10 pl-3 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+          />
+          <button
+            type="button"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Ver contraseña'"
+            [title]="showPassword() ? 'Ocultar contraseña' : 'Ver contraseña'"
+            class="absolute right-2.5 top-1/2 inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg p-1 text-slate-400 transition-colors hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-slate-400 dark:hover:text-slate-200"
+          >
+            <i
+              [class]="showPassword() ? 'pi pi-eye-slash text-xs' : 'pi pi-eye text-xs'"
+              aria-hidden="true"
+            ></i>
+          </button>
+        </div>
         @if (formulario.controls.password.touched && formulario.controls.password.invalid) {
           <small
             class="mt-1 block text-[10px] text-rose-600 dark:text-rose-400"
