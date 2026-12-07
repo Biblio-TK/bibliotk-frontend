@@ -137,6 +137,7 @@
     <!-- Toast Notification Banner -->
     @if (toastMessage(); as toast) {
       <div
+        data-testid="toast-banner"
         class="p-4 rounded-2xl border text-xs font-medium flex items-center justify-between shadow-xs transition-all animate-fade-in"
         [class]="
           toast.type === 'success'
@@ -148,9 +149,10 @@
       >
         <div class="flex items-center gap-2.5">
           <span
+            data-testid="toast-etiqueta"
             class="font-bold uppercase tracking-wider text-[10px] px-2 py-0.5 rounded bg-white/70 dark:bg-slate-900/70"
           >
-            {{ toast.type }}
+            {{ etiquetasToast[toast.type] }}
           </span>
           <span>{{ toast.text }}</span>
         </div>
@@ -1320,4 +1322,11 @@
       (closed)="showCoverModal.set(false)"
     />
   }
+
+  <app-ingestion-success-dialog
+    [result]="lastCreatedBatch()"
+    (closed)="onCerrarDialogoExito()"
+    (registerAnother)="onCerrarDialogoExito()"
+    (goToInventory)="onIrAlInventarioDesdeDialogo()"
+  />
 </div>

@@ -1,0 +1,216 @@
+<p-dialog
+  [visible]="visible()"
+  (visibleChange)="!$event && onCerrar()"
+  [modal]="true"
+  [dismissableMask]="true"
+  [closeOnEscape]="true"
+  [showHeader]="false"
+  [draggable]="false"
+  [resizable]="false"
+  appendTo="body"
+  [style]="{ width: '94vw', maxWidth: '640px' }"
+  [contentStyle]="{ padding: '0' }"
+>
+  @if (result(); as batch) {
+    <div
+      class="overflow-hidden rounded-2xl bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-100"
+    >
+      <!-- Encabezado -->
+      <div
+        class="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5 dark:border-slate-800"
+      >
+        <div class="flex items-start gap-3.5">
+          <div
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-400"
+            aria-hidden="true"
+          >
+            <i class="pi pi-check-circle text-lg"></i>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2
+                data-testid="titulo-dialogo-alta"
+                class="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100"
+              >
+                Registro completado
+              </h2>
+              <span
+                data-testid="badge-estado-titulo"
+                class="inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"
+                [class]="
+                  esLibroExistente()
+                    ? 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800/70 dark:bg-indigo-950/60 dark:text-indigo-300'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-300'
+                "
+              >
+                {{
+                  esLibroExistente()
+                    ? 'Ejemplares agregados a título existente'
+                    : 'Nuevo título registrado'
+                }}
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Los ejemplares quedaron disponibles en el inventario con su etiqueta física asignada.
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="onCerrar()"
+          aria-label="Cerrar"
+          data-testid="cerrar-dialogo-alta"
+          class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+        >
+          <i class="pi pi-times text-sm" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <!-- Cuerpo -->
+      <div class="space-y-4 px-6 py-5">
+        <!-- Resumen del título -->
+        <div
+          class="rounded-2xl border border-slate-200/80 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/60"
+        >
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div class="min-w-0 space-y-1">
+              <p class="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
+                {{ batch.book.titulo }}
+              </p>
+              <p class="text-xs text-slate-600 dark:text-slate-300">
+                {{ batch.book.autor }}
+              </p>
+              <div
+                class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 font-mono text-[11px] text-slate-500 dark:text-slate-400"
+              >
+                @if (batch.book.isbn) {
+                  <span>ISBN: {{ batch.book.isbn }}</span>
+                }
+                @if (signatura(); as sig) {
+                  <span>Signatura: {{ sig }}</span>
+                }
+              </div>
+            </div>
+
+            <div class="shrink-0">
+              <span
+                data-testid="total-copias-registradas"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-mono text-xs font-bold text-slate-800 shadow-2xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              >
+                <i
+                  class="pi pi-book text-[11px] text-indigo-600 dark:text-indigo-400"
+                  aria-hidden="true"
+                ></i>
+                {{
+                  totalCopias() === 1
+                    ? '1 ejemplar registrado'
+                    : totalCopias() + ' ejemplares registrados'
+                }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lista de códigos y ubicaciones -->
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3
+              class="font-mono text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300"
+            >
+              Códigos de inventario y ubicación
+            </h3>
+            <button
+              type="button"
+              data-testid="btn-copiar-codigos"
+              (click)="copiarCodigos()"
+              class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-indigo-300 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-700 dark:hover:text-indigo-300"
+            >
+              <i
+                class="pi text-xs"
+                [class.pi-check]="copiado()"
+                [class.text-emerald-600]="copiado()"
+                [class.pi-copy]="!copiado()"
+                aria-hidden="true"
+              ></i>
+              <span>{{ copiado() ? 'Códigos copiados' : 'Copiar códigos' }}</span>
+            </button>
+          </div>
+
+          @if (errorCopiado()) {
+            <p class="text-xs text-rose-600 dark:text-rose-400">
+              No se pudo copiar automáticamente al portapapeles. Puedes copiar los códigos de la
+              lista.
+            </p>
+          }
+
+          <div
+            data-testid="lista-ejemplares-registrados"
+            class="max-h-64 divide-y divide-slate-100 overflow-y-auto rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-950/60"
+          >
+            @for (copy of batch.copies; track copy.id; let idx = $index) {
+              <div
+                class="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div class="flex items-center gap-2.5">
+                  <span
+                    class="font-mono text-[11px] font-semibold text-slate-400 dark:text-slate-500"
+                  >
+                    #{{ idx + 1 }}
+                  </span>
+                  <span
+                    data-testid="codigo-inventario-item"
+                    class="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-bold text-slate-900 dark:bg-slate-800 dark:text-slate-100"
+                  >
+                    {{ copy.codigoInventario }}
+                  </span>
+                </div>
+
+                <div
+                  data-testid="ubicacion-ejemplar-item"
+                  class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300"
+                >
+                  <i
+                    class="pi pi-map-marker text-[11px] text-indigo-500 dark:text-indigo-400"
+                    aria-hidden="true"
+                  ></i>
+                  <span>
+                    {{
+                      etiquetaUbicacion({
+                        pasillo: copy.pasillo,
+                        estante: copy.estante,
+                        nivelRepisa: copy.nivelRepisa,
+                      })
+                    }}
+                  </span>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Acciones -->
+      <div
+        class="flex flex-col-reverse gap-2.5 border-t border-slate-100 bg-slate-50/70 px-6 py-4 sm:flex-row sm:justify-end dark:border-slate-800 dark:bg-slate-950/40"
+      >
+        <button
+          type="button"
+          data-testid="btn-ir-inventario"
+          (click)="onIrAlInventario()"
+          class="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          Ir al inventario
+        </button>
+        <button
+          type="button"
+          data-testid="btn-registrar-otro"
+          (click)="onRegistrarOtro()"
+          class="cursor-pointer rounded-xl bg-slate-950 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-black dark:bg-indigo-600 dark:hover:bg-indigo-500"
+        >
+          Registrar otro material
+        </button>
+      </div>
+    </div>
+  }
+</p-dialog>
