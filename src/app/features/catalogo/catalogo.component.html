@@ -179,7 +179,29 @@
       </section>
     }
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-[17.5rem_1fr]">
+    <div
+      class="mb-4 grid grid-cols-1 gap-4 lg:mb-5 lg:grid-cols-[17.5rem_1fr] lg:items-end lg:gap-8"
+    >
+      <div class="hidden lg:block" aria-hidden="true"></div>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2
+          id="titulo-resultados"
+          class="text-2xl font-normal tracking-tight text-ink"
+          data-font="display"
+        >
+          Libros
+        </h2>
+        @if (rango(); as r) {
+          <p
+            class="liquid-glass-pill rounded-full px-3.5 py-1 font-mono text-xs font-medium text-ink-secondary"
+          >
+            {{ r.desde }}–{{ r.hasta }} de {{ r.total }}
+          </p>
+        }
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[17.5rem_1fr] lg:gap-8">
       <!-- Filtros -->
       <aside
         class="liquid-glass-modal h-fit rounded-3xl p-5 lg:sticky lg:top-24"
@@ -370,23 +392,6 @@
 
       <!-- Resultados -->
       <section aria-labelledby="titulo-resultados" aria-live="polite">
-        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <h2
-            id="titulo-resultados"
-            class="text-2xl font-normal tracking-tight text-ink"
-            data-font="display"
-          >
-            Libros
-          </h2>
-          @if (rango(); as r) {
-            <p
-              class="liquid-glass-pill rounded-full px-3.5 py-1 font-mono text-xs font-medium text-ink-secondary"
-            >
-              {{ r.desde }}–{{ r.hasta }} de {{ r.total }}
-            </p>
-          }
-        </div>
-
         @if (catalogo.error(); as error) {
           <div
             class="rounded-3xl border border-rose-500/30 bg-rose-500/10 p-8 text-center text-sm text-rose-700 dark:border-rose-500/40 dark:bg-rose-950/40 dark:text-rose-300"
