@@ -285,6 +285,31 @@
 
     <!-- Main View Switcher -->
     <main class="flex-1 p-6 sm:p-8 space-y-8 overflow-y-auto">
+      @if (mfaStepUp.mostrarAvisoConfigurarMfa() && activeSection() !== 'CONFIG') {
+        <div
+          role="status"
+          class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/90 px-4 py-3 text-xs text-amber-900 shadow-2xs dark:border-amber-500/40 dark:bg-amber-950/50 dark:text-amber-100"
+        >
+          <div class="flex items-center gap-2.5">
+            <i
+              class="pi pi-shield text-sm text-amber-600 dark:text-amber-300"
+              aria-hidden="true"
+            ></i>
+            <span>
+              <strong class="font-semibold">MFA no configurado:</strong> activa el segundo factor
+              para poder ejecutar bajas, condonaciones, cobros y dictámenes.
+            </span>
+          </div>
+          <button
+            type="button"
+            (click)="irAConfiguracionMfa()"
+            class="cursor-pointer rounded-xl bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700"
+          >
+            Configurar MFA
+          </button>
+        </div>
+      }
+
       <!-- VISTA 1: INVENTARIO GENERAL -->
       @if (activeSection() === 'INVENTARIO') {
         <!-- Page Header -->

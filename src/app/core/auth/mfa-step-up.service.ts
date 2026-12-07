@@ -1,6 +1,9 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { Api } from '../api/api';
+import { mfaEstado } from '../api/fn/auth-mfa/mfa-estado';
 import { mfaStepUp } from '../api/fn/auth-mfa/mfa-step-up';
+import type { MfaEstadoResponseDto } from '../api/models/mfa-estado-response-dto';
 import type { MfaStepUpDto } from '../api/models/mfa-step-up-dto';
 import {
   MfaCanceladoError,
@@ -8,6 +11,7 @@ import {
   estadoHttpDeError,
   mensajeDeError,
 } from '../services/api-error.util';
+import { AuthService } from './auth.service';
 
 export type AccionMfaStepUp = MfaStepUpDto['accion'];
 
@@ -49,15 +53,125 @@ export function etiquetaParaAccionMfa(accion: AccionMfaStepUp): string {
 })
 export class MfaStepUpService {
   private readonly api = inject(Api);
+  private readonly authService = inject(AuthService, { optional: true });
+  private readonly router = inject(Router, { optional: true });
 
   private readonly cola: EntradaColaStepUp[] = [];
   private entradaActiva: EntradaColaStepUp | null = null;
+  private habiaUsuarioAutenticado = false;
+
+  readonly estadoMfa = signal<MfaEstadoResponseDto | null>(null);
+  readonly cargandoEstadoMfa = signal<boolean>(false);
+  readonly mfaHabilitado = computed<boolean | null>(() => this.estadoMfa()?.habilitado ?? null);
+  readonly mostrarAvisoConfigurarMfa = computed<boolean>(() => {
+    const rol = this.authService?.currentUser()?.rol;
+    if (rol && rol !== 'ADMIN' && rol !== 'BIBLIOTECARIO') {
+      return false;
+    }
+    const estado = this.estadoMfa();
+    return estado !== null && estado.aplicaARol && !estado.habilitado;
+  });
 
   readonly solicitudActiva = signal<SolicitudMfaStepUp | null>(null);
-  readonly visible = computed(() => this.solicitudActiva() !== null);
+  readonly bloqueoNoConfigurado = signal<SolicitudMfaStepUp | null>(null);
+  readonly solicitudNavegarConfiguracion = signal<number>(0);
+  readonly modoNoConfigurado = computed(
+    () => this.bloqueoNoConfigurado() !== null && this.solicitudActiva() === null,
+  );
+  readonly visible = computed(
+    () => this.solicitudActiva() !== null || this.bloqueoNoConfigurado() !== null,
+  );
   readonly verificando = signal<boolean>(false);
   readonly error = signal<string | null>(null);
   readonly bloqueado = signal<boolean>(false);
+
+  constructor() {
+    effect(() => {
+      const usuario = this.authService?.currentUser() ?? null;
+      if (usuario) {
+        this.habiaUsuarioAutenticado = true;
+        return;
+      }
+      if (this.habiaUsuarioAutenticado) {
+        this.habiaUsuarioAutenticado = false;
+        this.estadoMfa.set(null);
+        this.bloqueoNoConfigurado.set(null);
+      }
+    });
+  }
+
+  sincronizarEstadoMfa(estado: MfaEstadoResponseDto | null): void {
+    this.estadoMfa.set(estado);
+    if (estado?.habilitado) {
+      this.bloqueoNoConfigurado.set(null);
+    }
+  }
+
+  async cargarEstadoMfa(forzar = false): Promise<MfaEstadoResponseDto | null> {
+    if (!forzar && this.estadoMfa() !== null) {
+      return this.estadoMfa();
+    }
+
+    const rol = this.authService?.currentUser()?.rol;
+    if (this.authService && rol !== 'ADMIN' && rol !== 'BIBLIOTECARIO') {
+      this.estadoMfa.set(null);
+      return null;
+    }
+
+    this.cargandoEstadoMfa.set(true);
+    try {
+      const respuesta = await this.api.invoke(mfaEstado);
+      this.sincronizarEstadoMfa(respuesta);
+      return respuesta;
+    } catch {
+      return this.estadoMfa();
+    } finally {
+      this.cargandoEstadoMfa.set(false);
+    }
+  }
+
+  rutaConfiguracionMfa(): string {
+    return this.authService?.currentUser()?.rol === 'ADMIN'
+      ? '/admin'
+      : '/bibliotecario/configuracion';
+  }
+
+  notificarMfaNoConfigurado(solicitud: SolicitudMfaStepUp): void {
+    const actual = this.estadoMfa();
+    if (actual === null || actual.habilitado) {
+      this.estadoMfa.set({
+        habilitado: false,
+        obligatorio: false,
+        aplicaARol: true,
+        fechaActivacion: null,
+        codigosRespaldoRestantes: 0,
+      });
+    }
+    this.error.set(null);
+    this.bloqueado.set(false);
+    this.bloqueoNoConfigurado.set(solicitud);
+  }
+
+  cerrarAvisoNoConfigurado(): void {
+    this.bloqueoNoConfigurado.set(null);
+  }
+
+  async irAConfigurarMfa(): Promise<void> {
+    const destino = this.rutaConfiguracionMfa();
+    this.bloqueoNoConfigurado.set(null);
+    this.solicitudNavegarConfiguracion.update((valor) => valor + 1);
+
+    if (this.router) {
+      await this.router.navigateByUrl(destino);
+    }
+
+    if (destino === '/admin' && typeof document !== 'undefined') {
+      document.getElementById('mfa-seguridad-section')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }
+  }
 
   solicitarPrueba(
     accion: AccionMfaStepUp,
@@ -110,6 +224,17 @@ export class MfaStepUpService {
       actual.resolve(respuesta.mfaProof);
       this.activarSiguiente();
     } catch (err: unknown) {
+      if (codigoDeError(err) === 'MFA_NOT_CONFIGURED') {
+        this.entradaActiva = null;
+        this.solicitudActiva.set(null);
+        this.error.set(null);
+        this.bloqueado.set(false);
+        actual.reject(err);
+        this.notificarMfaNoConfigurado(actual.solicitud);
+        this.activarSiguiente();
+        return;
+      }
+
       if (codigoDeError(err) === 'MFA_LOCKED') {
         this.bloqueado.set(true);
         this.error.set(

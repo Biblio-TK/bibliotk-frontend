@@ -10,6 +10,7 @@ import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { Api } from '../../../../core/api/api';
 import { MFA_QR_GENERATOR } from '../../../../core/auth/mfa-qr.token';
+import { MfaStepUpService } from '../../../../core/auth/mfa-step-up.service';
 import { mfaActivate } from '../../../../core/api/fn/auth-mfa/mfa-activate';
 import { mfaEstado } from '../../../../core/api/fn/auth-mfa/mfa-estado';
 import { mfaRegenerarCodigosRespaldo } from '../../../../core/api/fn/auth-mfa/mfa-regenerar-codigos-respaldo';
@@ -33,6 +34,7 @@ export class MfaSeguridadCardComponent implements OnInit {
   private readonly api = inject(Api);
   private readonly mensajes = inject(MessageService, { optional: true });
   private readonly generarQr = inject(MFA_QR_GENERATOR);
+  private readonly stepUpService = inject(MfaStepUpService, { optional: true });
 
   protected readonly estado = signal<MfaEstadoResponseDto | null>(null);
   protected readonly cargando = signal<boolean>(true);
@@ -72,6 +74,7 @@ export class MfaSeguridadCardComponent implements OnInit {
     try {
       const respuesta = await this.api.invoke(mfaEstado);
       this.estado.set(respuesta);
+      this.stepUpService?.sincronizarEstadoMfa?.(respuesta);
     } catch (error: unknown) {
       this.estado.set(null);
       this.errorCarga.set(

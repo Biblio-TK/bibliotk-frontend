@@ -1,18 +1,46 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { Api } from '../api/api';
+import { mfaEstado } from '../api/fn/auth-mfa/mfa-estado';
 import { mfaStepUp } from '../api/fn/auth-mfa/mfa-step-up';
+import type { UserProfileDto } from '../api/models/user-profile-dto';
 import { MfaCanceladoError, esCancelacionMfa } from '../services/api-error.util';
+import { AuthService } from './auth.service';
 import { MfaStepUpService } from './mfa-step-up.service';
 
 describe('MfaStepUpService', () => {
   const invoke = vi.fn();
+  const navigateByUrl = vi.fn().mockResolvedValue(true);
+  const mockStaffUser: UserProfileDto = {
+    id: 'staff-1',
+    matriculaOIdentificador: 'BIB-001',
+    nombre: 'Laura',
+    apellidos: 'Mendoza',
+    email: 'bib@bibliotk.utt.edu.mx',
+    rol: 'BIBLIOTECARIO',
+    estado: 'ACTIVO',
+    limiteLibros: 3,
+    diasPrestamo: 14,
+    carreraOArea: null,
+    fotografiaUrl: null,
+    telefono: null,
+    ultimoAcceso: null,
+  };
+  const currentUser = signal<UserProfileDto | null>({ ...mockStaffUser });
   let service: MfaStepUpService;
 
   beforeEach(() => {
     invoke.mockReset();
+    navigateByUrl.mockClear();
+    currentUser.set({ ...mockStaffUser });
     TestBed.configureTestingModule({
-      providers: [{ provide: Api, useValue: { invoke } }],
+      providers: [
+        { provide: Api, useValue: { invoke } },
+        { provide: AuthService, useValue: { currentUser } },
+        { provide: Router, useValue: { navigateByUrl } },
+      ],
     });
     service = TestBed.inject(MfaStepUpService);
   });
@@ -117,5 +145,56 @@ describe('MfaStepUpService', () => {
     await service.confirmar({ codigo: '654321' });
     await expect(segunda).resolves.toBe('proof-segundo');
     expect(service.visible()).toBe(false);
+  });
+
+  it('sincroniza estado reactivo de MFA y navega a la ruta de configuración según el rol al notificar MFA_NOT_CONFIGURED', async () => {
+    invoke.mockResolvedValueOnce({
+      habilitado: false,
+      obligatorio: false,
+      aplicaARol: true,
+      fechaActivacion: null,
+      codigosRespaldoRestantes: 0,
+    });
+
+    await service.cargarEstadoMfa();
+    expect(invoke).toHaveBeenCalledWith(mfaEstado);
+    expect(service.mfaHabilitado()).toBe(false);
+    expect(service.mostrarAvisoConfigurarMfa()).toBe(true);
+
+    service.notificarMfaNoConfigurado({
+      accion: 'EJEMPLAR_ESTADO',
+      recursoId: 'ej-1',
+      etiquetaAmigable: 'Modificar estado o baja de ejemplar',
+    });
+
+    expect(service.visible()).toBe(true);
+    expect(service.modoNoConfigurado()).toBe(true);
+    expect(service.solicitudActiva()).toBeNull();
+
+    await service.irAConfigurarMfa();
+    expect(service.visible()).toBe(false);
+    expect(service.solicitudNavegarConfiguracion()).toBe(1);
+    expect(navigateByUrl).toHaveBeenCalledWith('/bibliotecario/configuracion');
+
+    const userActual = currentUser();
+    if (userActual) {
+      currentUser.set({ ...userActual, rol: 'ADMIN' });
+    }
+    service.notificarMfaNoConfigurado({
+      accion: 'MULTA_CONFIG',
+      etiquetaAmigable: 'Actualizar tarifa o parámetro de configuración',
+    });
+    await service.irAConfigurarMfa();
+    expect(navigateByUrl).toHaveBeenLastCalledWith('/admin');
+
+    service.sincronizarEstadoMfa({
+      habilitado: true,
+      obligatorio: true,
+      aplicaARol: true,
+      fechaActivacion: '2026-12-06T18:00:00.000Z',
+      codigosRespaldoRestantes: 10,
+    });
+    expect(service.mfaHabilitado()).toBe(true);
+    expect(service.mostrarAvisoConfigurarMfa()).toBe(false);
   });
 });

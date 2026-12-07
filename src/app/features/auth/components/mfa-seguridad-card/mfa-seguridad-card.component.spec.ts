@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 import { Api } from '../../../../core/api/api';
 import { MFA_QR_GENERATOR } from '../../../../core/auth/mfa-qr.token';
+import { MfaStepUpService } from '../../../../core/auth/mfa-step-up.service';
 import { mfaActivate } from '../../../../core/api/fn/auth-mfa/mfa-activate';
 import { mfaEstado } from '../../../../core/api/fn/auth-mfa/mfa-estado';
 import { mfaRegenerarCodigosRespaldo } from '../../../../core/api/fn/auth-mfa/mfa-regenerar-codigos-respaldo';
@@ -56,12 +57,14 @@ describe('MfaSeguridadCardComponent', () => {
     });
 
     const fixture = TestBed.createComponent(MfaSeguridadCardComponent);
+    const stepUp = TestBed.inject(MfaStepUpService);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
 
     const raiz = fixture.nativeElement as HTMLElement;
     expect(raiz.textContent).toContain('Desactivado');
+    expect(stepUp.mfaHabilitado()).toBe(false);
 
     const btnActivar = Array.from(raiz.querySelectorAll('button')).find((b) =>
       b.textContent?.includes('Activar MFA (TOTP)'),
@@ -102,6 +105,7 @@ describe('MfaSeguridadCardComponent', () => {
       expect(raiz.textContent).toContain(c);
     }
     expect(raiz.textContent).toContain('Habilitado');
+    expect(stepUp.mfaHabilitado()).toBe(true);
   });
 
   it('muestra alerta cuando quedan <= 2 códigos y permite regenerar códigos de respaldo', async () => {

@@ -6,10 +6,49 @@
   [dismissableMask]="true"
   [draggable]="false"
   [resizable]="false"
-  header="Autorización MFA requerida"
+  [header]="esModoNoConfigurado() ? 'Configuración MFA requerida' : 'Autorización MFA requerida'"
   [style]="{ width: '92vw', maxWidth: '440px' }"
 >
-  @if (stepUp.solicitudActiva(); as solicitud) {
+  @if (esModoNoConfigurado()) {
+    @if (stepUp.bloqueoNoConfigurado(); as bloqueo) {
+      <div class="space-y-4 text-sm">
+        <div
+          class="rounded-xl border border-amber-300 bg-amber-50/80 p-3 dark:border-amber-500/40 dark:bg-amber-950/40"
+        >
+          <p
+            class="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300"
+          >
+            Acción bloqueada por seguridad
+          </p>
+          <p class="mt-1 font-semibold text-slate-900 dark:text-slate-100">
+            {{ bloqueo.etiquetaAmigable }}
+          </p>
+        </div>
+
+        <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+          Para ejecutar acciones administrativas sensibles debes activar primero la autenticación de
+          dos factores (MFA) con una aplicación autenticadora en tu panel de seguridad.
+        </p>
+
+        <div class="flex gap-2 pt-1">
+          <button
+            type="button"
+            (click)="cancelar()"
+            class="flex-1 cursor-pointer rounded-xl border border-slate-200 px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            Cerrar
+          </button>
+          <button
+            type="button"
+            (click)="irAConfigurarMfa()"
+            class="flex-1 cursor-pointer rounded-xl bg-amber-600 px-4 py-2.5 font-semibold text-white hover:bg-amber-700"
+          >
+            Ir a configurar MFA
+          </button>
+        </div>
+      </div>
+    }
+  } @else if (stepUp.solicitudActiva(); as solicitud) {
     <form [formGroup]="form" (ngSubmit)="autorizar()" class="space-y-4 text-sm">
       <div
         class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-500/30 dark:bg-indigo-950/40"

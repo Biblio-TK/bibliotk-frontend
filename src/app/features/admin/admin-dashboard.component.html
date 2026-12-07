@@ -87,6 +87,28 @@
 
   <!-- Contenido Central del Administrador -->
   <main class="max-w-7xl mx-auto px-4 sm:px-8 py-8 w-full relative z-10 flex-1">
+    @if (mfaStepUp.mostrarAvisoConfigurarMfa()) {
+      <div
+        role="status"
+        class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/90 px-4 py-3 text-xs text-amber-900 shadow-2xs dark:border-amber-500/40 dark:bg-amber-950/50 dark:text-amber-100"
+      >
+        <div class="flex items-center gap-2.5">
+          <i class="pi pi-shield text-sm text-amber-600 dark:text-amber-300" aria-hidden="true"></i>
+          <span>
+            <strong class="font-semibold">MFA no configurado:</strong> activa la autenticación de
+            dos factores para autorizar acciones sensibles de administración.
+          </span>
+        </div>
+        <button
+          type="button"
+          (click)="irASeccionMfa()"
+          class="cursor-pointer rounded-xl bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700"
+        >
+          Configurar MFA
+        </button>
+      </div>
+    }
+
     <!-- Banner de Bienvenida Liquid Glass -->
     <div
       class="liquid-glass rounded-3xl p-6 sm:p-8 mb-8 border border-white/90 shadow-sm relative overflow-hidden dark:border-slate-700/60"
@@ -359,7 +381,7 @@
 
     <!-- Seguridad MFA y Gestión de Personal -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-8">
-      <div class="lg:col-span-5">
+      <div id="mfa-seguridad-section" class="lg:col-span-5">
         <app-mfa-seguridad-card />
       </div>
 

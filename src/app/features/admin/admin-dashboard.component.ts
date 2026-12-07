@@ -15,6 +15,7 @@ import type { KpisUsuariosDto } from '../../core/api/models/kpis-usuarios-dto';
 import type { UsuarioConCredencialDto } from '../../core/api/models/usuario-con-credencial-dto';
 import type { UsuarioPublicoDto } from '../../core/api/models/usuario-publico-dto';
 import { AuthService } from '../../core/auth/auth.service';
+import { MfaStepUpService } from '../../core/auth/mfa-step-up.service';
 import { esCancelacionMfa, mensajeDeError } from '../../core/services/api-error.util';
 import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme-toggle.component';
 import { BloquearCierreDialogoDirective } from '../../shared/directives/bloquear-cierre-dialogo.directive';
@@ -61,6 +62,7 @@ export class AdminDashboardComponent implements OnInit {
   private readonly dictamen = inject(DictamenUsuariosService);
   private readonly multas = inject(GestionMultasService);
   private readonly mensajes = inject(MessageService);
+  protected readonly mfaStepUp = inject(MfaStepUpService);
 
   protected readonly kpis = signal<KpisUsuariosDto | null>(null);
   protected readonly pendientes = signal<number | null>(null);
@@ -211,6 +213,15 @@ export class AdminDashboardComponent implements OnInit {
       this.librosRegistrados.set(respuesta.meta.totalItems);
     } catch {
       this.librosRegistrados.set(null);
+    }
+  }
+
+  protected irASeccionMfa(): void {
+    if (typeof document !== 'undefined') {
+      document.getElementById('mfa-seguridad-section')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
     }
   }
 
