@@ -51,6 +51,8 @@ const ESTADOS_EJEMPLAR: Record<
   },
 };
 
+const EJEMPLARES_INICIALES = 5;
+
 /** Ficha pública de un libro (RF-12, RF-13). El personal la usa embebida en el inventario. */
 @Component({
   selector: 'app-book-detail-page',
@@ -100,12 +102,23 @@ export class BookDetailPageComponent implements OnInit {
   protected readonly ubicacionPrincipal = computed(
     () => this.detalle.ficha()?.ubicacionesDisponibles[0] ?? null,
   );
+  protected readonly mostrarTodosEjemplares = signal(false);
+  protected readonly ejemplaresVisibles = computed<EjemplarPublicoDetalleDto[]>(() => {
+    const todos = this.detalle.ficha()?.ejemplares ?? [];
+    return this.mostrarTodosEjemplares() ? todos : todos.slice(0, EJEMPLARES_INICIALES);
+  });
+  protected readonly tieneMasEjemplares = computed(
+    () => (this.detalle.ficha()?.ejemplares.length ?? 0) > EJEMPLARES_INICIALES,
+  );
 
   constructor() {
     effect(() => {
       if (!this.embedded()) return;
       const id = this.bookId();
-      if (id) void this.detalle.cargar(id);
+      if (id) {
+        this.mostrarTodosEjemplares.set(false);
+        void this.detalle.cargar(id);
+      }
     });
   }
 
@@ -119,9 +132,14 @@ export class BookDetailPageComponent implements OnInit {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const id = params.get('id') ?? '';
       this.rutaActual.set(`/catalogo/${id}`);
+      this.mostrarTodosEjemplares.set(false);
       void this.detalle.cargar(id);
       this.subir();
     });
+  }
+
+  protected alternarEjemplares(): void {
+    this.mostrarTodosEjemplares.update((mostrar) => !mostrar);
   }
 
   protected estadoEjemplar(estado: EjemplarPublicoDetalleDto['estado']) {
