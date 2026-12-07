@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import {
   BookCoverFallbackDirective,
   OFFICIAL_BOOK_COVER_PLACEHOLDER,
+  esPlaceholderPortadaLibro,
 } from './book-cover-fallback.directive';
 import { resolverUrlArchivo } from '../utils/archivo-url';
 
@@ -42,13 +43,41 @@ describe('BookCoverFallbackDirective', () => {
     expect(img.dataset['fallbackApplied']).toBe('true');
   });
 
-  it('mantiene el recurso local book-placeholder.webp oficial cuando proviene del backend', () => {
+  it('usa /images/book-placeholder.svg como recurso placeholder oficial', () => {
+    expect(OFFICIAL_BOOK_COVER_PLACEHOLDER).toBe('/images/book-placeholder.svg');
+  });
+
+  it('reemplaza inmediatamente la ruta legada book-placeholder.webp por /images/book-placeholder.svg', () => {
     const fixture = TestBed.createComponent(TestHostComponent);
     fixture.componentInstance.coverUrl.set('/assets/images/book-placeholder.webp');
     fixture.detectChanges();
 
     const img = fixture.nativeElement.querySelector('img') as HTMLImageElement;
-    expect(img.getAttribute('src')).toBe(OFFICIAL_BOOK_COVER_PLACEHOLDER);
+    expect(img.getAttribute('src')).toBe('/images/book-placeholder.svg');
+    expect(img.dataset['fallbackApplied']).toBe('true');
+  });
+
+  it('mantiene el recurso oficial /images/book-placeholder.svg cuando proviene del backend', () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.componentInstance.coverUrl.set('/images/book-placeholder.svg');
+    fixture.detectChanges();
+
+    const img = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe('/images/book-placeholder.svg');
+    expect(img.dataset['fallbackApplied']).toBeUndefined();
+  });
+
+  it('detecta placeholders oficiales, legados y vacíos con esPlaceholderPortadaLibro', () => {
+    expect(esPlaceholderPortadaLibro(null)).toBe(true);
+    expect(esPlaceholderPortadaLibro('')).toBe(true);
+    expect(esPlaceholderPortadaLibro('/images/book-placeholder.svg')).toBe(true);
+    expect(esPlaceholderPortadaLibro('/assets/images/book-placeholder.webp')).toBe(true);
+    expect(
+      esPlaceholderPortadaLibro('https://cdn.example.com/assets/images/book-placeholder.webp'),
+    ).toBe(true);
+    expect(esPlaceholderPortadaLibro('https://covers.openlibrary.org/b/isbn/123-L.jpg')).toBe(
+      false,
+    );
   });
 
   it('sustituye la imagen por el placeholder oficial cuando ocurre un evento error', () => {
