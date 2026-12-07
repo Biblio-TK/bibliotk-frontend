@@ -20,7 +20,10 @@ import { BookCatalogService as InventoryCatalogService } from '../../../../core/
 import { ThemeToggleComponent } from '../../../../shared/components/theme-toggle/theme-toggle.component';
 import { ArchivoUrlPipe } from '../../../../shared/pipes/archivo-url.pipe';
 import { BarcodeScannerModalComponent } from '../../components/barcode-scanner-modal/barcode-scanner-modal.component';
-import { WebcamCoverModalComponent } from '../../components/webcam-cover-modal/webcam-cover-modal.component';
+import {
+  type CoverModalMode,
+  WebcamCoverModalComponent,
+} from '../../components/webcam-cover-modal/webcam-cover-modal.component';
 import { AutorDTO, CategoriaDTO, FormatoMaterial, TipoAdquisicion } from '../../models/libro.model';
 import { BookMetadataService } from '../../services/book-metadata.service';
 import { MostradorCirculacionService } from '../../../circulacion/services/mostrador-circulacion.service';
@@ -81,6 +84,7 @@ export class BookIngestionPageComponent implements OnInit {
   // Modals state
   protected readonly showOpticalScannerModal = signal<boolean>(false);
   protected readonly showCoverModal = signal<boolean>(false);
+  protected readonly coverModalMode = signal<CoverModalMode>('URL');
 
   // Notification banners
   protected readonly toastMessage = signal<{
@@ -491,7 +495,8 @@ export class BookIngestionPageComponent implements OnInit {
     this.showOpticalScannerModal.set(true);
   }
 
-  protected openCoverModal(): void {
+  protected openCoverModal(mode: CoverModalMode = 'URL'): void {
+    this.coverModalMode.set(mode);
     this.showCoverModal.set(true);
   }
 

@@ -225,3 +225,188 @@ describe('WebcamCoverModalComponent', () => {
     expect(coverSelected).toHaveBeenCalledWith('/uploads/portadas/cam-1.jpg');
   });
 });
+
+describe('WebcamCoverModalComponent: liberación de la cámara', () => {
+  interface StreamFalso {
+    stop: ReturnType<typeof vi.fn>;
+    getTracks: () => { stop: ReturnType<typeof vi.fn> }[];
+  }
+  const mediaDevicesOriginal = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
+  const invoke = vi.fn();
+  let fixture: ComponentFixture<WebcamCoverModalComponent>;
+  let getUserMedia: ReturnType<typeof vi.fn>;
+  let drawImage: ReturnType<typeof vi.fn>;
+  let getContext: ReturnType<typeof vi.fn>;
+  let entregarBlob: (blob: Blob | null) => void;
+
+  const streamFalso = (): StreamFalso => {
+    const stop = vi.fn();
+    return { stop, getTracks: () => [{ stop }] };
+  };
+  const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
+  const boton = (texto: string): HTMLButtonElement =>
+    Array.from(el().querySelectorAll('button')).find((b) => b.textContent?.includes(texto))!;
+  const estabilizar = async (): Promise<void> => {
+    for (let vuelta = 0; vuelta < 4; vuelta += 1) {
+      await new Promise((resolve) => setTimeout(resolve));
+      fixture.detectChanges();
+    }
+  };
+  const montar = async (modo?: 'URL' | 'WEBCAM'): Promise<void> => {
+    fixture = TestBed.createComponent(WebcamCoverModalComponent);
+    if (modo) {
+      fixture.componentRef.setInput('initialMode', modo);
+    }
+    fixture.detectChanges();
+    await estabilizar();
+  };
+  const pendiente = (): { entregar: (s: StreamFalso) => void } => {
+    const control = { entregar: (() => undefined) as (s: StreamFalso) => void };
+    getUserMedia.mockReturnValueOnce(new Promise((resolve) => (control.entregar = resolve)));
+    return control;
+  };
+  const camaraActiva = (): boolean =>
+    (fixture.componentInstance as unknown as { webcamActive: () => boolean }).webcamActive();
+
+  beforeEach(() => {
+    invoke.mockReset().mockResolvedValue({ url: '/uploads/portadas/x.jpg' });
+    getUserMedia = vi.fn();
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia },
+    });
+    drawImage = vi.fn();
+    getContext = vi.fn().mockReturnValue({ drawImage });
+    const origCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, 'createElement').mockImplementation((tag: string) =>
+      tag === 'canvas'
+        ? ({
+            width: 0,
+            height: 0,
+            getContext,
+            toBlob: (cb: (b: Blob | null) => void) => (entregarBlob = cb),
+          } as unknown as HTMLCanvasElement)
+        : origCreateElement(tag),
+    );
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockReturnValue(undefined);
+    TestBed.configureTestingModule({
+      imports: [WebcamCoverModalComponent],
+      providers: [{ provide: Api, useValue: { invoke } }],
+    });
+  });
+
+  afterEach(() => {
+    fixture?.destroy();
+    vi.restoreAllMocks();
+    if (mediaDevicesOriginal) {
+      Object.defineProperty(navigator, 'mediaDevices', mediaDevicesOriginal);
+    } else {
+      delete (navigator as unknown as Record<string, unknown>)['mediaDevices'];
+    }
+  });
+
+  it('con initialMode WEBCAM abre directo la cámara', async () => {
+    getUserMedia.mockResolvedValue(streamFalso());
+    await montar('WEBCAM');
+
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(boton('Tomar Fotografía Instantánea')).toBeDefined();
+  });
+
+  it('apaga la cámara justo después de dibujar el fotograma, antes de codificar y subir', async () => {
+    const stream = streamFalso();
+    getUserMedia.mockResolvedValue(stream);
+    await montar('WEBCAM');
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    const video = el().querySelector('video')!;
+    expect(video.srcObject).toBe(stream);
+
+    boton('Tomar Fotografía Instantánea').click();
+
+    expect(drawImage).toHaveBeenCalledTimes(1);
+    expect(stream.stop).toHaveBeenCalled();
+    expect(video.srcObject).toBeNull();
+    expect(invoke).not.toHaveBeenCalled();
+
+    entregarBlob(new Blob([new Uint8Array([0xff, 0xd8])], { type: 'image/jpeg' }));
+    await estabilizar();
+    expect(invoke).toHaveBeenCalledWith(subirArchivoStorage, expect.anything());
+  });
+
+  it('ignora un doble clic en capturar', async () => {
+    getUserMedia.mockResolvedValue(streamFalso());
+    await montar('WEBCAM');
+    const capturar = boton('Tomar Fotografía Instantánea');
+
+    capturar.click();
+    capturar.click();
+
+    expect(drawImage).toHaveBeenCalledTimes(1);
+  });
+
+  it('si el canvas no da contexto 2D también apaga la cámara', async () => {
+    const stream = streamFalso();
+    getUserMedia.mockResolvedValue(stream);
+    getContext.mockReturnValue(null);
+    await montar('WEBCAM');
+
+    boton('Tomar Fotografía Instantánea').click();
+    await estabilizar();
+
+    expect(stream.stop).toHaveBeenCalled();
+    expect(camaraActiva()).toBe(false);
+    expect(el().textContent).toContain('No fue posible capturar la imagen');
+  });
+
+  it('re-clicar «Foto WebCam» con la cámara activa o abriéndose no crea otro stream', async () => {
+    const control = pendiente();
+    await montar('WEBCAM');
+    boton('Foto WebCam').click();
+    const stream = streamFalso();
+    control.entregar(stream);
+    await estabilizar();
+    boton('Foto WebCam').click();
+    await estabilizar();
+
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(stream.stop).not.toHaveBeenCalled();
+  });
+
+  it('cambiar de pestaña mientras se abre la cámara detiene el stream al llegar', async () => {
+    const control = pendiente();
+    await montar('WEBCAM');
+
+    boton('Enlace URL').click();
+    const stream = streamFalso();
+    control.entregar(stream);
+    await estabilizar();
+
+    expect(stream.stop).toHaveBeenCalled();
+    expect(camaraActiva()).toBe(false);
+  });
+
+  it('cerrar el modal mientras se abre la cámara detiene el stream al llegar', async () => {
+    const control = pendiente();
+    await montar('WEBCAM');
+
+    fixture.destroy();
+    const stream = streamFalso();
+    control.entregar(stream);
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(stream.stop).toHaveBeenCalled();
+  });
+
+  it('salir de la pestaña WEBCAM detiene los tracks del <video> y cancela el temporizador', async () => {
+    const stream = streamFalso();
+    getUserMedia.mockResolvedValue(stream);
+    await montar('WEBCAM');
+
+    boton('Archivo Local').click();
+    await new Promise((resolve) => setTimeout(resolve, 120));
+
+    expect(stream.stop).toHaveBeenCalled();
+    expect(camaraActiva()).toBe(false);
+    expect(el().querySelector('video')).toBeNull();
+  });
+});
