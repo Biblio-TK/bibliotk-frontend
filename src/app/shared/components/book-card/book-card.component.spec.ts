@@ -44,6 +44,8 @@ describe('BookCardComponent', () => {
     expect(el.textContent).toContain('Ver detalle y ubicación');
     expect(img.getAttribute('src')).toBe(MOCK_BOOK.portadaUrl);
     expect(badge?.textContent).toContain('Disponible ahora');
+    expect(el.textContent).not.toContain('Físico');
+    expect(el.textContent).not.toContain('Digital');
 
     const monoElements = Array.from(el.querySelectorAll('.font-mono')).map((n) =>
       n.textContent?.trim(),

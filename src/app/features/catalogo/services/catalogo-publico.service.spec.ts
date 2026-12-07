@@ -48,7 +48,6 @@ describe('CatalogoPublicoService', () => {
 
     service.busqueda.set('  gamma ');
     service.categoriaId.set(5);
-    service.formato.set('FISICO');
     service.disponibilidad.set('PRESTAMO_EN_SALA');
     service.orden.set('TITULO_ASC');
     service.pagina.set(2);
@@ -60,7 +59,6 @@ describe('CatalogoPublicoService', () => {
       orden: 'TITULO_ASC',
       busqueda: 'gamma',
       categoriaId: 5,
-      formato: 'FISICO',
       disponibilidad: 'PRESTAMO_EN_SALA',
     });
   });

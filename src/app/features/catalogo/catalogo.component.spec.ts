@@ -168,8 +168,10 @@ describe('CatalogoComponent', () => {
     expect(ultimaBusqueda()).toEqual(expect.objectContaining({ categoriaId: 6, page: 1 }));
   });
 
-  it('envía la búsqueda, el formato, la disponibilidad y el orden al servidor', async () => {
+  it('envía la búsqueda, la disponibilidad y el orden al servidor sin selector de formato', async () => {
     await montar(null);
+
+    expect(el().querySelector('#formato-catalogo')).toBeNull();
 
     const buscador = el().querySelector<HTMLInputElement>('#busqueda-catalogo')!;
     buscador.value = 'gamma';
@@ -177,13 +179,7 @@ describe('CatalogoComponent', () => {
     el().querySelector<HTMLFormElement>('form[role="search"]')!.dispatchEvent(new Event('submit'));
     await estabilizar();
     expect(ultimaBusqueda()).toEqual(expect.objectContaining({ busqueda: 'gamma' }));
-
-    const formato = el().querySelector<HTMLSelectElement>('#formato-catalogo')!;
-    expect([...formato.options].map((o) => o.value)).not.toContain('DIGITAL');
-    formato.value = 'FISICO';
-    formato.dispatchEvent(new Event('change'));
-    await estabilizar();
-    expect(ultimaBusqueda()).toEqual(expect.objectContaining({ formato: 'FISICO' }));
+    expect(ultimaBusqueda()).not.toHaveProperty('formato');
 
     const disponibilidad = el().querySelector<HTMLSelectElement>('#disponibilidad-catalogo')!;
     expect([...disponibilidad.options].map((o) => o.textContent?.trim())).toEqual([
@@ -447,6 +443,80 @@ describe('CatalogoComponent', () => {
       expect(campo().value).toBe('');
       expect(ultimaBusqueda()).not.toHaveProperty('busqueda');
       expect(document.activeElement).toBe(campo());
+    });
+  });
+
+  describe('filtros visuales y chips activos', () => {
+    it('restablece visualmente disponibilidad, orden y chips al pulsar "Limpiar filtros"', async () => {
+      await montar(null);
+
+      const disponibilidad = el().querySelector<HTMLSelectElement>('#disponibilidad-catalogo')!;
+      const orden = el().querySelector<HTMLSelectElement>('#orden-catalogo')!;
+
+      disponibilidad.value = 'NO_DISPONIBLE';
+      disponibilidad.dispatchEvent(new Event('change'));
+      orden.value = 'TITULO_ASC';
+      orden.dispatchEvent(new Event('change'));
+      await estabilizar();
+
+      expect(el().querySelector('[data-testid="chips-filtros-activos"]')?.textContent).toContain(
+        'No disponible',
+      );
+
+      const limpiar = [...el().querySelectorAll('button')].find((b) =>
+        b.textContent?.includes('Limpiar filtros'),
+      );
+      limpiar!.click();
+      await estabilizar();
+
+      expect(disponibilidad.value).toBe('');
+      expect(orden.value).toBe('RELEVANCIA');
+      expect(el().querySelector('[data-testid="chips-filtros-activos"]')).toBeNull();
+      expect(ultimaBusqueda()).toEqual({ page: 1, limit: 12, orden: 'RELEVANCIA' });
+    });
+
+    it('permite quitar filtros individuales desde los chips activos', async () => {
+      await montar(null);
+
+      el().querySelector<HTMLButtonElement>('[data-categoria="6"]')!.click();
+      const disponibilidad = el().querySelector<HTMLSelectElement>('#disponibilidad-catalogo')!;
+      disponibilidad.value = 'PRESTAMO_EN_SALA';
+      disponibilidad.dispatchEvent(new Event('change'));
+      await estabilizar();
+
+      const chips = () =>
+        el().querySelector('[data-testid="chips-filtros-activos"]')?.textContent ?? '';
+      expect(chips()).toContain('Historia');
+      expect(chips()).toContain('Solo consulta en sala');
+
+      el()
+        .querySelector<HTMLButtonElement>('button[aria-label="Quitar filtro Disponibilidad"]')!
+        .click();
+      await estabilizar();
+
+      expect(disponibilidad.value).toBe('');
+      expect(chips()).not.toContain('Solo consulta en sala');
+      expect(chips()).toContain('Historia');
+      expect(ultimaBusqueda()).toEqual(expect.objectContaining({ categoriaId: 6 }));
+      expect(ultimaBusqueda()).not.toHaveProperty('disponibilidad');
+    });
+
+    it('alterna el panel colapsable de filtros en vista móvil', async () => {
+      await montar(null);
+
+      const toggle = el().querySelector<HTMLButtonElement>('[data-testid="toggle-filtros-movil"]')!;
+      const panel = el().querySelector<HTMLElement>('#panel-filtros-catalogo')!;
+
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(toggle.textContent).toContain('Mostrar filtros');
+      expect(panel.className).toContain('hidden');
+
+      toggle.click();
+      await estabilizar();
+
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      expect(toggle.textContent).toContain('Ocultar filtros');
+      expect(panel.className).not.toContain('hidden');
     });
   });
 });

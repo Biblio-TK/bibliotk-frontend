@@ -1,7 +1,6 @@
 import type { BookCardItem } from '../../../shared/components/book-card/book-card.component';
 
 export type EtiquetaDisponibilidad = 'DISPONIBLE_AHORA' | 'PRESTAMO_EN_SALA' | 'NO_DISPONIBLE';
-export type FormatoCatalogo = 'FISICO' | 'DIGITAL';
 export type OrdenCatalogo = 'RELEVANCIA' | 'TITULO_ASC' | 'ANIO_DESC' | 'MAS_RECIENTES';
 export type MotivoRecomendacion =
   'MISMO_AUTOR' | 'MISMA_CATEGORIA' | 'AUTOR_Y_CATEGORIA' | 'DESTACADO_CATALOGO';

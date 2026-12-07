@@ -144,29 +144,6 @@
                     {{ libro.categoria.nombre }}
                   </span>
                 }
-                <span
-                  class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider"
-                  [class.border-sky-200]="libro.formato === 'FISICO'"
-                  [class.bg-sky-50]="libro.formato === 'FISICO'"
-                  [class.text-sky-700]="libro.formato === 'FISICO'"
-                  [class.dark:border-sky-500/30]="libro.formato === 'FISICO'"
-                  [class.dark:bg-sky-500/15]="libro.formato === 'FISICO'"
-                  [class.dark:text-sky-300]="libro.formato === 'FISICO'"
-                  [class.border-fuchsia-200]="libro.formato === 'DIGITAL'"
-                  [class.bg-fuchsia-50]="libro.formato === 'DIGITAL'"
-                  [class.text-fuchsia-700]="libro.formato === 'DIGITAL'"
-                  [class.dark:border-fuchsia-500/30]="libro.formato === 'DIGITAL'"
-                  [class.dark:bg-fuchsia-500/15]="libro.formato === 'DIGITAL'"
-                  [class.dark:text-fuchsia-300]="libro.formato === 'DIGITAL'"
-                >
-                  <i
-                    class="pi text-[10px]"
-                    [class.pi-book]="libro.formato === 'FISICO'"
-                    [class.pi-desktop]="libro.formato === 'DIGITAL'"
-                    aria-hidden="true"
-                  ></i>
-                  {{ libro.formato === 'DIGITAL' ? 'Digital' : 'Físico' }}
-                </span>
                 <app-availability-badge
                   [availableCopies]="libro.disponibilidad.copiasDisponibles"
                   [loanedCopies]="libro.disponibilidad.copiasPrestadas"
