@@ -21,7 +21,7 @@ export interface GetBooksInventory$Params {
   limit?: number;
 
   /**
-   * Término de búsqueda libre por título, subtítulo, autor, editorial o código ISBN.
+   * Término de búsqueda libre por título, subtítulo, autor, editorial, categoría, código ISBN o código de barras de ejemplar (ej. BTK-2026-0001).
    */
   search?: string;
 

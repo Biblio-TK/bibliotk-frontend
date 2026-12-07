@@ -21,7 +21,7 @@ export interface BuscarLibrosCatalogo$Params {
   limit?: number;
 
   /**
-   * Texto para buscar por título, subtítulo, ISBN o nombre del autor.
+   * Texto para buscar por título, subtítulo, editorial, categoría, ISBN o nombre del autor (insensible a tildes y con soporte multi-palabra).
    */
   busqueda?: string;
 

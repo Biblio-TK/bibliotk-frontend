@@ -128,6 +128,7 @@ describe('MostradorCirculacionService', () => {
     availableCopies: 2,
     categoria: 'Informática',
     categoriaId: 1,
+    costoEstimado: null,
     createdAt: '2026-01-10T10:00:00.000Z',
     descripcion: null,
     edicion: null,

@@ -10,6 +10,7 @@ const libro = (cambios: Partial<InventoryBookItemDto> = {}): InventoryBookItemDt
   availableCopies: 1,
   categoria: 'Ingeniería de Software',
   categoriaId: 1,
+  costoEstimado: null,
   createdAt: '2026-01-01T00:00:00.000Z',
   descripcion: null,
   edicion: null,

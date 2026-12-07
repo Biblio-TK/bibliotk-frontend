@@ -3,7 +3,13 @@ import { Observable, catchError, defer, from, map, of } from 'rxjs';
 import { Api } from '../../../core/api/api';
 import { lookupBookByIsbn } from '../../../core/api/fn/libros/lookup-book-by-isbn';
 import { BookMetadataDto } from '../../../core/api/models/book-metadata-dto';
-import { CategoriaDTO, EjemplarInduccionDTO, LibroMetadatosDTO } from '../models/libro.model';
+import {
+  CategoriaDTO,
+  EjemplarInduccionDTO,
+  LibroMetadatosDTO,
+  ModoUbicacionLote,
+  UbicacionEjemplarDTO,
+} from '../models/libro.model';
 
 export interface MetadataSearchResult {
   data: LibroMetadatosDTO | null;
@@ -18,7 +24,12 @@ export interface BookDraft {
   isbnInput: string;
   isManualMode: boolean;
   cantidadCopias?: number;
+  modoUbicacion?: ModoUbicacionLote;
+  ubicacionesEjemplares?: UbicacionEjemplarDTO[];
 }
+
+/** Tope del costo estimado por libro aceptado por el backend (`libros.costo_estimado`). */
+export const COSTO_MAXIMO_LIBRO = 50000;
 
 const DRAFT_STORAGE_KEY = 'bibliotk_alta_material_draft';
 
@@ -49,12 +60,6 @@ export class BookMetadataService {
    */
   public cleanIsbn(raw: string): string {
     return raw.replace(/[-\s]/g, '').trim().toUpperCase();
-  }
-
-  /** Genera un código de inventario único para el lote que se está capturando. */
-  public generateInventoryCode(): string {
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    return `INV-${new Date().getFullYear()}-${randomSuffix}`;
   }
 
   /** Sugiere una signatura topográfica Dewey / Cutter. */
@@ -187,7 +192,19 @@ export class BookMetadataService {
       categoriaId: this.guessCategoryId(metadata.categoria),
       formato: 'FISICO',
       extraidoDeApi: true,
+      costoEstimado: this.parseCosto(metadata.costoEstimado),
     };
+  }
+
+  /** Convierte el costo decimal del backend a número; descarta valores fuera de rango. */
+  private parseCosto(valor: string | null | undefined): number | null {
+    if (valor === null || valor === undefined || String(valor).trim() === '') {
+      return null;
+    }
+    const numero = Number(valor);
+    return Number.isFinite(numero) && numero >= 0 && numero <= COSTO_MAXIMO_LIBRO
+      ? Number(numero.toFixed(2))
+      : null;
   }
 
   private mapSource(source: string): string {

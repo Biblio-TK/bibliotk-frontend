@@ -1299,13 +1299,29 @@
                       <input
                         id="inpPrecioLibroDevolucion"
                         type="number"
+                        inputmode="decimal"
                         min="0"
-                        step="10"
+                        [attr.max]="precioMaximoLibro"
+                        step="0.01"
                         [ngModel]="precioLibroDevolucion()"
                         (ngModelChange)="alCambiarPrecioLibro($event)"
                         placeholder="Ej. 450.00"
+                        [attr.aria-invalid]="errorPrecioLibro() !== null"
+                        [attr.aria-describedby]="
+                          errorPrecioLibro() ? 'errorPrecioLibroDevolucion' : null
+                        "
                         class="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 font-mono text-xs font-bold text-slate-900 focus:border-indigo-600 focus:outline-hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        [class.border-rose-400]="errorPrecioLibro() !== null"
                       />
+                      @if (errorPrecioLibro(); as error) {
+                        <p
+                          id="errorPrecioLibroDevolucion"
+                          data-testid="error-precio-libro"
+                          class="mt-1 text-[11px] text-rose-600 dark:text-rose-400"
+                        >
+                          {{ error }}
+                        </p>
+                      }
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2">

@@ -18,6 +18,11 @@ export interface UpdateBookDto {
   categoria?: string | null;
 
   /**
+   * Costo estimado de reposición del libro (`libros.costo_estimado`), acotado entre $0.00 y $50,000.00 MXN.
+   */
+  costoEstimado?: string | null;
+
+  /**
    * Sinopsis o descripción del contenido del libro.
    */
   descripcion?: string | null;

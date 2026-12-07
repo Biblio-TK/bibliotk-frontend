@@ -15,6 +15,7 @@ import type { PrestamoDetalladoDto } from '../../../../core/api/models/prestamo-
 import { AuthService } from '../../../../core/auth/auth.service';
 import { esCancelacionMfa } from '../../../../core/services/api-error.util';
 import { BarcodeScannerModalComponent } from '../../../catalogacion/components/barcode-scanner-modal/barcode-scanner-modal.component';
+import { COSTO_MAXIMO_LIBRO } from '../../../catalogacion/services/book-metadata.service';
 import {
   type EjemplarEnColaMostrador,
   type EjemplarEnTallerMostrador,
@@ -200,6 +201,8 @@ export class MostradorPageComponent implements OnInit {
   protected readonly estadoEjemplarDestino = signal<EstadoDestinoDevolucion>('DISPONIBLE');
   protected readonly precioLibroDevolucion = signal<number>(450);
   protected readonly origenPrecioLibro = signal<'REGISTRADO' | 'REFERENCIA'>('REFERENCIA');
+  protected readonly precioMaximoLibro = COSTO_MAXIMO_LIBRO;
+  protected readonly errorPrecioLibro = signal<string | null>(null);
   protected readonly danosSeleccionadosIds = signal<string[]>([]);
   protected readonly montoMultaDano = signal<number>(0);
   protected readonly notasDevolucion = signal<string>('');
@@ -576,6 +579,7 @@ export class MostradorPageComponent implements OnInit {
     this.estadoEjemplarDestino.set('DISPONIBLE');
     this.precioLibroDevolucion.set(450);
     this.origenPrecioLibro.set('REFERENCIA');
+    this.errorPrecioLibro.set(null);
     this.danosSeleccionadosIds.set([]);
     this.montoMultaDano.set(0);
     this.notasDevolucion.set('');
@@ -616,6 +620,7 @@ export class MostradorPageComponent implements OnInit {
     this.estadoEjemplarDestino.set('DISPONIBLE');
     this.precioLibroDevolucion.set(precioInfo.precio);
     this.origenPrecioLibro.set(precioInfo.origen);
+    this.errorPrecioLibro.set(null);
     this.danosSeleccionadosIds.set([]);
     this.montoMultaDano.set(0);
     this.notasDevolucion.set('');
@@ -661,13 +666,24 @@ export class MostradorPageComponent implements OnInit {
     this.recalcularCargoYNotasDano();
   }
 
-  protected alCambiarPrecioLibro(valor: number | string): void {
-    const precio = Math.max(0, Number(valor) || 0);
+  protected alCambiarPrecioLibro(valor: number | string | null): void {
+    const numero = Number(valor);
+    const vacio = valor === null || String(valor).trim() === '';
+    const fueraDeRango =
+      !vacio && (!Number.isFinite(numero) || numero < 0 || numero > COSTO_MAXIMO_LIBRO);
+    const acotado = Number.isFinite(numero) ? Math.min(COSTO_MAXIMO_LIBRO, Math.max(0, numero)) : 0;
+    const precio = vacio ? 0 : Math.round(acotado * 100) / 100;
+
+    this.errorPrecioLibro.set(
+      fueraDeRango
+        ? 'El precio debe estar entre $0.00 y $50,000.00 MXN; se ajustó al límite.'
+        : null,
+    );
     this.precioLibroDevolucion.set(precio);
     this.origenPrecioLibro.set('REGISTRADO');
 
     const prestamo = this.prestamoSeleccionadoDevolucion();
-    if (prestamo && precio > 0) {
+    if (prestamo && precio > 0 && !fueraDeRango) {
       this.mostrador.guardarPrecioLibroLocal(precio, {
         libroId: prestamo.ejemplar.libroId,
         isbn: prestamo.ejemplar.isbn,
