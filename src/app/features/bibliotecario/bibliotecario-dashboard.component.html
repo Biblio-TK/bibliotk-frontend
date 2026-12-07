@@ -288,27 +288,69 @@
           Administración Central
         </span>
 
-        <div class="relative flex-1 max-w-md hidden md:block">
-          <i
-            class="pi pi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
-          ></i>
-          <input
-            type="text"
-            [(ngModel)]="searchInput"
-            (keyup.enter)="onSearchInventory()"
-            placeholder="Buscar catálogo, ejemplar, préstamo o usuario... [Ctrl+K]"
-            class="w-full pl-9 pr-12 py-2 bg-slate-100 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-full text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden transition-all font-mono dark:bg-slate-800 dark:hover:bg-slate-800/80 dark:focus:bg-slate-900 dark:border-slate-700 dark:text-slate-100"
-          />
-          <kbd
-            class="absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded text-[9px] font-mono bg-white border border-slate-200 text-slate-400 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-400"
+        <div class="relative flex-1 max-w-md hidden md:flex items-center gap-1.5">
+          <div class="relative flex-1">
+            <i
+              class="pi pi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
+              aria-hidden="true"
+            ></i>
+            <input
+              #headerSearchInput
+              type="text"
+              data-testid="input-buscador-superior"
+              aria-label="Buscar en inventario general"
+              [(ngModel)]="searchInput"
+              (keyup.enter)="onSearchInventory()"
+              placeholder="Buscar por título, autor, ISBN o código de inventario..."
+              class="w-full pl-9 pr-14 py-2 bg-slate-100 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-full text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden transition-all font-mono dark:bg-slate-800 dark:hover:bg-slate-800/80 dark:focus:bg-slate-900 dark:border-slate-700 dark:text-slate-100"
+            />
+            @if (searchInput().trim().length > 0) {
+              <button
+                type="button"
+                data-testid="btn-limpiar-buscador-superior"
+                (click)="limpiarBusqueda()"
+                aria-label="Limpiar búsqueda"
+                title="Limpiar búsqueda"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/80 flex items-center justify-center cursor-pointer dark:hover:text-slate-100 dark:hover:bg-slate-700"
+              >
+                <i class="pi pi-times text-[10px]" aria-hidden="true"></i>
+              </button>
+            } @else {
+              <kbd
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded text-[9px] font-mono bg-white border border-slate-200 text-slate-400 pointer-events-none dark:bg-slate-900 dark:border-slate-700 dark:text-slate-400"
+              >
+                Ctrl+K
+              </kbd>
+            }
+          </div>
+          <button
+            type="button"
+            data-testid="btn-buscar-superior"
+            (click)="onSearchInventory()"
+            aria-label="Ejecutar búsqueda en inventario"
+            title="Buscar en inventario"
+            class="w-8 h-8 rounded-full bg-slate-900 hover:bg-indigo-600 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer dark:bg-indigo-600 dark:hover:bg-indigo-500"
           >
-            ⌘K
-          </kbd>
+            <i class="pi pi-arrow-right text-[11px]" aria-hidden="true"></i>
+          </button>
         </div>
       </div>
 
-      <!-- Right Actions: Theme Toggle, Notifications & Profile -->
-      <div class="flex items-center gap-3">
+      <!-- Right Actions: Mobile Search, Theme Toggle, Notifications & Profile -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button
+          type="button"
+          data-testid="btn-buscador-movil"
+          (click)="toggleBuscadorMovil()"
+          [attr.aria-expanded]="mostrarBuscadorMovil()"
+          aria-controls="barra-buscador-movil"
+          aria-label="Abrir buscador de inventario"
+          title="Buscar en inventario"
+          class="md:hidden w-9 h-9 rounded-full border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 flex items-center justify-center shrink-0 transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+        >
+          <i class="pi pi-search text-xs" aria-hidden="true"></i>
+        </button>
+
         <app-theme-toggle variant="pill" />
 
         <!-- Bell Notification -->
@@ -340,6 +382,47 @@
         </div>
       </div>
     </header>
+
+    @if (mostrarBuscadorMovil()) {
+      <div
+        id="barra-buscador-movil"
+        data-testid="barra-buscador-movil"
+        class="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center gap-2 dark:bg-slate-900 dark:border-slate-800"
+      >
+        <div class="relative flex-1 min-w-0">
+          <i
+            class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
+            aria-hidden="true"
+          ></i>
+          <input
+            #mobileSearchInput
+            type="text"
+            aria-label="Buscar en inventario móvil"
+            [(ngModel)]="searchInput"
+            (keyup.enter)="onSearchInventory()"
+            placeholder="Buscar por título, autor, ISBN o código..."
+            class="w-full pl-8 pr-8 py-2 bg-slate-100 border border-slate-200 focus:border-indigo-500 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+          />
+          @if (searchInput().trim().length > 0) {
+            <button
+              type="button"
+              (click)="limpiarBusqueda()"
+              aria-label="Limpiar búsqueda móvil"
+              class="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer dark:hover:text-slate-100"
+            >
+              <i class="pi pi-times text-[10px]" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+        <button
+          type="button"
+          (click)="onSearchInventory()"
+          class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold shrink-0 cursor-pointer dark:bg-indigo-600"
+        >
+          Buscar
+        </button>
+      </div>
+    }
 
     <!-- Main View Switcher -->
     <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-8 overflow-y-auto">
@@ -580,53 +663,206 @@
 
         <!-- ==================== SEARCH & FILTERS BAR ==================== -->
         <div
-          class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs dark:bg-slate-900 dark:border-slate-800"
+          class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs space-y-4 dark:bg-slate-900 dark:border-slate-800"
         >
           <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
             <!-- Search input -->
             <div class="relative flex-1">
               <i
                 class="pi pi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
+                aria-hidden="true"
               ></i>
               <input
                 type="text"
+                data-testid="input-buscador-inventario"
+                aria-label="Buscar en tabla de inventario"
                 [(ngModel)]="searchInput"
                 (keyup.enter)="onSearchInventory()"
-                placeholder="Buscar por título, autor, barcode o ISBN..."
-                class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden transition-all font-medium dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+                placeholder="Buscar por título, autor, ISBN o código de inventario..."
+                class="w-full pl-9 pr-9 py-2 bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden transition-all font-medium dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
               />
+              @if (searchInput().trim().length > 0) {
+                <button
+                  type="button"
+                  data-testid="btn-limpiar-buscador-inventario"
+                  (click)="limpiarBusqueda()"
+                  aria-label="Limpiar término de búsqueda"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/80 flex items-center justify-center cursor-pointer dark:hover:text-slate-100 dark:hover:bg-slate-700"
+                >
+                  <i class="pi pi-times text-[10px]" aria-hidden="true"></i>
+                </button>
+              }
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 (click)="onSearchInventory()"
                 class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer dark:bg-indigo-600 dark:hover:bg-indigo-500"
               >
-                <i class="pi pi-search text-xs"></i>
+                <i class="pi pi-search text-xs" aria-hidden="true"></i>
                 <span>Buscar</span>
               </button>
 
               <button
                 type="button"
-                (click)="catalogService.clearFilters(); searchInput.set('')"
-                class="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200"
-                title="Limpiar filtros"
+                data-testid="btn-toggle-filtros-inventario"
+                (click)="toggleFiltrosInventario()"
+                [attr.aria-expanded]="mostrarFiltrosInventario()"
+                aria-controls="panel-filtros-inventario"
+                [class]="
+                  mostrarFiltrosInventario() || filtrosActivosCount() > 0
+                    ? 'px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-700 inline-flex items-center gap-1.5 cursor-pointer transition-colors dark:bg-indigo-950/60 dark:border-indigo-800 dark:text-indigo-300'
+                    : 'px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer transition-colors dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200'
+                "
+                title="Mostrar u ocultar filtros del inventario"
               >
-                <i class="pi pi-filter-slash text-xs"></i>
+                <i class="pi pi-filter text-xs" aria-hidden="true"></i>
                 <span>Filtrar</span>
+                @if (filtrosActivosCount() > 0) {
+                  <span
+                    data-testid="badge-filtros-activos"
+                    class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-600 text-white leading-none"
+                  >
+                    {{ filtrosActivosCount() }}
+                  </span>
+                }
               </button>
+
+              @if (hayFiltrosOBusqueda()) {
+                <button
+                  type="button"
+                  data-testid="btn-limpiar-filtros-inventario"
+                  (click)="limpiarFiltrosInventario()"
+                  class="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-xs font-semibold text-slate-600 hover:text-rose-700 inline-flex items-center gap-1.5 cursor-pointer transition-colors dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-rose-950/40 dark:hover:border-rose-800 dark:hover:text-rose-300"
+                >
+                  <i class="pi pi-filter-slash text-xs" aria-hidden="true"></i>
+                  <span>Limpiar filtros</span>
+                </button>
+              }
 
               <button
                 type="button"
                 (click)="catalogService.loadFromApi()"
                 class="w-9 h-9 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 flex items-center justify-center cursor-pointer transition-colors dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200"
                 title="Recargar desde servidor"
+                aria-label="Recargar inventario desde servidor"
               >
                 <i class="pi pi-refresh text-xs" [class.pi-spin]="catalogService.loading()"></i>
               </button>
             </div>
           </div>
+
+          @if (mostrarFiltrosInventario()) {
+            <div
+              id="panel-filtros-inventario"
+              data-testid="panel-filtros-inventario"
+              class="pt-3 border-t border-slate-100 space-y-3 dark:border-slate-800"
+            >
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label
+                    for="filtro-categoria-inventario"
+                    class="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-1 dark:text-slate-400"
+                  >
+                    Categoría
+                  </label>
+                  <select
+                    id="filtro-categoria-inventario"
+                    data-testid="filtro-categoria"
+                    [value]="catalogService.selectedCategory() ?? ''"
+                    (change)="onCategoriaChange($event)"
+                    class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 text-xs text-slate-800 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+                  >
+                    <option value="">Todas las categorías</option>
+                    @for (cat of catalogService.knownCategories(); track cat) {
+                      <option [value]="cat">{{ cat }}</option>
+                    }
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    for="filtro-estado-inventario"
+                    class="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-1 dark:text-slate-400"
+                  >
+                    Estado / Disponibilidad
+                  </label>
+                  <select
+                    id="filtro-estado-inventario"
+                    data-testid="filtro-estado"
+                    [value]="catalogService.selectedAvailability() ?? ''"
+                    (change)="onEstadoChange($event)"
+                    class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 text-xs text-slate-800 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+                  >
+                    <option value="">Todos los estados</option>
+                    <option value="DISPONIBLE">Disponible</option>
+                    <option value="STOCK_BAJO">Stock bajo (1 disp.)</option>
+                    <option value="PRESTADO">Prestado</option>
+                    <option value="SOLO_SALA">Solo consulta en sala</option>
+                    <option value="EN_REPARACION">En reparación</option>
+                    <option value="EXTRAVIADO">Extraviado</option>
+                    <option value="BAJA">Baja</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    for="filtro-adquisicion-inventario"
+                    class="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-1 dark:text-slate-400"
+                  >
+                    Adquisición
+                  </label>
+                  <select
+                    id="filtro-adquisicion-inventario"
+                    data-testid="filtro-adquisicion"
+                    [value]="catalogService.selectedAcquisition() ?? ''"
+                    (change)="onAdquisicionChange($event)"
+                    class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 text-xs text-slate-800 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+                  >
+                    <option value="">Todas</option>
+                    <option value="COMPRA">Compra</option>
+                    <option value="DONACION">Donación</option>
+                    <option value="OTRO">Otro</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    for="filtro-orden-inventario"
+                    class="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-1 dark:text-slate-400"
+                  >
+                    Ordenar por
+                  </label>
+                  <select
+                    id="filtro-orden-inventario"
+                    data-testid="filtro-orden"
+                    [value]="catalogService.sortBy()"
+                    (change)="onOrdenChange($event)"
+                    class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 text-xs text-slate-800 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+                  >
+                    <option value="relevance">Relevancia</option>
+                    <option value="title">Título (A–Z)</option>
+                    <option value="year">Año más reciente</option>
+                    <option value="availability">Mayor disponibilidad</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-end">
+                <button
+                  type="button"
+                  data-testid="btn-limpiar-filtros-panel"
+                  (click)="limpiarFiltrosInventario()"
+                  [disabled]="!hayFiltrosOBusqueda()"
+                  class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-1.5 cursor-pointer dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  <i class="pi pi-filter-slash text-xs" aria-hidden="true"></i>
+                  <span>Limpiar filtros</span>
+                </button>
+              </div>
+            </div>
+          }
         </div>
 
         <!-- ==================== TABLA MAESTRA DE INVENTARIO ==================== -->
