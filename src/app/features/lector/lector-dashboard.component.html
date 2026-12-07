@@ -349,6 +349,10 @@
                       type="button"
                       (click)="renovar(prestamo)"
                       [disabled]="motivoNoRenovable(prestamo) !== null || renovandoId() !== null"
+                      [title]="motivoNoRenovable(prestamo) ?? 'Renovar préstamo'"
+                      [attr.aria-describedby]="
+                        motivoNoRenovable(prestamo) ? 'motivo-renovar-' + prestamo.id : null
+                      "
                       class="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-white disabled:cursor-not-allowed disabled:opacity-40"
                       [class]="
                         prestamo.estatusVigencia !== 'EN_TIEMPO'
@@ -387,7 +391,31 @@
                     </div>
                   }
                   @if (motivoNoRenovable(prestamo); as motivo) {
-                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ motivo }}</p>
+                    <p
+                      [id]="'motivo-renovar-' + prestamo.id"
+                      data-testid="motivo-no-renovable-lector"
+                      class="inline-flex items-center gap-1.5 text-xs font-medium lg:justify-end"
+                      [class]="
+                        prestamo.puedeRenovarse === false &&
+                        prestamo.renovacionesDisponibles > 0 &&
+                        prestamo.estatusVigencia !== 'VENCIDO'
+                          ? 'text-amber-700 dark:text-amber-300'
+                          : 'text-slate-500 dark:text-slate-400'
+                      "
+                    >
+                      <i
+                        class="pi text-[11px]"
+                        [class]="
+                          prestamo.puedeRenovarse === false &&
+                          prestamo.renovacionesDisponibles > 0 &&
+                          prestamo.estatusVigencia !== 'VENCIDO'
+                            ? 'pi-calendar-clock'
+                            : 'pi-info-circle'
+                        "
+                        aria-hidden="true"
+                      ></i>
+                      <span>{{ motivo }}</span>
+                    </p>
                   }
                 </div>
               </div>

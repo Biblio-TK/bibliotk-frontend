@@ -147,6 +147,15 @@ describe('CredencialPageComponent', () => {
     expect(texto()).not.toContain('2026-II');
   });
 
+  it('muestra la regla vigente de 1 renovación por préstamo y ventana de 3 días', async () => {
+    invoke.mockResolvedValue(crearCredencial());
+    await montar();
+
+    expect(texto()).toContain('1 Renovación por préstamo');
+    expect(texto()).toContain('últimos 3 días');
+    expect(texto()).not.toContain('Hasta 2 Renovaciones');
+  });
+
   it('muestra el motivo del backend cuando la cuenta no tiene acceso', async () => {
     invoke.mockRejectedValue({ status: 403, error: { message: 'La cuenta está PENDIENTE.' } });
     await montar();
