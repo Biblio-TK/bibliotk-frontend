@@ -5,7 +5,30 @@ import { resolverUrlArchivo } from '../utils/archivo-url';
  * Recurso placeholder oficial de Biblio-TK para libros sin portada remota
  * o cuya carga de imagen falle (RF-12 / Sección 16.3).
  */
-export const OFFICIAL_BOOK_COVER_PLACEHOLDER = '/assets/images/book-placeholder.webp';
+export const OFFICIAL_BOOK_COVER_PLACEHOLDER = '/images/book-placeholder.svg';
+
+const LEGACY_BOOK_COVER_PLACEHOLDERS = new Set([
+  '/assets/images/book-placeholder.webp',
+  'assets/images/book-placeholder.webp',
+]);
+
+/**
+ * Indica si una URL de portada representa vacío o cualquiera de los recursos
+ * placeholder oficiales de Biblio-TK (incluyendo el `.webp` legado en BD).
+ */
+export function esPlaceholderPortadaLibro(url: string | null | undefined): boolean {
+  const normalizada = url?.trim() ?? '';
+  if (!normalizada) {
+    return true;
+  }
+  return (
+    normalizada === OFFICIAL_BOOK_COVER_PLACEHOLDER ||
+    normalizada === 'images/book-placeholder.svg' ||
+    LEGACY_BOOK_COVER_PLACEHOLDERS.has(normalizada) ||
+    normalizada.endsWith('/images/book-placeholder.svg') ||
+    normalizada.endsWith('/assets/images/book-placeholder.webp')
+  );
+}
 
 /**
  * Directiva reutilizable para garantizar que ninguna portada de libro muestre
@@ -70,7 +93,11 @@ export class BookCoverFallbackDirective {
   }
 
   private shouldUsePlaceholderImmediately(candidateSrc: string): boolean {
-    return !candidateSrc;
+    return (
+      !candidateSrc ||
+      LEGACY_BOOK_COVER_PLACEHOLDERS.has(candidateSrc) ||
+      candidateSrc.endsWith('/assets/images/book-placeholder.webp')
+    );
   }
 
   private applyFallback(img: HTMLImageElement, fallbackUrl: string): void {

@@ -32,7 +32,7 @@ describe('BibliotecarioDashboardComponent: paginación y métricas reales', () =
         categoria: 'Arquitectura',
         categoriaId: 1,
         formato: 'FISICO',
-        portadaUrl: '/assets/images/book-placeholder.webp',
+        portadaUrl: '/images/book-placeholder.svg',
         availableCopies: 3,
         loanedCopies: 1,
         unavailableCopies: 0,
