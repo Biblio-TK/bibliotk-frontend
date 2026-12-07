@@ -148,4 +148,74 @@ describe('ConfiguracionTarifasComponent', () => {
     expect(el().querySelector('button[aria-label^="Editar"]')).toBeNull();
     expect(el().textContent).toContain('Solo el administrador');
   });
+
+  it('muestra título legible, unidad y fecha de actualización en cada tarjeta', async () => {
+    await montar('BIBLIOTECARIO');
+
+    const contenido = el().textContent ?? '';
+    expect(contenido).toContain('Tarifa de multa diaria');
+    expect(contenido).toContain('MXN / día');
+    expect(contenido).toContain('Plazo estándar de préstamo');
+    expect(contenido).toContain('días');
+    expect(contenido).toContain('Límite de libros simultáneos');
+    expect(contenido).toContain('libros');
+    expect(contenido).toContain('Renovaciones permitidas');
+    expect(contenido).toContain('renovaciones');
+    expect(contenido).toContain('Actualizado:');
+    expect(contenido).toContain('MONTO_MULTA_DIARIA');
+  });
+
+  it('muestra error de validación inline y cancela con Escape o Cancelar sin guardar', async () => {
+    await montar('ADMIN');
+
+    el()
+      .querySelector<HTMLButtonElement>('button[aria-label="Editar DIAS_PRESTAMO_DEFAULT"]')
+      ?.click();
+    await estabilizar();
+
+    const campo = el().querySelector<HTMLInputElement>(
+      'input[aria-label="Nuevo valor de DIAS_PRESTAMO_DEFAULT"]',
+    );
+    if (!campo) {
+      throw new Error('No existe el campo de edición');
+    }
+
+    campo.value = '7.5';
+    campo.dispatchEvent(new Event('input'));
+    await estabilizar();
+
+    const alerta = el().querySelector('[data-testid="error-parametro"]');
+    expect(alerta?.getAttribute('role')).toBe('alert');
+    expect(alerta?.textContent).toContain('entero mayor a 0');
+
+    campo.value = '';
+    campo.dispatchEvent(new Event('input'));
+    await estabilizar();
+    expect(el().querySelector('[data-testid="error-parametro"]')?.textContent).toContain(
+      'Ingresa un valor antes de guardar.',
+    );
+
+    campo.value = '14';
+    campo.dispatchEvent(new Event('input'));
+    await estabilizar();
+    expect(el().querySelector('[data-testid="error-parametro"]')).toBeNull();
+
+    campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await estabilizar();
+    expect(
+      el().querySelector('input[aria-label="Nuevo valor de DIAS_PRESTAMO_DEFAULT"]'),
+    ).toBeNull();
+
+    el()
+      .querySelector<HTMLButtonElement>('button[aria-label="Editar DIAS_PRESTAMO_DEFAULT"]')
+      ?.click();
+    await estabilizar();
+    boton('Cancelar').click();
+    await estabilizar();
+
+    expect(
+      el().querySelector('input[aria-label="Nuevo valor de DIAS_PRESTAMO_DEFAULT"]'),
+    ).toBeNull();
+    expect(invoke).not.toHaveBeenCalledWith(actualizarConfiguracionMultas, expect.anything());
+  });
 });

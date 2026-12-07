@@ -19,9 +19,59 @@ import { esCancelacionMfa, mensajeDeError } from '../../core/services/api-error.
 
 type ClaveEditable = ActualizarConfiguracionMultas$Params['clave'];
 
+interface MetaParametro {
+  titulo: string;
+  icono: string;
+  prefijo?: string;
+  unidad: string;
+  ayuda: string;
+  clasesIcono: string;
+}
+
 const DECIMALES = new Set(['MONTO_MULTA_DIARIA']);
 /** Claves que no admiten 0 (un préstamo de 0 días no tiene sentido). */
 const POSITIVOS = new Set(['DIAS_PRESTAMO_DEFAULT']);
+
+const META_LIBROS_SIMULTANEOS: MetaParametro = {
+  titulo: 'Límite de libros simultáneos',
+  icono: 'pi pi-book',
+  unidad: 'libros',
+  ayuda: 'Número entero mayor o igual a 0 (ej. 3).',
+  clasesIcono: 'bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-300',
+};
+
+const META_PARAMETROS: Record<string, MetaParametro> = {
+  MONTO_MULTA_DIARIA: {
+    titulo: 'Tarifa de multa diaria',
+    icono: 'pi pi-dollar',
+    prefijo: '$',
+    unidad: 'MXN / día',
+    ayuda: 'Monto mayor o igual a 0 con hasta 2 decimales (ej. 15.00).',
+    clasesIcono: 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-300',
+  },
+  DIAS_PRESTAMO_DEFAULT: {
+    titulo: 'Plazo estándar de préstamo',
+    icono: 'pi pi-calendar',
+    unidad: 'días',
+    ayuda: 'Número entero mayor a 0 (ej. 14).',
+    clasesIcono: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300',
+  },
+  MAX_LIBROS_DEFAULT: META_LIBROS_SIMULTANEOS,
+  LIMITE_LIBROS_DEFAULT: META_LIBROS_SIMULTANEOS,
+  MAX_RENOVACIONES: {
+    titulo: 'Renovaciones permitidas',
+    icono: 'pi pi-refresh',
+    unidad: 'renovaciones',
+    ayuda: 'Número entero mayor o igual a 0 (ej. 1).',
+    clasesIcono: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300',
+  },
+};
+
+const FORMATO_FECHA = new Intl.DateTimeFormat('es-MX', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+});
 
 /** Parámetros globales de multas y préstamos; editables solo por ADMIN. */
 @Component({
@@ -59,8 +109,65 @@ export class ConfiguracionTarifasComponent implements OnInit {
     return POSITIVOS.has(clave) ? /^[1-9]\d*$/.test(valor) : /^\d+$/.test(valor);
   });
 
+  protected readonly mensajeErrorBorrador = computed<string | null>(() => {
+    const clave = this.editando();
+    if (!clave || this.borradorValido()) {
+      return null;
+    }
+    const valor = this.borrador().trim();
+    if (!valor) {
+      return 'Ingresa un valor antes de guardar.';
+    }
+    const parametro = this.parametros().find((p) => p.clave === clave);
+    if (parametro?.tipoDato !== 'NUMBER') {
+      return 'El valor no puede superar 255 caracteres.';
+    }
+    if (DECIMALES.has(clave)) {
+      return 'Ingresa un monto válido mayor o igual a 0 con hasta 2 decimales (ej. 15.00).';
+    }
+    if (POSITIVOS.has(clave)) {
+      return 'Ingresa un número entero mayor a 0 (sin decimales).';
+    }
+    return 'Ingresa un número entero mayor o igual a 0 (sin decimales).';
+  });
+
   ngOnInit(): void {
     void this.cargar();
+  }
+
+  protected metaDe(parametro: ParametroConfiguracionDto): MetaParametro {
+    const conocida = META_PARAMETROS[parametro.clave];
+    if (conocida) {
+      return conocida;
+    }
+    const tituloHumano = parametro.clave
+      .toLowerCase()
+      .split('_')
+      .filter(Boolean)
+      .map((parte, idx) => (idx === 0 ? parte.charAt(0).toUpperCase() + parte.slice(1) : parte))
+      .join(' ');
+    return {
+      titulo: tituloHumano || parametro.clave,
+      icono: 'pi pi-sliders-h',
+      unidad: '',
+      ayuda: 'Ingresa un valor válido.',
+      clasesIcono: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+    };
+  }
+
+  protected esDecimal(clave: string): boolean {
+    return DECIMALES.has(clave);
+  }
+
+  protected formatearFecha(iso: string): string {
+    if (!iso) {
+      return '';
+    }
+    const fecha = new Date(iso);
+    if (Number.isNaN(fecha.getTime())) {
+      return '';
+    }
+    return FORMATO_FECHA.format(fecha);
   }
 
   protected async cargar(): Promise<void> {
