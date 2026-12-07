@@ -36,6 +36,7 @@ import {
   type CatalogAdquisicionParam,
   type CatalogSortOption,
 } from '../../core/services/book-catalog.service';
+import { ConnectivityObserverService } from '../../core/services/connectivity-observer.service';
 import { OfflineQueueDbService } from '../../core/services/offline-queue-db.service';
 import { ConnectivityBannerComponent } from '../../shared/components/connectivity-banner/connectivity-banner.component';
 import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme-toggle.component';
@@ -223,6 +224,39 @@ export class BibliotecarioDashboardComponent implements OnInit {
   protected readonly user = this.authService.currentUser;
   protected readonly currentYear = new Date().getFullYear();
   protected readonly offlineDb = inject(OfflineQueueDbService);
+  protected readonly connectivity = inject(ConnectivityObserverService);
+
+  protected readonly estadoSistemaFooter = computed(() => {
+    const status = this.connectivity.connectionStatus();
+    if (status === 'OFFLINE') {
+      return {
+        texto: 'Sin conexión (Offline)',
+        puntoClase: 'bg-rose-500 animate-pulse',
+        contenedorClase: 'border-rose-500/40 bg-rose-950/30',
+        textoClase: 'text-rose-200',
+      };
+    }
+    if (status === 'DEGRADED') {
+      return {
+        texto: 'Conexión lenta',
+        puntoClase: 'bg-amber-400 animate-pulse',
+        contenedorClase: 'border-amber-500/40 bg-amber-950/30',
+        textoClase: 'text-amber-200',
+      };
+    }
+    return {
+      texto: 'Sistema en línea',
+      puntoClase: 'bg-emerald-400',
+      contenedorClase: 'border-slate-700/60 bg-slate-800/60',
+      textoClase: 'text-slate-200',
+    };
+  });
+
+  protected claseBotonSidebar(activa: boolean): string {
+    return activa
+      ? 'bg-indigo-600 text-white font-semibold shadow-xs hover:bg-indigo-500'
+      : 'text-slate-300 font-medium hover:bg-slate-800/80 hover:text-white';
+  }
 
   // Métricas derivadas reales de los datos cargados desde la API
   protected readonly promedioEjemplaresPorTitulo = computed(() => {
