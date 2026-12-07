@@ -2,10 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  type ElementRef,
   OnInit,
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -38,6 +40,9 @@ export class CatalogoComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private temporizador: ReturnType<typeof setTimeout> | null = null;
+  /** Término (recortado) de la última búsqueda enviada al servidor. */
+  private ultimoTermino = '';
+  private readonly campoBusqueda = viewChild<ElementRef<HTMLInputElement>>('campo');
 
   protected readonly usuario = this.auth.currentUser;
   protected readonly recomendados = signal<LibroRecomendado[]>([]);
@@ -68,6 +73,8 @@ export class CatalogoComponent implements OnInit {
       total: meta.totalItems,
     };
   });
+  /** Término recortado que muestra el resumen de resultados. */
+  protected readonly terminoBuscado = computed(() => this.catalogo.busqueda().trim());
   protected readonly hayFiltros = computed(
     () =>
       this.catalogo.busqueda().trim() !== '' ||
@@ -84,10 +91,15 @@ export class CatalogoComponent implements OnInit {
   ngOnInit(): void {
     // Los filtros viven en el servicio: al volver de una ficha se conservan todos.
     // Una búsqueda que llega en ?q= (p. ej. desde la landing) empieza desde cero.
+    // Si ?q= coincide con la búsqueda conservada (p. ej. al volver de una ficha), se respeta todo.
     const termino = this.route.snapshot.queryParamMap.get('q')?.trim();
-    if (termino) {
+    if (termino && termino !== this.catalogo.busqueda().trim()) {
       this.reiniciarFiltros();
       this.catalogo.busqueda.set(termino);
+    }
+    this.ultimoTermino = this.catalogo.busqueda().trim();
+    if (this.ultimoTermino !== (termino ?? '')) {
+      this.sincronizarUrl();
     }
     void this.catalogo.cargar();
     void this.catalogo.cargarCategorias();
@@ -97,6 +109,10 @@ export class CatalogoComponent implements OnInit {
   protected escribirBusqueda(valor: string): void {
     this.catalogo.busqueda.set(valor);
     this.cancelarEspera();
+    // Espacios al inicio o al final no cambian la búsqueda: no se repite la petición.
+    if (valor.trim() === this.ultimoTermino) {
+      return;
+    }
     this.temporizador = setTimeout(() => this.buscar(), ESPERA_BUSQUEDA_MS);
   }
 
@@ -106,8 +122,19 @@ export class CatalogoComponent implements OnInit {
   }
 
   protected limpiarBusqueda(): void {
+    const habiaTermino = this.catalogo.busqueda().trim() !== '' || this.ultimoTermino !== '';
     this.catalogo.busqueda.set('');
-    this.buscar();
+    if (habiaTermino) {
+      this.buscar();
+    } else {
+      this.cancelarEspera();
+    }
+    this.enfocarBusqueda();
+  }
+
+  protected alPresionarEscape(evento: Event): void {
+    evento.preventDefault();
+    this.limpiarBusqueda();
   }
 
   protected elegirCategoria(id: number | null): void {
@@ -167,8 +194,27 @@ export class CatalogoComponent implements OnInit {
 
   private buscar(): void {
     this.cancelarEspera();
+    const termino = this.catalogo.busqueda().trim();
+    const cambioTermino = termino !== this.ultimoTermino;
+    this.ultimoTermino = termino;
     this.catalogo.pagina.set(1);
     void this.catalogo.cargar();
+    if (cambioTermino) {
+      this.sincronizarUrl();
+    }
+  }
+
+  /** Refleja el término en `?q=` sin crear entradas nuevas en el historial. */
+  private sincronizarUrl(): void {
+    void this.router.navigate([], {
+      queryParams: { q: this.ultimoTermino || null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  private enfocarBusqueda(): void {
+    this.campoBusqueda()?.nativeElement.focus();
   }
 
   private cancelarEspera(): void {
