@@ -24,6 +24,7 @@ import {
   MostradorCirculacionService,
 } from '../../services/mostrador-circulacion.service';
 import { ArchivoUrlPipe } from '../../../../shared/pipes/archivo-url.pipe';
+import { obtenerMotivoNoRenovable } from '../../../../shared/utils/prestamo-renovacion.util';
 
 export type ModoMostrador = 'PRESTAMO' | 'DEVOLUCION' | 'TALLER';
 export type ModalidadPrestamo = 'DOMICILIO' | 'SALA' | 'FIN_SEMANA';
@@ -786,14 +787,27 @@ export class MostradorPageComponent implements OnInit {
     }
   }
 
+  protected motivoNoRenovable(prestamo: PrestamoDetalladoDto): string | null {
+    const lector = this.lectorValidado();
+    const tieneAdeudos = lector && lector.id === prestamo.lector.id ? lector.conMora : false;
+    return obtenerMotivoNoRenovable(prestamo, { tieneAdeudos });
+  }
+
   protected async renovarPrestamoDirecto(prestamo: PrestamoDetalladoDto): Promise<void> {
+    if (this.procesandoRenovacionId() || this.motivoNoRenovable(prestamo) !== null) {
+      return;
+    }
+
     this.procesandoRenovacionId.set(prestamo.id);
     try {
       const renovado = await this.mostrador.renovarPrestamo(prestamo.id);
       this.messageService.add({
         severity: 'success',
         summary: 'Préstamo Renovado',
-        detail: `Se extendió la fecha límite de "${renovado.ejemplar.titulo}" (${renovado.renovacionesDisponibles} renovaciones restantes).`,
+        detail:
+          renovado.renovacionesDisponibles > 0
+            ? `Se extendió la fecha límite de "${renovado.ejemplar.titulo}" (${renovado.renovacionesDisponibles} renovación(es) restante(s)).`
+            : `Se extendió la fecha límite de "${renovado.ejemplar.titulo}". Ya se utilizó su única renovación.`,
       });
 
       const lectorActual = this.lectorValidado();
@@ -803,6 +817,10 @@ export class MostradorPageComponent implements OnInit {
         );
         this.lectorValidado.set(actualizado);
       }
+
+      this.candidatosDevolucion.update((lista) =>
+        lista.map((item) => (item.id === renovado.id ? renovado : item)),
+      );
 
       if (this.prestamoSeleccionadoDevolucion()?.id === prestamo.id) {
         this.prestamoSeleccionadoDevolucion.set(renovado);

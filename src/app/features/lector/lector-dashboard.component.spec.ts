@@ -131,6 +131,74 @@ describe('LectorDashboardComponent', () => {
     expect(texto('table')).not.toContain('Renovar');
   });
 
+  it('deshabilita Renovar fuera de ventana y muestra la fecha de habilitación', async () => {
+    await montar(
+      crearPanel({
+        prestamosActivos: [
+          crearPrestamo({
+            estatusVigencia: 'EN_TIEMPO',
+            diasRestantes: 8,
+            renovacionesDisponibles: 1,
+            renovacionesUsadas: 0,
+            puedeRenovarse: false,
+            fechaHabilitacionRenovacion: '2026-11-29T18:00:00.000Z',
+          }),
+        ],
+      }),
+    );
+
+    expect(boton('Renovar').disabled).toBe(true);
+    expect(texto('[data-testid="activos"]')).toContain('Disponible a partir del 29/11/2026');
+    expect(texto('[data-testid="metrica-renovaciones"]')).toContain('0 disponibles');
+  });
+
+  it('permite renovar dentro de ventana y bloquea al consumir la única renovación', async () => {
+    const inicial = crearPrestamo({
+      id: 'p1',
+      estatusVigencia: 'POR_VENCER',
+      diasRestantes: 2,
+      renovacionesUsadas: 0,
+      renovacionesDisponibles: 1,
+      puedeRenovarse: true,
+    });
+    const renovado = crearPrestamo({
+      id: 'p1',
+      estatusVigencia: 'EN_TIEMPO',
+      diasRestantes: 16,
+      renovacionesUsadas: 1,
+      renovacionesDisponibles: 0,
+      puedeRenovarse: false,
+      fechaHabilitacionRenovacion: null,
+      motivoNoRenovable: 'Ya utilizaste tu única renovación',
+    });
+
+    await montar(crearPanel({ prestamosActivos: [inicial] }));
+    expect(boton('Renovar').disabled).toBe(false);
+
+    let llamadasPanel = 0;
+    invoke.mockImplementation((fn: unknown) => {
+      if (fn === renovarPrestamo) {
+        return Promise.resolve(renovado);
+      }
+      if (fn === obtenerMisPrestamos) {
+        llamadasPanel += 1;
+        return Promise.resolve(
+          crearPanel({ prestamosActivos: [llamadasPanel >= 1 ? renovado : inicial] }),
+        );
+      }
+      return Promise.resolve({ multas: [] });
+    });
+
+    boton('Renovar').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(invoke).toHaveBeenCalledWith(renovarPrestamo, { id: 'p1' });
+    expect(boton('Renovar').disabled).toBe(true);
+    expect(texto('[data-testid="activos"]')).toContain('Ya utilizaste tu única renovación');
+    expect(texto('[data-testid="activos"]')).toContain('1 de 1 utilizadas');
+  });
+
   it('deshabilita Renovar y explica el motivo', async () => {
     await montar(crearPanel({ multasPendientesTotal: 50 }));
 
@@ -211,7 +279,11 @@ describe('LectorDashboardComponent', () => {
   });
 
   it('muestra renovaciones disponibles y los días reales de extensión', async () => {
-    await montar(crearPanel({ prestamosActivos: [crearPrestamo({ renovacionesDisponibles: 2 })] }));
+    await montar(
+      crearPanel({
+        prestamosActivos: [crearPrestamo({ renovacionesDisponibles: 2, puedeRenovarse: true })],
+      }),
+    );
 
     expect(texto('[data-testid="metrica-renovaciones"]')).toContain('2 disponibles');
     expect(boton('Renovar').textContent).toContain('+14 días');

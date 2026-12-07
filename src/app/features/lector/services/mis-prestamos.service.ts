@@ -6,6 +6,7 @@ import type { PanelLectorPrestamosDto } from '../../../core/api/models/panel-lec
 import type { PrestamoDetalladoDto } from '../../../core/api/models/prestamo-detallado-dto';
 import { AuthService } from '../../../core/auth/auth.service';
 import { mensajeDeError } from '../../../core/services/api-error.util';
+import { obtenerMotivoNoRenovable } from '../../../shared/utils/prestamo-renovacion.util';
 
 interface PanelDeUsuario {
   usuarioId: string | null;
@@ -70,13 +71,9 @@ export class MisPrestamosService {
   }
 
   motivoNoRenovable(prestamo: PrestamoDetalladoDto): string | null {
-    if (prestamo.estatusVigencia === 'VENCIDO') {
-      return 'Préstamo vencido: devuélvelo en mostrador.';
-    }
-    if ((this.panel()?.multasPendientesTotal ?? 0) > 0) {
-      return 'Tienes adeudos pendientes.';
-    }
-    return prestamo.renovacionesDisponibles <= 0 ? 'Sin renovaciones disponibles.' : null;
+    return obtenerMotivoNoRenovable(prestamo, {
+      tieneAdeudos: (this.panel()?.multasPendientesTotal ?? 0) > 0,
+    });
   }
 
   private usuarioId(): string | null {
