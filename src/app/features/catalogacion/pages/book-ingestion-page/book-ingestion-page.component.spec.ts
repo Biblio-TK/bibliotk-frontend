@@ -4,6 +4,8 @@ import { provideRouter } from '@angular/router';
 import { Api } from '../../../../core/api/api';
 import { createBookInventoryBatch } from '../../../../core/api/fn/libros/create-book-inventory-batch';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { By } from '@angular/platform-browser';
+import { WebcamCoverModalComponent } from '../../components/webcam-cover-modal/webcam-cover-modal.component';
 import { BookIngestionPageComponent } from './book-ingestion-page.component';
 
 const DRAFT_STORAGE_KEY = 'bibliotk_alta_material_draft';
@@ -146,5 +148,31 @@ describe('BookIngestionPageComponent (solo formato FISICO)', () => {
         urlRecursoDigital: null,
       }),
     });
+  });
+
+  it.each([
+    ['Foto WebCam', 'WEBCAM'],
+    ['Cargar Imagen', 'URL'],
+  ])('«%s» abre el modal de portada en modo %s', (texto, modo) => {
+    const original = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: () => new Promise<never>(() => undefined) },
+    });
+    onTestFinished(() => {
+      if (original) {
+        Object.defineProperty(navigator, 'mediaDevices', original);
+      } else {
+        delete (navigator as unknown as Record<string, unknown>)['mediaDevices'];
+      }
+    });
+    fixture = TestBed.createComponent(BookIngestionPageComponent);
+    fixture.detectChanges();
+
+    [...el().querySelectorAll('button')].find((b) => b.textContent?.trim() === texto)!.click();
+    fixture.detectChanges();
+
+    const modal = fixture.debugElement.query(By.directive(WebcamCoverModalComponent));
+    expect((modal.componentInstance as WebcamCoverModalComponent).initialMode()).toBe(modo);
   });
 });

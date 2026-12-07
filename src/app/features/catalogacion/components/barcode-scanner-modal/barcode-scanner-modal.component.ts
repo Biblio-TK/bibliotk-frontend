@@ -348,6 +348,8 @@ export class BarcodeScannerModalComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    // Invalida cualquier getUserMedia() en curso: si resuelve después, sus tracks se detienen.
+    this.startGeneration += 1;
     if (this.permissionStatus) {
       this.permissionStatus.onchange = null;
       this.permissionStatus = null;
@@ -749,6 +751,7 @@ export class BarcodeScannerModalComponent implements OnDestroy {
     if (this.decoded) return;
     this.decoded = true;
 
+    this.startGeneration += 1;
     this.stopCamera();
     this.playConfirmationBeep();
     this.codeScanned.emit(code.trim());
