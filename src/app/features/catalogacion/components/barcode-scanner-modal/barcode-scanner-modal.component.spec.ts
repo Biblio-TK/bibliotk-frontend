@@ -244,4 +244,35 @@ describe('BarcodeScannerModalComponent: arranque de la cámara', () => {
     expect(video().srcObject).toBe(segundo);
     expect(segundo.pista.stop).not.toHaveBeenCalled();
   });
+
+  it('al destruirse durante el arranque detiene el stream que llega después', async () => {
+    let entregar: (stream: StreamFalso) => void = () => undefined;
+    getUserMedia.mockReturnValueOnce(new Promise((resolve) => (entregar = resolve)));
+    await montar();
+
+    fixture.destroy();
+    const stream = streamFalso('trasera');
+    entregar(stream);
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(stream.pista.stop).toHaveBeenCalled();
+  });
+
+  it('al leer un código invalida un arranque pendiente y detiene su stream', async () => {
+    let entregar: (stream: StreamFalso) => void = () => undefined;
+    getUserMedia.mockReturnValueOnce(new Promise((resolve) => (entregar = resolve)));
+    await montar();
+    const leidos: string[] = [];
+    fixture.componentInstance.codeScanned.subscribe((codigo) => leidos.push(codigo));
+
+    (
+      fixture.componentInstance as unknown as { handleDecodedCode: (codigo: string) => void }
+    ).handleDecodedCode('9780000000002');
+    const stream = streamFalso('trasera');
+    entregar(stream);
+    await estabilizar();
+
+    expect(leidos).toEqual(['9780000000002']);
+    expect(stream.pista.stop).toHaveBeenCalled();
+  });
 });

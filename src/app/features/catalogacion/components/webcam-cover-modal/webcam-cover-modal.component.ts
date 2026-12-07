@@ -3,9 +3,11 @@ import {
   Component,
   ElementRef,
   OnDestroy,
+  OnInit,
   ViewChild,
   computed,
   inject,
+  input,
   output,
   signal,
 } from '@angular/core';
@@ -14,6 +16,8 @@ import { Api } from '../../../../core/api/api';
 import { subirArchivoStorage } from '../../../../core/api/fn/almacenamiento/subir-archivo-storage';
 import { mensajeDeError } from '../../../../core/services/api-error.util';
 import { ArchivoUrlPipe } from '../../../../shared/pipes/archivo-url.pipe';
+
+export type CoverModalMode = 'URL' | 'FILE' | 'WEBCAM';
 
 export const MAX_COVER_SIZE_BYTES = 5 * 1024 * 1024;
 export const MAX_COVER_URL_LENGTH = 2048;
@@ -353,15 +357,17 @@ export function esUrlPortadaValida(raw: string): boolean {
     </div>
   `,
 })
-export class WebcamCoverModalComponent implements OnDestroy {
+export class WebcamCoverModalComponent implements OnInit, OnDestroy {
   private readonly api = inject(Api);
 
+  /** Pestaña con la que abre el modal (p. ej. «Foto WebCam» abre directo la cámara). */
+  public readonly initialMode = input<CoverModalMode>('URL');
   public readonly coverSelected = output<string>();
   public readonly closed = output<void>();
 
   @ViewChild('videoElement') videoElement?: ElementRef<HTMLVideoElement>;
 
-  protected readonly mode = signal<'URL' | 'FILE' | 'WEBCAM'>('URL');
+  protected readonly mode = signal<CoverModalMode>('URL');
   protected readonly imageUrl = signal<string>('');
   protected readonly selectedCoverUrl = signal<string | null>(null);
   protected readonly webcamActive = signal<boolean>(false);
@@ -376,13 +382,33 @@ export class WebcamCoverModalComponent implements OnDestroy {
   );
 
   private mediaStream: MediaStream | null = null;
+  /** Invalida aperturas de cámara que resuelven después de cancelar, cambiar de pestaña o cerrar. */
+  private startGeneration = 0;
+  private destroyed = false;
+  private webcamStarting = false;
+  private attachTimer: ReturnType<typeof setTimeout> | null = null;
+  private capturing = false;
+
+  ngOnInit(): void {
+    if (this.initialMode() !== 'URL') {
+      this.setMode(this.initialMode());
+    }
+  }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.stopWebcam();
   }
 
-  protected setMode(newMode: 'URL' | 'FILE' | 'WEBCAM'): void {
+  protected setMode(newMode: CoverModalMode): void {
     if (this.uploading()) {
+      return;
+    }
+    if (
+      newMode === 'WEBCAM' &&
+      this.mode() === 'WEBCAM' &&
+      (this.webcamActive() || this.webcamStarting)
+    ) {
       return;
     }
     this.mode.set(newMode);
@@ -402,63 +428,104 @@ export class WebcamCoverModalComponent implements OnDestroy {
   }
 
   protected async startWebcam(): Promise<void> {
+    // Nunca dejar un stream anterior huérfano.
+    this.stopWebcam();
+    const generation = this.startGeneration;
     this.errorMessage.set(null);
-    try {
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        this.mediaStream = await navigator.mediaDevices.getUserMedia({
-          video: { width: 640, height: 480 },
-        });
-        this.webcamActive.set(true);
 
-        setTimeout(() => {
-          if (this.videoElement?.nativeElement && this.mediaStream) {
-            this.videoElement.nativeElement.srcObject = this.mediaStream;
-          }
-        }, 100);
-      } else {
-        this.errorMessage.set('El navegador no permite acceder a la cámara web.');
-      }
-    } catch {
-      this.webcamActive.set(false);
-      this.errorMessage.set('No fue posible acceder a la cámara web. Verifica los permisos.');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      this.errorMessage.set('El navegador no permite acceder a la cámara web.');
+      return;
     }
+
+    this.webcamStarting = true;
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+    } catch {
+      if (generation === this.startGeneration && !this.destroyed) {
+        this.webcamStarting = false;
+        this.webcamActive.set(false);
+        this.errorMessage.set('No fue posible acceder a la cámara web. Verifica los permisos.');
+      }
+      return;
+    }
+
+    if (generation !== this.startGeneration || this.destroyed || this.mode() !== 'WEBCAM') {
+      detenerTracks(stream);
+      return;
+    }
+
+    this.webcamStarting = false;
+    this.mediaStream = stream;
+    this.webcamActive.set(true);
+
+    // El <video> aparece cuando `webcamActive` se refleja en la vista.
+    this.attachTimer = setTimeout(() => {
+      this.attachTimer = null;
+      if (generation === this.startGeneration && this.videoElement?.nativeElement) {
+        this.videoElement.nativeElement.srcObject = stream;
+      }
+    }, 100);
   }
 
   protected stopWebcam(): void {
+    this.startGeneration += 1;
+    this.webcamStarting = false;
+    if (this.attachTimer !== null) {
+      clearTimeout(this.attachTimer);
+      this.attachTimer = null;
+    }
     if (this.mediaStream) {
-      this.mediaStream.getTracks().forEach((t) => t.stop());
+      detenerTracks(this.mediaStream);
       this.mediaStream = null;
+    }
+    const video = this.videoElement?.nativeElement;
+    if (video) {
+      const adjunto = video.srcObject;
+      if (isStreamLike(adjunto)) {
+        detenerTracks(adjunto);
+      }
+      video.pause();
+      video.srcObject = null;
     }
     this.webcamActive.set(false);
   }
 
   protected async takeSnapshot(): Promise<void> {
-    if (!this.videoElement?.nativeElement || this.uploading()) return;
-    const video = this.videoElement.nativeElement;
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      this.errorMessage.set('No fue posible capturar la imagen desde la cámara.');
-      return;
+    if (!this.videoElement?.nativeElement || this.uploading() || this.capturing) return;
+    this.capturing = true;
+    try {
+      const video = this.videoElement.nativeElement;
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        this.stopWebcam();
+        this.errorMessage.set('No fue posible capturar la imagen desde la cámara.');
+        return;
+      }
+
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      // El fotograma ya está en el canvas: la cámara se apaga antes de codificar y subir.
+      this.stopWebcam();
+
+      const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob(resolve, 'image/jpeg', 0.85);
+      });
+      if (!blob) {
+        this.errorMessage.set('No fue posible procesar la fotografía capturada.');
+        return;
+      }
+
+      const file = new File([blob], `portada-webcam-${Date.now()}.jpg`, {
+        type: 'image/jpeg',
+      });
+      await this.subirArchivoPortada(file);
+    } finally {
+      this.capturing = false;
     }
-
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob(resolve, 'image/jpeg', 0.85);
-    });
-    this.stopWebcam();
-
-    if (!blob) {
-      this.errorMessage.set('No fue posible procesar la fotografía capturada.');
-      return;
-    }
-
-    const file = new File([blob], `portada-webcam-${Date.now()}.jpg`, {
-      type: 'image/jpeg',
-    });
-    await this.subirArchivoPortada(file);
   }
 
   protected onFileDropped(event: DragEvent): void {
@@ -540,4 +607,16 @@ export class WebcamCoverModalComponent implements OnDestroy {
       this.uploading.set(false);
     }
   }
+}
+
+function detenerTracks(stream: Pick<MediaStream, 'getTracks'>): void {
+  stream.getTracks().forEach((track) => track.stop());
+}
+
+function isStreamLike(valor: unknown): valor is Pick<MediaStream, 'getTracks'> {
+  return (
+    typeof valor === 'object' &&
+    valor !== null &&
+    typeof (valor as { getTracks?: unknown }).getTracks === 'function'
+  );
 }
