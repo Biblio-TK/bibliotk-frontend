@@ -107,6 +107,16 @@ export type { RegistrarDevolucionPorId$Params as RegistrarDevolucionPorId$Params
 export { registrarDevolucionPorId as registrarDevolucionPorId } from './fn/prestamos/registrar-devolucion-por-id';
 export type { RenovarPrestamo$Params as RenovarPrestamo$Params } from './fn/prestamos/renovar-prestamo';
 export { renovarPrestamo as renovarPrestamo } from './fn/prestamos/renovar-prestamo';
+export type { CrearSolicitudAutoprestamo$Params as CrearSolicitudAutoprestamo$Params } from './fn/autoprestamo/crear-solicitud-autoprestamo';
+export { crearSolicitudAutoprestamo as crearSolicitudAutoprestamo } from './fn/autoprestamo/crear-solicitud-autoprestamo';
+export type { ListarSolicitudesAutoprestamoPendientes$Params as ListarSolicitudesAutoprestamoPendientes$Params } from './fn/autoprestamo/listar-solicitudes-autoprestamo-pendientes';
+export { listarSolicitudesAutoprestamoPendientes as listarSolicitudesAutoprestamoPendientes } from './fn/autoprestamo/listar-solicitudes-autoprestamo-pendientes';
+export type { ListarMisSolicitudesAutoprestamo$Params as ListarMisSolicitudesAutoprestamo$Params } from './fn/autoprestamo/listar-mis-solicitudes-autoprestamo';
+export { listarMisSolicitudesAutoprestamo as listarMisSolicitudesAutoprestamo } from './fn/autoprestamo/listar-mis-solicitudes-autoprestamo';
+export type { AutorizarSolicitudAutoprestamo$Params as AutorizarSolicitudAutoprestamo$Params } from './fn/autoprestamo/autorizar-solicitud-autoprestamo';
+export { autorizarSolicitudAutoprestamo as autorizarSolicitudAutoprestamo } from './fn/autoprestamo/autorizar-solicitud-autoprestamo';
+export type { CancelarSolicitudAutoprestamo$Params as CancelarSolicitudAutoprestamo$Params } from './fn/autoprestamo/cancelar-solicitud-autoprestamo';
+export { cancelarSolicitudAutoprestamo as cancelarSolicitudAutoprestamo } from './fn/autoprestamo/cancelar-solicitud-autoprestamo';
 export type { ConsultarBitacoraAuditoria$Params as ConsultarBitacoraAuditoria$Params } from './fn/auditoria/consultar-bitacora-auditoria';
 export { consultarBitacoraAuditoria as consultarBitacoraAuditoria } from './fn/auditoria/consultar-bitacora-auditoria';
 export type { ObtenerDetalleLogAuditoria$Params as ObtenerDetalleLogAuditoria$Params } from './fn/auditoria/obtener-detalle-log-auditoria';
