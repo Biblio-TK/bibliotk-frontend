@@ -175,4 +175,91 @@ describe('BookDetailPageComponent', () => {
     expect(el().querySelector('article')?.className).toContain('liquid-glass-modal');
     expect(el().querySelector('[data-volver]')?.className).toContain('liquid-glass-pill');
   });
+
+  function crearEjemplares(cantidad: number) {
+    return Array.from({ length: cantidad }, (_, i) => ({
+      id: `e-${i + 1}`,
+      codigoInventario: `BTK-2026-${String(i + 1).padStart(3, '0')}`,
+      estado: 'DISPONIBLE' as const,
+      pasillo: 'A-02',
+      estante: '04',
+      nivelRepisa: 'Repisa 3',
+      signaturaTopografica: '005.1 GAM',
+    }));
+  }
+
+  it('con 5 ejemplares o menos muestra todas las filas y oculta el botón de expansión', async () => {
+    await montar({
+      detalle: () => Promise.resolve(crearFicha({ ejemplares: crearEjemplares(5) })),
+    });
+
+    expect(el().querySelectorAll('[data-ejemplar]')).toHaveLength(5);
+    expect(el().querySelector('[data-ejemplares-conteo]')?.textContent?.trim()).toBe(
+      'Mostrando 5 de 5 ejemplares',
+    );
+    expect(el().querySelector('[data-toggle-ejemplares]')).toBeNull();
+  });
+
+  it('limita a 5 ejemplares inicialmente cuando hay más de 5 y permite expandir y contraer', async () => {
+    await montar({
+      detalle: () => Promise.resolve(crearFicha({ ejemplares: crearEjemplares(8) })),
+    });
+
+    const toggle = () => el().querySelector<HTMLButtonElement>('[data-toggle-ejemplares]');
+    const conteo = () => el().querySelector('[data-ejemplares-conteo]')?.textContent?.trim();
+
+    expect(el().querySelectorAll('[data-ejemplar]')).toHaveLength(5);
+    expect(conteo()).toBe('Mostrando 5 de 8 ejemplares');
+    expect(toggle()?.textContent).toContain('Ver todos los ejemplares (8)');
+    expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+
+    toggle()?.click();
+    await estabilizar();
+
+    expect(el().querySelectorAll('[data-ejemplar]')).toHaveLength(8);
+    expect(conteo()).toBe('Mostrando 8 de 8 ejemplares');
+    expect(toggle()?.textContent).toContain('Mostrar menos');
+    expect(toggle()?.getAttribute('aria-expanded')).toBe('true');
+
+    toggle()?.click();
+    await estabilizar();
+
+    expect(el().querySelectorAll('[data-ejemplar]')).toHaveLength(5);
+    expect(conteo()).toBe('Mostrando 5 de 8 ejemplares');
+    expect(toggle()?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('reinicia el estado expandido al cambiar a otro libro en modo embebido', async () => {
+    let actual = 'l1';
+    await montar({
+      embebido: true,
+      detalle: () =>
+        Promise.resolve(
+          crearFicha({
+            id: actual,
+            titulo: actual === 'l1' ? 'Design Patterns' : 'Clean Architecture',
+            ejemplares: crearEjemplares(8),
+          }),
+        ),
+    });
+
+    el().querySelector<HTMLButtonElement>('[data-toggle-ejemplares]')?.click();
+    await estabilizar();
+    expect(el().querySelectorAll('[data-ejemplar]')).toHaveLength(8);
+
+    actual = 'l2';
+    fixture.componentRef.setInput('bookId', 'l2');
+    await estabilizar();
+
+    expect(el().querySelector('h1')?.textContent).toContain('Clean Architecture');
+    expect(el().querySelectorAll('[data-ejemplar]')).toHaveLength(5);
+    expect(el().querySelector('[data-ejemplares-conteo]')?.textContent?.trim()).toBe(
+      'Mostrando 5 de 8 ejemplares',
+    );
+    expect(
+      el()
+        .querySelector<HTMLButtonElement>('[data-toggle-ejemplares]')
+        ?.getAttribute('aria-expanded'),
+    ).toBe('false');
+  });
 });
