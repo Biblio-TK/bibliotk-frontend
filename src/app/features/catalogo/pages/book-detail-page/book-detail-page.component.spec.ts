@@ -85,6 +85,8 @@ describe('BookDetailPageComponent', () => {
     expect(el().textContent).toContain('Erich Gamma');
     expect(el().textContent).toContain('2 de 3 ejemplares disponibles');
     expect(el().textContent).not.toContain('Inicia sesión para');
+    expect(el().textContent).not.toContain('Físico');
+    expect(el().textContent).not.toContain('Digital');
   });
 
   it('lista cada ejemplar con su ubicación y estado', async () => {

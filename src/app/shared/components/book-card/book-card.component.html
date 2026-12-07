@@ -17,30 +17,6 @@
         {{ book().categoria ?? 'Acervo' }}
       </span>
 
-      <span
-        class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider"
-        [class.border-sky-200]="book().formato === 'FISICO'"
-        [class.bg-sky-50]="book().formato === 'FISICO'"
-        [class.text-sky-700]="book().formato === 'FISICO'"
-        [class.dark:border-sky-500/30]="book().formato === 'FISICO'"
-        [class.dark:bg-sky-500/15]="book().formato === 'FISICO'"
-        [class.dark:text-sky-300]="book().formato === 'FISICO'"
-        [class.border-fuchsia-200]="book().formato === 'DIGITAL'"
-        [class.bg-fuchsia-50]="book().formato === 'DIGITAL'"
-        [class.text-fuchsia-700]="book().formato === 'DIGITAL'"
-        [class.dark:border-fuchsia-500/30]="book().formato === 'DIGITAL'"
-        [class.dark:bg-fuchsia-500/15]="book().formato === 'DIGITAL'"
-        [class.dark:text-fuchsia-300]="book().formato === 'DIGITAL'"
-      >
-        <i
-          class="pi text-[10px]"
-          [class.pi-book]="book().formato === 'FISICO'"
-          [class.pi-desktop]="book().formato === 'DIGITAL'"
-          aria-hidden="true"
-        ></i>
-        {{ book().formato === 'DIGITAL' ? 'Digital' : 'Físico' }}
-      </span>
-
       @if (recommendationReason(); as reason) {
         <span
           class="inline-flex items-center rounded-full border border-indigo-200/70 bg-indigo-50/80 px-2.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-200"

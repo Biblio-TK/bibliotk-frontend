@@ -16,7 +16,6 @@ import type { TarjetaLibroCatalogoDto } from '../../../core/api/models/tarjeta-l
 import { mensajeDeError } from '../../../core/services/api-error.util';
 import {
   EtiquetaDisponibilidad,
-  FormatoCatalogo,
   LibroCatalogo,
   LibroRecomendado,
   MOTIVOS_RECOMENDACION,
@@ -78,7 +77,6 @@ export class CatalogoPublicoService {
 
   readonly busqueda = signal('');
   readonly categoriaId = signal<number | null>(null);
-  readonly formato = signal<FormatoCatalogo | null>(null);
   readonly disponibilidad = signal<EtiquetaDisponibilidad | null>(null);
   readonly orden = signal<OrdenCatalogo>('RELEVANCIA');
   readonly pagina = signal(1);
@@ -171,8 +169,6 @@ export class CatalogoPublicoService {
     if (busqueda) params.busqueda = busqueda;
     const categoriaId = this.categoriaId();
     if (categoriaId !== null) params.categoriaId = categoriaId;
-    const formato = this.formato();
-    if (formato) params.formato = formato;
     const disponibilidad = this.disponibilidad();
     if (disponibilidad) params.disponibilidad = disponibilidad;
     return params;

@@ -50,8 +50,21 @@
   display: none;
 }
 
-/* Legibilidad de las opciones nativas sobre fondos en Modo Día / Noche */
+/* Legibilidad y chevron personalizado en selectores del panel de filtros */
+.select-catalogo {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
 select.liquid-glass-input option {
   background-color: var(--theme-surface);
   color: var(--theme-ink);
+}
+
+/* Mantiene position: sticky en escritorio sin ser sobrescrito por .liquid-glass-modal */
+@media (min-width: 1024px) {
+  aside.filtros-panel {
+    position: sticky;
+    top: 6rem;
+  }
 }

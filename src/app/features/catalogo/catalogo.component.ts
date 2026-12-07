@@ -16,7 +16,6 @@ import { SiteNavbarComponent } from '../../shared/components/site-navbar/site-na
 import {
   ETIQUETAS_DISPONIBILIDAD,
   EtiquetaDisponibilidad,
-  FormatoCatalogo,
   LibroCatalogo,
   LibroRecomendado,
   OrdenCatalogo,
@@ -24,6 +23,14 @@ import {
 import { CatalogoPublicoService } from './services/catalogo-publico.service';
 
 const ESPERA_BUSQUEDA_MS = 350;
+const MAX_CATEGORIAS_ESCRITORIO = 5;
+const MAX_CATEGORIAS_TABLET = 3;
+
+interface FiltroActivo {
+  id: 'categoria' | 'disponibilidad' | 'orden';
+  etiqueta: string;
+  valor: string;
+}
 
 /** Catálogo público (RF-11 a RF-13): cualquiera ve libros, disponibilidad y ubicación. */
 @Component({
@@ -46,6 +53,9 @@ export class CatalogoComponent implements OnInit {
 
   protected readonly usuario = this.auth.currentUser;
   protected readonly recomendados = signal<LibroRecomendado[]>([]);
+  protected readonly filtrosAbiertosMovil = signal(false);
+  protected readonly maxCategoriasTablet = MAX_CATEGORIAS_TABLET;
+  protected readonly mostrarTodasCategorias = signal(false);
 
   protected readonly ordenes: { valor: OrdenCatalogo; texto: string }[] = [
     { valor: 'RELEVANCIA', texto: 'Relevancia' },
@@ -61,6 +71,42 @@ export class CatalogoComponent implements OnInit {
   protected readonly totalLibros = computed(() =>
     this.catalogo.categorias().reduce((suma, categoria) => suma + categoria.totalLibros, 0),
   );
+
+  protected readonly categoriasOrdenadas = computed(() =>
+    [...this.catalogo.categorias()].sort((a, b) => {
+      const diferencia = b.totalLibros - a.totalLibros;
+      if (diferencia !== 0) {
+        return diferencia;
+      }
+      return a.nombre.localeCompare(b.nombre, 'es');
+    }),
+  );
+
+  protected readonly categoriasVisibles = computed(() => {
+    const ordenadas = this.categoriasOrdenadas();
+    if (this.mostrarTodasCategorias()) {
+      return ordenadas;
+    }
+
+    const iniciales = ordenadas.slice(0, MAX_CATEGORIAS_ESCRITORIO);
+    const activaId = this.catalogo.categoriaId();
+    if (activaId !== null && !iniciales.some((categoria) => categoria.id === activaId)) {
+      const activa = ordenadas.find((categoria) => categoria.id === activaId);
+      if (activa) {
+        return [...iniciales.slice(0, MAX_CATEGORIAS_ESCRITORIO - 1), activa];
+      }
+    }
+
+    return iniciales;
+  });
+
+  protected readonly hayMasCategoriasEscritorio = computed(
+    () => this.categoriasOrdenadas().length > MAX_CATEGORIAS_ESCRITORIO,
+  );
+
+  protected readonly hayMasCategoriasTablet = computed(
+    () => this.categoriasOrdenadas().length > MAX_CATEGORIAS_TABLET,
+  );
   protected readonly rango = computed(() => {
     const meta = this.catalogo.meta();
     if (!meta || meta.totalItems === 0) {
@@ -75,11 +121,33 @@ export class CatalogoComponent implements OnInit {
   });
   /** Término recortado que muestra el resumen de resultados. */
   protected readonly terminoBuscado = computed(() => this.catalogo.busqueda().trim());
+  protected readonly filtrosActivos = computed<FiltroActivo[]>(() => {
+    const lista: FiltroActivo[] = [];
+    const categoriaId = this.catalogo.categoriaId();
+    if (categoriaId !== null) {
+      const nombre =
+        this.catalogo.categorias().find((c) => c.id === categoriaId)?.nombre ?? 'Categoría';
+      lista.push({ id: 'categoria', etiqueta: 'Categoría', valor: nombre });
+    }
+    const disponibilidad = this.catalogo.disponibilidad();
+    if (disponibilidad !== null) {
+      lista.push({
+        id: 'disponibilidad',
+        etiqueta: 'Disponibilidad',
+        valor: ETIQUETAS_DISPONIBILIDAD[disponibilidad],
+      });
+    }
+    const orden = this.catalogo.orden();
+    if (orden !== 'RELEVANCIA') {
+      const texto = this.ordenes.find((o) => o.valor === orden)?.texto ?? orden;
+      lista.push({ id: 'orden', etiqueta: 'Orden', valor: texto });
+    }
+    return lista;
+  });
   protected readonly hayFiltros = computed(
     () =>
       this.catalogo.busqueda().trim() !== '' ||
       this.catalogo.categoriaId() !== null ||
-      this.catalogo.formato() !== null ||
       this.catalogo.disponibilidad() !== null ||
       this.catalogo.orden() !== 'RELEVANCIA',
   );
@@ -142,9 +210,20 @@ export class CatalogoComponent implements OnInit {
     this.buscar();
   }
 
-  protected elegirFormato(valor: string): void {
-    this.catalogo.formato.set(valor === 'FISICO' ? ('FISICO' as FormatoCatalogo) : null);
+  protected elegirCategoriaDesdeSelect(valor: string): void {
+    if (valor === '') {
+      this.catalogo.categoriaId.set(null);
+      this.buscar();
+      return;
+    }
+
+    const id = Number(valor);
+    this.catalogo.categoriaId.set(Number.isNaN(id) ? null : id);
     this.buscar();
+  }
+
+  protected alternarMasCategorias(): void {
+    this.mostrarTodasCategorias.update((actual) => !actual);
   }
 
   protected elegirDisponibilidad(valor: string): void {
@@ -158,6 +237,21 @@ export class CatalogoComponent implements OnInit {
     this.buscar();
   }
 
+  protected alternarFiltrosMovil(): void {
+    this.filtrosAbiertosMovil.update((v) => !v);
+  }
+
+  protected quitarFiltro(id: FiltroActivo['id']): void {
+    if (id === 'categoria') {
+      this.catalogo.categoriaId.set(null);
+    } else if (id === 'disponibilidad') {
+      this.catalogo.disponibilidad.set(null);
+    } else {
+      this.catalogo.orden.set('RELEVANCIA');
+    }
+    this.buscar();
+  }
+
   protected limpiarFiltros(): void {
     this.reiniciarFiltros();
     this.buscar();
@@ -166,7 +260,6 @@ export class CatalogoComponent implements OnInit {
   private reiniciarFiltros(): void {
     this.catalogo.busqueda.set('');
     this.catalogo.categoriaId.set(null);
-    this.catalogo.formato.set(null);
     this.catalogo.disponibilidad.set(null);
     this.catalogo.orden.set('RELEVANCIA');
     this.catalogo.pagina.set(1);
