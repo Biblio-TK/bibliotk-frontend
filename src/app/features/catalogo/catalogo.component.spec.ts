@@ -36,7 +36,9 @@ describe('CatalogoComponent', () => {
   let fixture: ComponentFixture<CatalogoComponent>;
 
   const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
-  const llamadas = (fn: unknown) => invoke.mock.calls.filter(([f]) => f === fn);
+  // La búsqueda va envuelta para poder cancelarse: se identifica por su PATH.
+  const llamadas = (fn: { PATH: string }) =>
+    invoke.mock.calls.filter(([f]) => (f as { PATH?: string }).PATH === fn.PATH);
   const ultimaBusqueda = () => llamadas(buscarLibrosCatalogo).at(-1)?.[1];
 
   async function estabilizar(): Promise<void> {
@@ -289,5 +291,162 @@ describe('CatalogoComponent', () => {
 
     expect(el().querySelector<HTMLInputElement>('#busqueda-catalogo')!.value).toBe('');
     expect(ultimaBusqueda()).not.toHaveProperty('busqueda');
+  });
+
+  describe('buscador', () => {
+    const campo = (): HTMLInputElement =>
+      el().querySelector<HTMLInputElement>('#busqueda-catalogo')!;
+    const escribir = (valor: string): void => {
+      campo().value = valor;
+      campo().dispatchEvent(new Event('input'));
+    };
+    const esperarDebounce = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 400));
+    const resumen = (): string =>
+      el()
+        .querySelector('[data-testid="resumen-busqueda"]')
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim() ?? '';
+
+    it('muestra un único botón de limpiar y oculta la × nativa de WebKit', async () => {
+      await montar(null, { q: 'gamma' });
+
+      expect(el().querySelectorAll('button[aria-label="Limpiar búsqueda"]')).toHaveLength(1);
+      expect(campo().classList.contains('busqueda-catalogo')).toBe(true);
+      const estilos = [...document.querySelectorAll('style')].map((e) => e.textContent).join('');
+      expect(estilos).toContain('::-webkit-search-cancel-button');
+    });
+
+    it('agregar espacios al final no dispara otra búsqueda', async () => {
+      await montar(null);
+      const antes = llamadas(buscarLibrosCatalogo).length;
+
+      escribir('gamma');
+      await esperarDebounce();
+      await estabilizar();
+      expect(llamadas(buscarLibrosCatalogo)).toHaveLength(antes + 1);
+
+      escribir('gamma   ');
+      await esperarDebounce();
+      await estabilizar();
+      escribir('  gamma');
+      await esperarDebounce();
+      await estabilizar();
+
+      expect(llamadas(buscarLibrosCatalogo)).toHaveLength(antes + 1);
+      expect(ultimaBusqueda()).toEqual(expect.objectContaining({ busqueda: 'gamma' }));
+    });
+
+    it('Escape limpia la búsqueda y deja el foco en el campo', async () => {
+      await montar(null, { q: 'gamma' });
+      campo().focus();
+
+      campo().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await estabilizar();
+
+      expect(campo().value).toBe('');
+      expect(ultimaBusqueda()).not.toHaveProperty('busqueda');
+      expect(document.activeElement).toBe(campo());
+    });
+
+    it('el botón × devuelve el foco al campo', async () => {
+      await montar(null, { q: 'gamma' });
+
+      el().querySelector<HTMLButtonElement>('button[aria-label="Limpiar búsqueda"]')!.click();
+      await estabilizar();
+
+      expect(document.activeElement).toBe(campo());
+    });
+
+    it('sincroniza ?q= en la URL sin crear historial', async () => {
+      await montar(null);
+      const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      escribir(' algoritmos ');
+      el().querySelector('form[role="search"]')!.dispatchEvent(new Event('submit'));
+      await estabilizar();
+
+      expect(navegar).toHaveBeenLastCalledWith([], {
+        queryParams: { q: 'algoritmos' },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+
+      el().querySelector<HTMLButtonElement>('button[aria-label="Limpiar búsqueda"]')!.click();
+      await estabilizar();
+      expect(navegar).toHaveBeenLastCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { q: null } }),
+      );
+    });
+
+    it('al recargar /catalogo?q=algoritmos busca ese término sin reescribir la URL', async () => {
+      const navegar = vi.fn().mockResolvedValue(true);
+      await montar(null, {
+        q: 'algoritmos',
+        previo: () => vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation(navegar),
+      });
+
+      expect(ultimaBusqueda()).toEqual(expect.objectContaining({ busqueda: 'algoritmos' }));
+      expect(campo().value).toBe('algoritmos');
+      expect(navegar).not.toHaveBeenCalled();
+    });
+
+    it('si ?q= coincide con la búsqueda conservada mantiene los demás filtros', async () => {
+      await montar(null, {
+        q: 'borges',
+        previo: (s) => {
+          s.busqueda.set('borges');
+          s.categoriaId.set(6);
+        },
+      });
+
+      expect(ultimaBusqueda()).toEqual(
+        expect.objectContaining({ busqueda: 'borges', categoriaId: 6 }),
+      );
+    });
+
+    it('muestra el spinner mientras consulta y luego el resumen del término', async () => {
+      await montar(null);
+      let responder: (valor: unknown) => void = () => undefined;
+      const base = invoke.getMockImplementation()!;
+      invoke.mockImplementation((fn: { PATH?: string }, params: unknown) =>
+        fn.PATH === buscarLibrosCatalogo.PATH
+          ? new Promise((resolve) => (responder = resolve))
+          : base(fn, params),
+      );
+
+      escribir('gamma');
+      el().querySelector('form[role="search"]')!.dispatchEvent(new Event('submit'));
+      await estabilizar();
+      expect(el().querySelector('[data-testid="busqueda-cargando"]')).not.toBeNull();
+      expect(campo().getAttribute('aria-busy')).toBe('true');
+      expect(resumen()).toContain('Buscando «gamma»');
+
+      responder(pagina());
+      await estabilizar();
+      expect(el().querySelector('[data-testid="busqueda-cargando"]')).toBeNull();
+      expect(resumen()).toBe('1 resultado para «gamma»');
+    });
+
+    it('sin coincidencias ofrece limpiar la búsqueda', async () => {
+      await montar(null);
+      const base = invoke.getMockImplementation()!;
+      invoke.mockImplementation((fn: { PATH?: string }, params: unknown) =>
+        fn.PATH === buscarLibrosCatalogo.PATH
+          ? Promise.resolve({ items: [], meta: { ...pagina().meta, totalItems: 0, totalPages: 0 } })
+          : base(fn, params),
+      );
+
+      escribir('zzz');
+      el().querySelector('form[role="search"]')!.dispatchEvent(new Event('submit'));
+      await estabilizar();
+      expect(resumen()).toContain('Sin coincidencias para «zzz»');
+
+      el().querySelector<HTMLButtonElement>('[data-testid="limpiar-sin-resultados"]')!.click();
+      await estabilizar();
+      expect(campo().value).toBe('');
+      expect(ultimaBusqueda()).not.toHaveProperty('busqueda');
+      expect(document.activeElement).toBe(campo());
+    });
   });
 });

@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { type Observable, Subject, takeUntil } from 'rxjs';
 import { Api } from '../../../core/api/api';
 import {
   BuscarLibrosCatalogo$Params,
@@ -55,11 +56,25 @@ function aRecomendado(
   return { ...aLibroCatalogo(dto), motivo: MOTIVOS_RECOMENDACION[dto.motivoRecomendacion] };
 }
 
+/**
+ * `buscarLibrosCatalogo` que se corta al emitir `cancelacion`: al desuscribirse, HttpClient
+ * aborta la petición en vuelo. Conserva `PATH` para identificar la operación.
+ */
+export function buscarLibrosCancelable(cancelacion: Observable<void>): typeof buscarLibrosCatalogo {
+  const fn = ((http, rootUrl, params, context) =>
+    buscarLibrosCatalogo(http, rootUrl, params, context).pipe(
+      takeUntil(cancelacion),
+    )) as typeof buscarLibrosCatalogo;
+  fn.PATH = buscarLibrosCatalogo.PATH;
+  return fn;
+}
+
 /** Catálogo público: búsqueda y filtros en el servidor sobre `/catalogo/*`. */
 @Injectable({ providedIn: 'root' })
 export class CatalogoPublicoService {
   private readonly api = inject(Api);
   private peticion = 0;
+  private cancelarEnVuelo: Subject<void> | null = null;
 
   readonly busqueda = signal('');
   readonly categoriaId = signal<number | null>(null);
@@ -76,18 +91,26 @@ export class CatalogoPublicoService {
 
   async cargar(): Promise<void> {
     const id = ++this.peticion;
+    this.cancelarPeticionEnVuelo();
+    const cancelacion = new Subject<void>();
+    let cancelada = false;
+    cancelacion.subscribe(() => (cancelada = true));
+    this.cancelarEnVuelo = cancelacion;
     this.cargando.set(true);
     this.error.set(null);
 
     try {
-      const respuesta = await this.api.invoke(buscarLibrosCatalogo, this.parametros());
+      const respuesta = await this.api.invoke(
+        buscarLibrosCancelable(cancelacion),
+        this.parametros(),
+      );
       if (id !== this.peticion) {
         return;
       }
       this.libros.set(respuesta.items.map(aLibroCatalogo));
       this.meta.set(respuesta.meta);
     } catch (error) {
-      if (id !== this.peticion) {
+      if (id !== this.peticion || cancelada) {
         return;
       }
       this.libros.set([]);
@@ -96,7 +119,17 @@ export class CatalogoPublicoService {
     } finally {
       if (id === this.peticion) {
         this.cargando.set(false);
+        this.cancelarEnVuelo = null;
       }
+    }
+  }
+
+  /** Aborta la búsqueda HTTP en curso; su respuesta ya no se esperaría. */
+  cancelarPeticionEnVuelo(): void {
+    if (this.cancelarEnVuelo) {
+      this.cancelarEnVuelo.next();
+      this.cancelarEnVuelo.complete();
+      this.cancelarEnVuelo = null;
     }
   }
 

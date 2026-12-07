@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Api } from '../../../core/api/api';
 import { buscarLibrosCatalogo } from '../../../core/api/fn/catalogo/buscar-libros-catalogo';
@@ -22,6 +24,11 @@ const pagina = (items = [crearTarjeta()]) => ({
 
 describe('CatalogoPublicoService', () => {
   const invoke = vi.fn();
+  const ultimaBusqueda = (): unknown => {
+    const [fn, params] = invoke.mock.calls.at(-1) ?? [];
+    expect((fn as { PATH?: string } | undefined)?.PATH).toBe(buscarLibrosCatalogo.PATH);
+    return params;
+  };
   let service: CatalogoPublicoService;
 
   beforeEach(() => {
@@ -33,7 +40,7 @@ describe('CatalogoPublicoService', () => {
 
   it('busca con los filtros exactos y omite los vacíos', async () => {
     await service.cargar();
-    expect(invoke).toHaveBeenLastCalledWith(buscarLibrosCatalogo, {
+    expect(ultimaBusqueda()).toEqual({
       page: 1,
       limit: 12,
       orden: 'RELEVANCIA',
@@ -47,7 +54,7 @@ describe('CatalogoPublicoService', () => {
     service.pagina.set(2);
     await service.cargar();
 
-    expect(invoke).toHaveBeenLastCalledWith(buscarLibrosCatalogo, {
+    expect(ultimaBusqueda()).toEqual({
       page: 2,
       limit: 12,
       orden: 'TITULO_ASC',
@@ -134,5 +141,52 @@ describe('CatalogoPublicoService', () => {
       limit: 6,
     });
     expect(paraTi[0].motivo).toBe('Destacado del catálogo');
+  });
+});
+
+describe('CatalogoPublicoService: peticiones en vuelo', () => {
+  let service: CatalogoPublicoService;
+  let http: HttpTestingController;
+  const esBusqueda = (req: { url: string }): boolean => req.url.endsWith(buscarLibrosCatalogo.PATH);
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    service = TestBed.inject(CatalogoPublicoService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  it('una búsqueda nueva aborta la petición HTTP anterior', async () => {
+    service.busqueda.set('gam');
+    const vieja = service.cargar();
+    const primera = http.expectOne(esBusqueda);
+
+    service.busqueda.set('gamma');
+    const nueva = service.cargar();
+    const segunda = http.expectOne(esBusqueda);
+
+    expect(primera.cancelled).toBe(true);
+    expect(segunda.request.params.get('busqueda')).toBe('gamma');
+    segunda.flush(pagina([crearTarjeta({ id: 'nuevo' })]));
+    await Promise.all([vieja, nueva]);
+
+    expect(service.libros().map((libro) => libro.id)).toEqual(['nuevo']);
+    expect(service.error()).toBeNull();
+    expect(service.cargando()).toBe(false);
+  });
+
+  it('cancelar sin búsqueda nueva no muestra error', async () => {
+    const carga = service.cargar();
+    const peticion = http.expectOne(esBusqueda);
+
+    service.cancelarPeticionEnVuelo();
+    await carga;
+
+    expect(peticion.cancelled).toBe(true);
+    expect(service.error()).toBeNull();
+    expect(service.cargando()).toBe(false);
   });
 });

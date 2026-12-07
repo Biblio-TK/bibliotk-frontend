@@ -76,21 +76,33 @@
             type="search"
             [value]="catalogo.busqueda()"
             (input)="escribirBusqueda(campo.value)"
+            (keydown.escape)="alPresionarEscape($event)"
+            [attr.aria-busy]="catalogo.cargando()"
+            aria-describedby="resumen-busqueda"
             placeholder="Título, autor o ISBN"
             autocomplete="off"
-            class="w-full rounded-xl bg-transparent py-2.5 pr-10 pl-10 text-sm text-ink placeholder:text-ink-muted focus:outline-hidden sm:rounded-full"
+            class="busqueda-catalogo w-full rounded-xl bg-transparent py-2.5 pr-16 pl-10 text-sm text-ink placeholder:text-ink-muted focus:outline-hidden sm:rounded-full"
           />
-          @if (catalogo.busqueda().trim() !== '') {
-            <button
-              type="button"
-              (click)="limpiarBusqueda()"
-              aria-label="Limpiar búsqueda"
-              title="Limpiar búsqueda"
-              class="absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-brand-bg/80 hover:text-ink"
-            >
-              <i class="pi pi-times text-xs" aria-hidden="true"></i>
-            </button>
-          }
+          <div class="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1">
+            @if (catalogo.cargando()) {
+              <i
+                data-testid="busqueda-cargando"
+                class="pi pi-spin pi-spinner text-xs text-ink-muted"
+                aria-hidden="true"
+              ></i>
+            }
+            @if (catalogo.busqueda() !== '') {
+              <button
+                type="button"
+                (click)="limpiarBusqueda()"
+                aria-label="Limpiar búsqueda"
+                title="Limpiar búsqueda"
+                class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-brand-bg/80 hover:text-ink"
+              >
+                <i class="pi pi-times text-xs" aria-hidden="true"></i>
+              </button>
+            }
+          </div>
         </div>
         <button
           type="submit"
@@ -99,6 +111,40 @@
           Buscar
         </button>
       </form>
+      <p
+        id="resumen-busqueda"
+        data-testid="resumen-busqueda"
+        class="mt-3 flex min-h-5 flex-wrap items-center gap-2 text-xs text-ink-secondary"
+        role="status"
+        aria-live="polite"
+      >
+        @if (catalogo.cargando()) {
+          @if (terminoBuscado()) {
+            <span>Buscando «{{ terminoBuscado() }}»…</span>
+          }
+        } @else if (terminoBuscado() && !catalogo.error()) {
+          @if ((catalogo.meta()?.totalItems ?? 0) > 0) {
+            <span>
+              {{ catalogo.meta()!.totalItems }}
+              {{ catalogo.meta()!.totalItems === 1 ? 'resultado' : 'resultados' }} para
+              <strong class="font-semibold text-ink">«{{ terminoBuscado() }}»</strong>
+            </span>
+          } @else {
+            <span>
+              Sin coincidencias para
+              <strong class="font-semibold text-ink">«{{ terminoBuscado() }}»</strong>
+            </span>
+            <button
+              type="button"
+              data-testid="limpiar-sin-resultados"
+              (click)="limpiarBusqueda()"
+              class="cursor-pointer font-semibold text-brand-indigo hover:underline"
+            >
+              Limpiar búsqueda
+            </button>
+          }
+        }
+      </p>
     </section>
 
     <!-- Recomendado para ti (solo lector con sesión) -->
