@@ -23,7 +23,10 @@ import type { TransaccionOfflineItem } from '../../../core/models/offline-queue.
 import { BookCatalogService } from '../../../core/services/book-catalog.service';
 import { ConnectivityObserverService } from '../../../core/services/connectivity-observer.service';
 import { OfflineQueueDbService } from '../../../core/services/offline-queue-db.service';
-import { OFFICIAL_BOOK_COVER_PLACEHOLDER } from '../../../shared/directives/book-cover-fallback.directive';
+import {
+  OFFICIAL_BOOK_COVER_PLACEHOLDER,
+  esPlaceholderPortadaLibro,
+} from '../../../shared/directives/book-cover-fallback.directive';
 
 export type FiltroEstadoAuditoria = 'TODOS' | 'ACTIVO' | 'DEVUELTO' | 'VENCIDO';
 
@@ -485,8 +488,7 @@ export class MostradorCirculacionService {
         : (libroCoincidente.isbn ?? limpio.toUpperCase());
 
       const portadaValida =
-        libroCoincidente.portadaUrl &&
-        !libroCoincidente.portadaUrl.includes('book-placeholder.webp')
+        libroCoincidente.portadaUrl && !esPlaceholderPortadaLibro(libroCoincidente.portadaUrl)
           ? libroCoincidente.portadaUrl
           : PORTADA_FALLBACK;
 

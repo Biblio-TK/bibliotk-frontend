@@ -52,7 +52,7 @@ describe('BookIngestionPageComponent (solo formato FISICO)', () => {
             categoria: '600 - Technology & Applied Sciences (Engineering, Software)',
             categoriaId: 7,
             formato: 'FISICO',
-            portadaUrl: '/assets/images/book-placeholder.webp',
+            portadaUrl: '/images/book-placeholder.svg',
             urlRecursoDigital: null,
             extraidoDeApi: false,
             registradoPorId: 'bib-1',

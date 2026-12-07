@@ -16,6 +16,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { esCancelacionMfa } from '../../../../core/services/api-error.util';
 import { BarcodeScannerModalComponent } from '../../../catalogacion/components/barcode-scanner-modal/barcode-scanner-modal.component';
 import { COSTO_MAXIMO_LIBRO } from '../../../catalogacion/services/book-metadata.service';
+import { BookCoverFallbackDirective } from '../../../../shared/directives/book-cover-fallback.directive';
 import {
   type EjemplarEnColaMostrador,
   type EjemplarEnTallerMostrador,
@@ -131,7 +132,13 @@ const MESES_LARGOS = [
 @Component({
   selector: 'app-mostrador-page',
   standalone: true,
-  imports: [FormsModule, DialogModule, BarcodeScannerModalComponent, ArchivoUrlPipe],
+  imports: [
+    FormsModule,
+    DialogModule,
+    BarcodeScannerModalComponent,
+    ArchivoUrlPipe,
+    BookCoverFallbackDirective,
+  ],
   templateUrl: './mostrador-page.component.html',
   styles: [
     `

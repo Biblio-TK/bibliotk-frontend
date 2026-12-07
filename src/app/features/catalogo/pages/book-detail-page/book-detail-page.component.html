@@ -275,53 +275,80 @@
                 }
 
                 @if (libro.ejemplares.length > 0) {
-                  <div class="overflow-x-auto rounded-2xl border border-line bg-surface/85">
-                    <table class="w-full min-w-136 text-left text-xs">
-                      <caption class="sr-only">
-                        Ejemplares del libro
-                      </caption>
-                      <thead
-                        class="border-b border-line bg-brand-bg/50 font-mono text-[10px] uppercase text-ink-muted"
-                      >
-                        <tr>
-                          <th scope="col" class="px-3.5 py-2.5">Código</th>
-                          <th scope="col" class="px-3.5 py-2.5">Pasillo</th>
-                          <th scope="col" class="px-3.5 py-2.5">Estante</th>
-                          <th scope="col" class="px-3.5 py-2.5">Nivel</th>
-                          <th scope="col" class="px-3.5 py-2.5">Signatura</th>
-                          <th scope="col" class="px-3.5 py-2.5">Estado</th>
-                        </tr>
-                      </thead>
-                      <tbody class="divide-y divide-line">
-                        @for (ejemplar of libro.ejemplares; track ejemplar.id) {
-                          <tr data-ejemplar class="transition-colors hover:bg-brand-bg/55">
-                            <td class="px-3.5 py-2.5 font-mono font-semibold text-ink">
-                              {{ ejemplar.codigoInventario }}
-                            </td>
-                            <td class="px-3.5 py-2.5 font-mono text-ink-secondary">
-                              {{ ejemplar.pasillo || '—' }}
-                            </td>
-                            <td class="px-3.5 py-2.5 font-mono text-ink-secondary">
-                              {{ ejemplar.estante || '—' }}
-                            </td>
-                            <td class="px-3.5 py-2.5 font-mono text-ink-secondary">
-                              {{ ejemplar.nivelRepisa ?? '—' }}
-                            </td>
-                            <td class="px-3.5 py-2.5 font-mono text-ink-secondary">
-                              {{ ejemplar.signaturaTopografica || '—' }}
-                            </td>
-                            <td class="px-3.5 py-2.5">
-                              <span
-                                class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
-                                [class]="estadoEjemplar(ejemplar.estado).clase"
-                              >
-                                {{ estadoEjemplar(ejemplar.estado).texto }}
-                              </span>
-                            </td>
+                  <div class="overflow-hidden rounded-2xl border border-line bg-surface/85">
+                    <div class="overflow-x-auto">
+                      <table class="w-full min-w-136 text-left text-xs">
+                        <caption class="sr-only">
+                          Ejemplares del libro
+                        </caption>
+                        <thead
+                          class="border-b border-line bg-brand-bg/50 font-mono text-[10px] uppercase text-ink-muted"
+                        >
+                          <tr>
+                            <th scope="col" class="px-3.5 py-2.5">Código</th>
+                            <th scope="col" class="px-3.5 py-2.5">Pasillo</th>
+                            <th scope="col" class="px-3.5 py-2.5">Estante</th>
+                            <th scope="col" class="px-3.5 py-2.5">Nivel</th>
+                            <th scope="col" class="px-3.5 py-2.5">Signatura</th>
+                            <th scope="col" class="px-3.5 py-2.5">Estado</th>
                           </tr>
-                        }
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody class="divide-y divide-line">
+                          @for (ejemplar of ejemplaresVisibles(); track ejemplar.id) {
+                            <tr data-ejemplar class="transition-colors hover:bg-brand-bg/55">
+                              <td class="px-3.5 py-2.5 font-mono font-semibold text-ink">
+                                {{ ejemplar.codigoInventario }}
+                              </td>
+                              <td class="px-3.5 py-2.5 font-mono text-ink-secondary">
+                                {{ ejemplar.pasillo || '—' }}
+                              </td>
+                              <td class="px-3.5 py-2.5 font-mono text-ink-secondary">
+                                {{ ejemplar.estante || '—' }}
+                              </td>
+                              <td class="px-3.5 py-2.5 font-mono text-ink-secondary">
+                                {{ ejemplar.nivelRepisa ?? '—' }}
+                              </td>
+                              <td class="px-3.5 py-2.5 font-mono text-ink-secondary">
+                                {{ ejemplar.signaturaTopografica || '—' }}
+                              </td>
+                              <td class="px-3.5 py-2.5">
+                                <span
+                                  class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                                  [class]="estadoEjemplar(ejemplar.estado).clase"
+                                >
+                                  {{ estadoEjemplar(ejemplar.estado).texto }}
+                                </span>
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                    <div
+                      class="flex flex-wrap items-center justify-between gap-2.5 border-t border-line bg-brand-bg/35 px-3.5 py-2.5"
+                    >
+                      <p data-ejemplares-conteo class="font-mono text-[11px] text-ink-muted">
+                        Mostrando {{ ejemplaresVisibles().length }} de {{ libro.ejemplares.length }}
+                        {{ libro.ejemplares.length === 1 ? 'ejemplar' : 'ejemplares' }}
+                      </p>
+                      @if (tieneMasEjemplares()) {
+                        <button
+                          type="button"
+                          data-toggle-ejemplares
+                          (click)="alternarEjemplares()"
+                          [attr.aria-expanded]="mostrarTodosEjemplares()"
+                          class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-brand-indigo transition-colors hover:border-brand-indigo/40 hover:bg-brand-indigo/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-indigo"
+                        >
+                          @if (mostrarTodosEjemplares()) {
+                            <span>Mostrar menos</span>
+                            <i class="pi pi-chevron-up text-[10px]" aria-hidden="true"></i>
+                          } @else {
+                            <span>Ver todos los ejemplares ({{ libro.ejemplares.length }})</span>
+                            <i class="pi pi-chevron-down text-[10px]" aria-hidden="true"></i>
+                          }
+                        </button>
+                      }
+                    </div>
                   </div>
                 }
               }
