@@ -55,6 +55,12 @@ describe('CatalogoComponent', () => {
       q?: string;
       error?: boolean;
       hasNextPage?: boolean;
+      categorias?: {
+        id: number;
+        nombre: string;
+        descripcion: string | null;
+        totalLibros: number;
+      }[];
       previo?: (s: CatalogoPublicoService) => void;
     } = {},
   ): Promise<void> {
@@ -62,10 +68,12 @@ describe('CatalogoComponent', () => {
     invoke.mockReset();
     invoke.mockImplementation((fn: unknown) => {
       if (fn === listarCategoriasCatalogo) {
-        return Promise.resolve([
-          { id: 5, nombre: 'Tecnología', descripcion: null, totalLibros: 7 },
-          { id: 6, nombre: 'Historia', descripcion: null, totalLibros: 3 },
-        ]);
+        return Promise.resolve(
+          opciones.categorias ?? [
+            { id: 5, nombre: 'Tecnología', descripcion: null, totalLibros: 7 },
+            { id: 6, nombre: 'Historia', descripcion: null, totalLibros: 3 },
+          ],
+        );
       }
       if (fn === obtenerRecomendacionesPorLector) {
         return Promise.resolve([
@@ -517,6 +525,104 @@ describe('CatalogoComponent', () => {
       expect(toggle.getAttribute('aria-expanded')).toBe('true');
       expect(toggle.textContent).toContain('Ocultar filtros');
       expect(panel.className).not.toContain('hidden');
+    });
+
+    it('ordena categorías por volumen y limita progresivamente (3 tablet, 5 escritorio) con botón expandir/colapsar', async () => {
+      const ochoCategorias = [
+        { id: 1, nombre: 'Artes', descripcion: null, totalLibros: 0 },
+        { id: 2, nombre: 'Historia Regional', descripcion: null, totalLibros: 3 },
+        { id: 3, nombre: 'Ciencias', descripcion: null, totalLibros: 0 },
+        { id: 4, nombre: 'Divulgación Científica', descripcion: null, totalLibros: 1 },
+        { id: 5, nombre: 'Tecnología', descripcion: null, totalLibros: 7 },
+        { id: 6, nombre: 'Ensayo', descripcion: null, totalLibros: 2 },
+        { id: 7, nombre: 'Novela', descripcion: null, totalLibros: 5 },
+        { id: 8, nombre: 'Poesía', descripcion: null, totalLibros: 1 },
+      ];
+      await montar(null, { categorias: ochoCategorias });
+
+      const botonesCategoria = () =>
+        Array.from(el().querySelectorAll<HTMLButtonElement>('button[data-categoria]'));
+
+      // Inicialmente máximo 5 en escritorio, ordenadas por totalLibros desc y desempate alfabético
+      expect(botonesCategoria().map((b) => Number(b.dataset['categoria']))).toEqual([
+        5, // Tecnología (7)
+        7, // Novela (5)
+        2, // Historia Regional (3)
+        6, // Ensayo (2)
+        4, // Divulgación Científica (1) vs Poesía (1) -> D antes de P
+      ]);
+
+      // Índices 3 y 4 quedan ocultos en tablet (hidden) y visibles en escritorio (lg:flex)
+      expect(botonesCategoria()[2].classList.contains('hidden')).toBe(false);
+      expect(botonesCategoria()[3].classList.contains('hidden')).toBe(true);
+      expect(botonesCategoria()[3].classList.contains('lg:flex')).toBe(true);
+      expect(botonesCategoria()[4].classList.contains('hidden')).toBe(true);
+      expect(botonesCategoria()[4].classList.contains('lg:flex')).toBe(true);
+
+      const toggleCategorias = el().querySelector<HTMLButtonElement>(
+        '[data-testid="toggle-mas-categorias"]',
+      )!;
+      expect(toggleCategorias.getAttribute('aria-expanded')).toBe('false');
+      expect(toggleCategorias.textContent).toContain('Ver todas las categorías (8)');
+
+      toggleCategorias.click();
+      await estabilizar();
+
+      expect(toggleCategorias.getAttribute('aria-expanded')).toBe('true');
+      expect(toggleCategorias.textContent).toContain('Ver menos categorías');
+      expect(botonesCategoria().map((b) => Number(b.dataset['categoria']))).toEqual([
+        5, 7, 2, 6, 4, 8, 1, 3,
+      ]);
+      expect(botonesCategoria()[3].classList.contains('hidden')).toBe(false);
+
+      toggleCategorias.click();
+      await estabilizar();
+
+      expect(botonesCategoria()).toHaveLength(5);
+    });
+
+    it('filtra desde el selector móvil de categorías y se reinicia al limpiar filtros', async () => {
+      await montar(null);
+
+      const selectMovil = el().querySelector<HTMLSelectElement>('#categoria-catalogo-movil')!;
+      expect(selectMovil).not.toBeNull();
+      expect(selectMovil.value).toBe('');
+
+      selectMovil.value = '6';
+      selectMovil.dispatchEvent(new Event('change'));
+      await estabilizar();
+
+      expect(ultimaBusqueda()).toEqual(expect.objectContaining({ categoriaId: 6 }));
+      expect(el().querySelector('[data-testid="chips-filtros-activos"]')?.textContent).toContain(
+        'Historia',
+      );
+
+      const botonLimpiar = Array.from(el().querySelectorAll<HTMLButtonElement>('button')).find(
+        (b) => b.textContent?.includes('Limpiar filtros'),
+      )!;
+      botonLimpiar.click();
+      await estabilizar();
+
+      expect(selectMovil.value).toBe('');
+      expect(ultimaBusqueda()).not.toHaveProperty('categoriaId');
+    });
+
+    it('mantiene alineado el panel de filtros sin lg:top-24 ni overflow-x-hidden', async () => {
+      await montar(null);
+
+      const raiz = el().querySelector<HTMLElement>('.min-h-screen')!;
+      const aside = el().querySelector<HTMLElement>('aside.filtros-panel.liquid-glass-modal')!;
+      const estilosInyectados = Array.from(document.querySelectorAll('style'))
+        .map((s) => s.textContent ?? '')
+        .join('\n');
+
+      expect(raiz).not.toBeNull();
+      expect(raiz.classList.contains('overflow-x-clip')).toBe(true);
+      expect(el().querySelector('.overflow-x-hidden')).toBeNull();
+      expect(aside).not.toBeNull();
+      expect(aside.classList.contains('lg:top-24')).toBe(false);
+      expect(estilosInyectados).toContain('aside.filtros-panel');
+      expect(estilosInyectados).toContain('position: sticky');
     });
   });
 });

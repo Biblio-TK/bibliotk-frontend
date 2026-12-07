@@ -2,7 +2,7 @@
 <div class="liquid-glass-vignette pointer-events-none fixed inset-0" aria-hidden="true"></div>
 
 <div
-  class="relative min-h-screen overflow-x-hidden bg-brand-bg pb-20 font-sans text-ink selection:bg-brand-navy selection:text-white transition-colors duration-500"
+  class="relative min-h-screen overflow-x-clip bg-brand-bg pb-20 font-sans text-ink selection:bg-brand-navy selection:text-white transition-colors duration-500"
 >
   <!-- Atmósfera sutil azulada-índigo continua (alineada con Landing) -->
   <div
@@ -204,7 +204,7 @@
     <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[17.5rem_1fr] lg:gap-8">
       <!-- Filtros -->
       <aside
-        class="liquid-glass-modal h-fit rounded-3xl p-5 lg:sticky lg:top-24"
+        class="filtros-panel liquid-glass-modal h-fit rounded-3xl p-5"
         aria-label="Filtros del catálogo"
       >
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
@@ -283,46 +283,106 @@
             >
               Categorías
             </h2>
-            <div
-              class="cat-chip-scroll -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:px-0 lg:pb-0"
-            >
-              <button
-                type="button"
-                (click)="elegirCategoria(null)"
-                [attr.aria-pressed]="catalogo.categoriaId() === null"
-                class="flex shrink-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2 text-left text-sm transition-colors"
-                [class]="
-                  catalogo.categoriaId() === null
-                    ? 'border-brand-indigo bg-brand-indigo/12 font-semibold text-ink'
-                    : 'border-line bg-surface/50 text-ink-secondary hover:border-line-strong hover:text-ink'
-                "
+
+            <!-- Móvil (< sm): selector único desplegable -->
+            <div class="relative sm:hidden">
+              <label for="categoria-catalogo-movil" class="sr-only">Categoría</label>
+              <select
+                #selectCategoriaMovil
+                id="categoria-catalogo-movil"
+                [value]="catalogo.categoriaId() ?? ''"
+                (change)="elegirCategoriaDesdeSelect(selectCategoriaMovil.value)"
+                class="liquid-glass-input select-catalogo w-full cursor-pointer rounded-xl px-3.5 py-2.5 pr-9 text-sm text-ink outline-none"
               >
-                <span>Todas</span>
-                @if (totalLibros() > 0) {
-                  <span
-                    class="rounded-full bg-brand-bg/80 px-2 py-0.5 font-mono text-[10px] font-semibold text-ink-muted"
-                    >{{ totalLibros() }}</span
-                  >
+                <option value="">
+                  Todas{{ totalLibros() > 0 ? ' (' + totalLibros() + ')' : '' }}
+                </option>
+                @for (categoria of categoriasOrdenadas(); track categoria.id) {
+                  <option [value]="categoria.id">
+                    {{ categoria.nombre }} ({{ categoria.totalLibros }})
+                  </option>
                 }
-              </button>
-              @for (categoria of catalogo.categorias(); track categoria.id) {
+              </select>
+              <i
+                class="pi pi-chevron-down pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[11px] text-ink-muted"
+                aria-hidden="true"
+              ></i>
+            </div>
+
+            <!-- Tablet y escritorio (sm+): lista progresiva (3 en tablet, 5 en escritorio) -->
+            <div class="hidden sm:block">
+              <div
+                class="cat-chip-scroll -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:px-0 lg:pb-0"
+              >
                 <button
                   type="button"
-                  [attr.data-categoria]="categoria.id"
-                  (click)="elegirCategoria(categoria.id)"
-                  [attr.aria-pressed]="catalogo.categoriaId() === categoria.id"
+                  (click)="elegirCategoria(null)"
+                  [attr.aria-pressed]="catalogo.categoriaId() === null"
                   class="flex shrink-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2 text-left text-sm transition-colors"
                   [class]="
-                    catalogo.categoriaId() === categoria.id
+                    catalogo.categoriaId() === null
                       ? 'border-brand-indigo bg-brand-indigo/12 font-semibold text-ink'
                       : 'border-line bg-surface/50 text-ink-secondary hover:border-line-strong hover:text-ink'
                   "
                 >
-                  <span class="truncate">{{ categoria.nombre }}</span>
-                  <span
-                    class="rounded-full bg-brand-bg/80 px-2 py-0.5 font-mono text-[10px] font-semibold text-ink-muted"
-                    >{{ categoria.totalLibros }}</span
+                  <span>Todas</span>
+                  @if (totalLibros() > 0) {
+                    <span
+                      class="rounded-full bg-brand-bg/80 px-2 py-0.5 font-mono text-[10px] font-semibold text-ink-muted"
+                      >{{ totalLibros() }}</span
+                    >
+                  }
+                </button>
+                @for (categoria of categoriasVisibles(); track categoria.id; let idx = $index) {
+                  <button
+                    type="button"
+                    [attr.data-categoria]="categoria.id"
+                    [title]="categoria.nombre"
+                    (click)="elegirCategoria(categoria.id)"
+                    [attr.aria-pressed]="catalogo.categoriaId() === categoria.id"
+                    class="shrink-0 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2 text-left text-sm transition-colors"
+                    [class]="
+                      (!mostrarTodasCategorias() &&
+                      idx >= maxCategoriasTablet &&
+                      catalogo.categoriaId() !== categoria.id
+                        ? 'hidden lg:flex '
+                        : 'flex ') +
+                      (catalogo.categoriaId() === categoria.id
+                        ? 'border-brand-indigo bg-brand-indigo/12 font-semibold text-ink'
+                        : 'border-line bg-surface/50 text-ink-secondary hover:border-line-strong hover:text-ink')
+                    "
                   >
+                    <span class="truncate">{{ categoria.nombre }}</span>
+                    <span
+                      class="rounded-full bg-brand-bg/80 px-2 py-0.5 font-mono text-[10px] font-semibold text-ink-muted"
+                      >{{ categoria.totalLibros }}</span
+                    >
+                  </button>
+                }
+              </div>
+
+              @if (hayMasCategoriasTablet()) {
+                <button
+                  type="button"
+                  data-testid="toggle-mas-categorias"
+                  (click)="alternarMasCategorias()"
+                  [attr.aria-expanded]="mostrarTodasCategorias()"
+                  class="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-line px-3 py-1.5 font-mono text-[11px] font-semibold text-brand-cyan transition-colors hover:border-brand-cyan/50 hover:bg-brand-cyan/5"
+                  [class.lg:hidden]="!mostrarTodasCategorias() && !hayMasCategoriasEscritorio()"
+                >
+                  <span>
+                    {{
+                      mostrarTodasCategorias()
+                        ? 'Ver menos categorías'
+                        : 'Ver todas las categorías (' + categoriasOrdenadas().length + ')'
+                    }}
+                  </span>
+                  <i
+                    class="pi text-[10px]"
+                    [class.pi-chevron-down]="!mostrarTodasCategorias()"
+                    [class.pi-chevron-up]="mostrarTodasCategorias()"
+                    aria-hidden="true"
+                  ></i>
                 </button>
               }
             </div>

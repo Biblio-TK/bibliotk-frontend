@@ -60,3 +60,11 @@ select.liquid-glass-input option {
   background-color: var(--theme-surface);
   color: var(--theme-ink);
 }
+
+/* Mantiene position: sticky en escritorio sin ser sobrescrito por .liquid-glass-modal */
+@media (min-width: 1024px) {
+  aside.filtros-panel {
+    position: sticky;
+    top: 6rem;
+  }
+}

@@ -23,6 +23,8 @@ import {
 import { CatalogoPublicoService } from './services/catalogo-publico.service';
 
 const ESPERA_BUSQUEDA_MS = 350;
+const MAX_CATEGORIAS_ESCRITORIO = 5;
+const MAX_CATEGORIAS_TABLET = 3;
 
 interface FiltroActivo {
   id: 'categoria' | 'disponibilidad' | 'orden';
@@ -52,6 +54,8 @@ export class CatalogoComponent implements OnInit {
   protected readonly usuario = this.auth.currentUser;
   protected readonly recomendados = signal<LibroRecomendado[]>([]);
   protected readonly filtrosAbiertosMovil = signal(false);
+  protected readonly maxCategoriasTablet = MAX_CATEGORIAS_TABLET;
+  protected readonly mostrarTodasCategorias = signal(false);
 
   protected readonly ordenes: { valor: OrdenCatalogo; texto: string }[] = [
     { valor: 'RELEVANCIA', texto: 'Relevancia' },
@@ -66,6 +70,42 @@ export class CatalogoComponent implements OnInit {
 
   protected readonly totalLibros = computed(() =>
     this.catalogo.categorias().reduce((suma, categoria) => suma + categoria.totalLibros, 0),
+  );
+
+  protected readonly categoriasOrdenadas = computed(() =>
+    [...this.catalogo.categorias()].sort((a, b) => {
+      const diferencia = b.totalLibros - a.totalLibros;
+      if (diferencia !== 0) {
+        return diferencia;
+      }
+      return a.nombre.localeCompare(b.nombre, 'es');
+    }),
+  );
+
+  protected readonly categoriasVisibles = computed(() => {
+    const ordenadas = this.categoriasOrdenadas();
+    if (this.mostrarTodasCategorias()) {
+      return ordenadas;
+    }
+
+    const iniciales = ordenadas.slice(0, MAX_CATEGORIAS_ESCRITORIO);
+    const activaId = this.catalogo.categoriaId();
+    if (activaId !== null && !iniciales.some((categoria) => categoria.id === activaId)) {
+      const activa = ordenadas.find((categoria) => categoria.id === activaId);
+      if (activa) {
+        return [...iniciales.slice(0, MAX_CATEGORIAS_ESCRITORIO - 1), activa];
+      }
+    }
+
+    return iniciales;
+  });
+
+  protected readonly hayMasCategoriasEscritorio = computed(
+    () => this.categoriasOrdenadas().length > MAX_CATEGORIAS_ESCRITORIO,
+  );
+
+  protected readonly hayMasCategoriasTablet = computed(
+    () => this.categoriasOrdenadas().length > MAX_CATEGORIAS_TABLET,
   );
   protected readonly rango = computed(() => {
     const meta = this.catalogo.meta();
@@ -168,6 +208,22 @@ export class CatalogoComponent implements OnInit {
   protected elegirCategoria(id: number | null): void {
     this.catalogo.categoriaId.set(this.catalogo.categoriaId() === id ? null : id);
     this.buscar();
+  }
+
+  protected elegirCategoriaDesdeSelect(valor: string): void {
+    if (valor === '') {
+      this.catalogo.categoriaId.set(null);
+      this.buscar();
+      return;
+    }
+
+    const id = Number(valor);
+    this.catalogo.categoriaId.set(Number.isNaN(id) ? null : id);
+    this.buscar();
+  }
+
+  protected alternarMasCategorias(): void {
+    this.mostrarTodasCategorias.update((actual) => !actual);
   }
 
   protected elegirDisponibilidad(valor: string): void {
