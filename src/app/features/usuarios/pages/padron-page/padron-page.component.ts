@@ -169,6 +169,7 @@ export class PadronPageComponent implements OnInit {
   protected readonly modoFormulario = signal<ModoFormulario>('CREAR');
   protected readonly usuarioEditando = signal<FilaPadron | null>(null);
   protected readonly guardando = signal<boolean>(false);
+  protected readonly showPassword = signal<boolean>(false);
   protected readonly camaraAbierta = signal<boolean>(false);
   /** Fotografía tomada con la cámara; se sube al guardar el formulario. */
   protected readonly fotoCapturada = signal<File | null>(null);
@@ -355,6 +356,7 @@ export class PadronPageComponent implements OnInit {
     }
     this.modoFormulario.set('CREAR');
     this.usuarioEditando.set(null);
+    this.showPassword.set(false);
     this.prepararFormulario('CREAR');
     this.descartarFotoCapturada();
     this.formulario.reset({
@@ -379,6 +381,7 @@ export class PadronPageComponent implements OnInit {
     }
     this.modoFormulario.set('EDITAR');
     this.usuarioEditando.set(usuario);
+    this.showPassword.set(false);
     this.prepararFormulario('EDITAR');
     this.descartarFotoCapturada();
     this.formulario.reset({
@@ -402,7 +405,12 @@ export class PadronPageComponent implements OnInit {
     if (this.guardando()) {
       return;
     }
+    this.showPassword.set(false);
     this.formularioAbierto.set(false);
+  }
+
+  protected togglePasswordVisibility(): void {
+    this.showPassword.update((val) => !val);
   }
 
   protected abrirCamara(): void {
@@ -489,6 +497,7 @@ export class PadronPageComponent implements OnInit {
       }
 
       this.formularioAbierto.set(false);
+      this.showPassword.set(false);
       this.formulario.reset();
       this.descartarFotoCapturada();
       await this.recargar();
