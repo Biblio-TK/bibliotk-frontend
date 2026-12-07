@@ -234,7 +234,7 @@ export class LectorDashboardComponent implements OnInit {
   }
 
   protected async renovar(prestamo: PrestamoDetalladoDto): Promise<void> {
-    if (this.renovandoId()) {
+    if (this.renovandoId() || this.motivoNoRenovable(prestamo) !== null) {
       return;
     }
 

@@ -123,8 +123,30 @@ describe('MisPrestamosService', () => {
   it.each([
     [{ estatusVigencia: 'VENCIDO' as const }, 10, 'Préstamo vencido: devuélvelo en mostrador.'],
     [{}, 10, 'Tienes adeudos pendientes.'],
-    [{ renovacionesDisponibles: 0 }, 0, 'Sin renovaciones disponibles.'],
-    [{}, 0, null],
+    [
+      { renovacionesDisponibles: 0, renovacionesUsadas: 1, puedeRenovarse: false },
+      0,
+      'Ya utilizaste tu única renovación',
+    ],
+    [{ renovacionesDisponibles: 0, renovacionesUsadas: 0 }, 0, 'Sin renovaciones disponibles.'],
+    [
+      {
+        renovacionesDisponibles: 1,
+        puedeRenovarse: false,
+        fechaHabilitacionRenovacion: '2026-11-29T18:00:00.000Z',
+      },
+      0,
+      'Disponible a partir del 29/11/2026',
+    ],
+    [
+      {
+        renovacionesDisponibles: 1,
+        puedeRenovarse: true,
+        estatusVigencia: 'POR_VENCER' as const,
+      },
+      0,
+      null,
+    ],
   ])('explica por qué no se puede renovar (%#)', async (cambios, adeudo, esperado) => {
     invoke.mockResolvedValue(crearPanel({ multasPendientesTotal: adeudo }));
     await service.cargar();

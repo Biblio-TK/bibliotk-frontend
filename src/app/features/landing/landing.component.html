@@ -63,18 +63,18 @@
       <section
         #heroSection
         appSpotlight
-        class="hero-stage relative z-10 stage-90 pt-28 sm:pt-32 lg:pt-36 pb-14 sm:pb-20"
+        class="hero-stage relative stage-90 pt-24 sm:pt-32 lg:pt-36 pb-12 sm:pb-20"
       >
         <!-- Luz violetita-azul suave que sigue al puntero -->
         <div class="hero-cursor-light" aria-hidden="true"></div>
 
         <div
-          class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 xl:gap-16 items-center"
+          class="relative grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-14 xl:gap-16 items-center"
         >
           <!-- COLUMNA IZQUIERDA (6 cols): Copy Editorial bien distribuido en el 90% -->
-          <div class="lg:col-span-6 flex flex-col items-start text-left">
+          <div class="relative z-10 lg:col-span-6 flex flex-col items-start text-left">
             <h1
-              class="text-liquid-glass text-4xl sm:text-5xl lg:text-6xl xl:text-[4.5rem] font-normal tracking-tight leading-[1.04] text-balance select-none"
+              class="text-liquid-glass text-3xl sm:text-5xl lg:text-6xl xl:text-[4.5rem] font-normal tracking-tight leading-[1.06] sm:leading-[1.04] text-balance select-none"
               data-font="display"
             >
               @for (word of headline; track $index) {
@@ -90,11 +90,11 @@
 
             <!-- Contenedor del Subtítulo más transparente -->
             <div
-              class="hero-fade liquid-glass-dark rounded-2xl p-5 sm:p-6 mt-6 w-full max-w-xl relative isolate"
+              class="hero-fade liquid-glass-dark rounded-2xl p-4 sm:p-6 mt-5 sm:mt-6 w-full max-w-xl relative isolate"
               style="--d: 600ms"
             >
               <p
-                class="font-sans text-base sm:text-lg text-ink-secondary leading-relaxed font-normal relative z-10"
+                class="font-sans text-sm sm:text-lg text-ink-secondary leading-relaxed font-normal relative z-10"
               >
                 Acceso unificado al acervo bibliográfico institucional, disponibilidad en tiempo
                 real por pasillo y estante, credencial digital QR y control de préstamos en
@@ -104,13 +104,13 @@
 
             <!-- Botones de Acción (Botón con color sólido SIN Liquid Glass) -->
             <div
-              class="hero-fade mt-8 flex flex-wrap items-center gap-4 relative"
+              class="hero-fade mt-6 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 w-full sm:w-auto relative"
               style="--d: 760ms"
             >
               <a
                 routerLink="/catalogo"
                 pRipple
-                class="px-8 py-4 rounded-full btn-solid-brand font-sans text-sm font-semibold tracking-tight inline-flex items-center gap-2.5 cursor-pointer select-none"
+                class="w-full sm:w-auto justify-center px-6 sm:px-8 py-3.5 sm:py-4 rounded-full btn-solid-brand font-sans text-sm font-semibold tracking-tight inline-flex items-center gap-2.5 cursor-pointer select-none whitespace-nowrap"
               >
                 <span>Explorar Catálogo</span>
                 <svg
@@ -129,7 +129,7 @@
               <a
                 href="#servicios"
                 pRipple
-                class="liquid-glass-pill px-7 py-4 rounded-full text-ink font-sans text-sm font-semibold tracking-tight inline-flex items-center gap-2.5 cursor-pointer select-none"
+                class="liquid-glass-pill w-full sm:w-auto justify-center px-6 sm:px-7 py-3.5 sm:py-4 rounded-full text-ink font-sans text-sm font-semibold tracking-tight inline-flex items-center gap-2.5 cursor-pointer select-none whitespace-nowrap"
               >
                 <span class="play-orb" aria-hidden="true">
                   <svg
@@ -178,19 +178,15 @@
 
           <!-- COLUMNA DERECHA (6 cols): Animación Día / Noche fundida al 100% con el fondo limpio -->
           <div
-            class="lg:col-span-6 relative w-full flex items-center justify-center transition-all duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] delay-150"
+            class="hero-media-blend lg:col-span-6 relative w-full flex items-center justify-center transition-opacity duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] delay-150"
+            [class.is-day]="!themeService.isDark()"
+            [class.is-night]="themeService.isDark()"
             [class.opacity-100]="isMounted()"
-            [class.scale-100]="isMounted()"
             [class.opacity-0]="!isMounted()"
-            [class.scale-95]="!isMounted()"
           >
             <div class="animate-float-robot w-full max-w-[640px]">
               <div #tiltFrame class="tilt-frame">
-                <div
-                  class="hero-integrated-media"
-                  [class.is-day]="!themeService.isDark()"
-                  [class.is-night]="themeService.isDark()"
-                >
+                <div class="hero-integrated-media">
                   <video
                     #heroVideo
                     [src]="heroVideoSrc()"
@@ -216,10 +212,10 @@
       <section
         #narrativeSection
         id="narrative"
-        class="relative z-10 stage-90 py-20 sm:py-28 text-center scroll-mt-28"
+        class="relative z-10 stage-90 py-14 sm:py-24 lg:py-28 text-center scroll-mt-28"
       >
         <h2
-          class="text-liquid-glass text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-normal tracking-tight leading-[1.15] text-balance max-w-5xl mx-auto select-none"
+          class="text-liquid-glass text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-normal tracking-tight leading-[1.15] text-balance max-w-5xl mx-auto select-none"
           data-font="display"
           [style.--mx]="narrativeBeamX()"
           [style.--my]="narrativeBeamY()"
@@ -236,7 +232,7 @@
         </h2>
 
         <p
-          class="mt-8 font-mono text-xs sm:text-sm uppercase tracking-[0.25em] text-ink-muted font-semibold transition-opacity duration-700"
+          class="mt-6 sm:mt-8 font-mono text-[11px] sm:text-sm uppercase tracking-[0.16em] sm:tracking-[0.25em] text-ink-muted font-semibold transition-opacity duration-700"
           [class.opacity-100]="litWords() >= narrativeWords.length - 2"
           [class.opacity-35]="litWords() < narrativeWords.length - 2"
         >
@@ -252,34 +248,38 @@
     <section class="parallax-window" aria-label="Espacios de la biblioteca">
       <div class="parallax-liquid-vignette" aria-hidden="true"></div>
 
-      <div class="relative z-10 stage-90 py-24 sm:py-32 lg:py-36">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end">
+      <div class="relative z-10 stage-90 py-14 sm:py-24 lg:py-36">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-10 items-end">
           <!-- Contenedor Principal: Cristal transparente ligeramente opaco -->
           <div
-            class="lg:col-span-7 clear-crystal-glass rounded-[var(--radius-glass)] p-8 sm:p-12"
+            class="lg:col-span-7 clear-crystal-glass rounded-3xl sm:rounded-[var(--radius-glass)] p-5 sm:p-10 lg:p-12"
             data-reveal
           >
-            <p class="font-mono text-xs uppercase tracking-[0.25em] text-sky-200 font-semibold">
+            <p
+              class="font-mono text-xs uppercase tracking-[0.22em] sm:tracking-[0.25em] text-sky-200 font-semibold"
+            >
               Espacios que inspiran
             </p>
 
             <h2
-              class="mt-4 text-3xl sm:text-5xl text-white tracking-tight leading-[1.08]"
+              class="mt-3 sm:mt-4 text-3xl sm:text-4xl lg:text-5xl text-white tracking-tight leading-[1.08]"
               data-font="display"
             >
               Un lugar para leer, investigar y crear.
             </h2>
 
-            <p class="mt-5 text-base sm:text-lg text-white/85 leading-relaxed max-w-xl">
+            <p class="mt-4 sm:mt-5 text-sm sm:text-lg text-white/85 leading-relaxed max-w-xl">
               Salas de estudio colaborativo, acervo físico catalogado e infraestructura digital con
               préstamo ágil desde cualquier dispositivo.
             </p>
 
-            <div class="mt-7 flex flex-wrap items-center gap-3.5">
+            <div
+              class="mt-6 sm:mt-7 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-3.5"
+            >
               <a
                 routerLink="/login"
                 pRipple
-                class="px-6 py-3 rounded-full btn-solid-brand font-sans text-xs sm:text-sm font-semibold tracking-tight inline-flex items-center gap-2 cursor-pointer select-none"
+                class="w-full sm:w-auto justify-center px-6 py-3 rounded-full btn-solid-brand font-sans text-xs sm:text-sm font-semibold tracking-tight inline-flex items-center gap-2 cursor-pointer select-none whitespace-nowrap"
               >
                 <span>Reservar Sala</span>
                 <i class="pi pi-arrow-right text-xs" aria-hidden="true"></i>
@@ -287,7 +287,7 @@
               <a
                 href="#servicios"
                 pRipple
-                class="clear-crystal-glass px-6 py-3 rounded-full text-white font-sans text-xs sm:text-sm font-semibold tracking-tight inline-flex items-center cursor-pointer select-none hover:bg-white/20 transition-colors"
+                class="clear-crystal-glass w-full sm:w-auto justify-center px-6 py-3 rounded-full text-white font-sans text-xs sm:text-sm font-semibold tracking-tight inline-flex items-center cursor-pointer select-none hover:bg-white/20 transition-colors whitespace-nowrap"
               >
                 <span>Explorar Espacios</span>
               </a>
@@ -296,46 +296,48 @@
 
           <!-- Tarjetas de Estadísticas (+12k, 24/7, 3 Roles) en cristal limpio y tonos azules -->
           <div
-            class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-4"
-            data-reveal
+            class="lg:col-span-5 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-1 gap-3.5 sm:gap-4"
           >
             <div
-              class="clear-crystal-glass rounded-2xl px-6 py-5 flex items-center justify-between gap-4"
+              data-reveal
+              class="clear-crystal-glass rounded-2xl px-5 py-4 sm:px-6 sm:py-5 flex items-center justify-between gap-4"
             >
               <div>
                 <p class="text-3xl sm:text-4xl text-white font-normal" data-font="display">+12k</p>
                 <p class="text-xs sm:text-sm text-sky-100/85 mt-0.5">Títulos en acervo</p>
               </div>
               <span
-                class="w-10 h-10 rounded-full border border-sky-200/30 bg-sky-400/15 flex items-center justify-center text-sky-100"
+                class="w-10 h-10 shrink-0 rounded-full border border-sky-200/30 bg-sky-400/15 flex items-center justify-center text-sky-100"
               >
                 <i class="pi pi-book text-sm" aria-hidden="true"></i>
               </span>
             </div>
 
             <div
-              class="clear-crystal-glass rounded-2xl px-6 py-5 flex items-center justify-between gap-4"
+              data-reveal
+              class="clear-crystal-glass rounded-2xl px-5 py-4 sm:px-6 sm:py-5 flex items-center justify-between gap-4"
             >
               <div>
                 <p class="text-3xl sm:text-4xl text-white font-normal" data-font="display">24/7</p>
                 <p class="text-xs sm:text-sm text-sky-100/85 mt-0.5">Catálogo en línea</p>
               </div>
               <span
-                class="w-10 h-10 rounded-full border border-sky-200/30 bg-sky-400/15 flex items-center justify-center text-sky-100"
+                class="w-10 h-10 shrink-0 rounded-full border border-sky-200/30 bg-sky-400/15 flex items-center justify-center text-sky-100"
               >
                 <i class="pi pi-globe text-sm" aria-hidden="true"></i>
               </span>
             </div>
 
             <div
-              class="clear-crystal-glass rounded-2xl px-6 py-5 flex items-center justify-between gap-4"
+              data-reveal
+              class="clear-crystal-glass rounded-2xl px-5 py-4 sm:px-6 sm:py-5 flex items-center justify-between gap-4"
             >
               <div>
                 <p class="text-3xl sm:text-4xl text-white font-normal" data-font="display">3</p>
                 <p class="text-xs sm:text-sm text-sky-100/85 mt-0.5">Roles de acceso</p>
               </div>
               <span
-                class="w-10 h-10 rounded-full border border-sky-200/30 bg-sky-400/15 flex items-center justify-center text-sky-100"
+                class="w-10 h-10 shrink-0 rounded-full border border-sky-200/30 bg-sky-400/15 flex items-center justify-center text-sky-100"
               >
                 <i class="pi pi-id-card text-sm" aria-hidden="true"></i>
               </span>
@@ -348,12 +350,12 @@
     <!-- ===================================================================== -->
     <!-- FONDO LIMPIO CONTINUO: SERVICIOS (#7) + CIERRE (#8)                   -->
     <!-- ===================================================================== -->
-    <div class="bg-brand-bg transition-colors duration-500 pt-20 sm:pt-28">
+    <div class="bg-brand-bg transition-colors duration-500 pt-14 sm:pt-24 lg:pt-28">
       <!-- ------------------------------------------------------------------- -->
       <!-- 7. SERVICIOS: Bento Grid sin brillo violeta, solo movimiento        -->
       <!-- ------------------------------------------------------------------- -->
-      <section id="servicios" class="stage-90 pb-20 sm:pb-24 scroll-mt-28">
-        <div class="text-left max-w-2xl mb-12" data-reveal>
+      <section id="servicios" class="stage-90 pb-14 sm:pb-24 scroll-mt-28">
+        <div class="text-left max-w-2xl mb-8 sm:mb-12" data-reveal>
           <h3
             class="text-ink text-3xl sm:text-4xl lg:text-5xl font-normal tracking-tight"
             data-font="display"
@@ -365,39 +367,40 @@
           </p>
         </div>
 
-        <div
-          class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8"
-          data-reveal
-          data-count-up="cards"
-        >
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 lg:gap-8" data-count-up="cards">
           <!-- Tarjeta 1: Acervo Físico y Préstamos -->
-          <div class="reveal-child group" style="--i: 0">
+          <div class="group" data-reveal style="--i: 0">
             <article
               routerLink="/catalogo"
-              class="liquid-glass-card rounded-3xl p-8 flex flex-col justify-between h-full cursor-pointer"
+              class="liquid-glass-card rounded-2xl sm:rounded-3xl p-5 sm:p-7 lg:p-8 flex flex-col justify-between h-full cursor-pointer"
             >
               <div>
-                <div class="flex items-center justify-between border-b border-line pb-3 mb-6">
+                <div
+                  class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3 mb-5 sm:mb-6"
+                >
                   <span
                     class="font-mono text-[11px] tracking-[0.22em] uppercase text-ink-muted font-bold group-hover:text-brand-indigo transition-colors"
                   >
                     01 // PRÉSTAMOS
                   </span>
                   <span
-                    class="font-mono text-xs font-bold text-brand-indigo px-3 py-1 rounded-full bg-blue-500/10 border border-blue-400/20"
+                    class="font-mono text-xs font-bold text-brand-indigo px-3 py-1 rounded-full bg-blue-500/10 border border-blue-400/20 whitespace-nowrap"
                   >
                     CIRCULACIÓN
                   </span>
                 </div>
 
                 <div
-                  class="text-ink text-4xl sm:text-5xl font-normal tabular-nums transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 inline-block"
+                  class="text-ink text-3xl sm:text-5xl font-normal tabular-nums transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 inline-block"
                   data-font="display"
                 >
                   {{ counters().loans }}K+
                 </div>
 
-                <h4 class="text-ink text-2xl font-normal tracking-tight mt-3" data-font="display">
+                <h4
+                  class="text-ink text-xl sm:text-2xl font-normal tracking-tight mt-3"
+                  data-font="display"
+                >
                   Acervo Físico y Préstamos
                 </h4>
 
@@ -408,7 +411,7 @@
               </div>
 
               <div
-                class="mt-8 pt-4 border-t border-line flex items-center justify-between font-mono text-[11px] text-ink-muted"
+                class="mt-6 sm:mt-8 pt-4 border-t border-line flex items-center justify-between font-mono text-[11px] text-ink-muted"
               >
                 <span class="flex items-center gap-2">
                   <span class="status-dot bg-emerald-500" aria-hidden="true"></span>
@@ -429,33 +432,38 @@
           </div>
 
           <!-- Tarjeta 2: Credencial Digital QR y Autogestión -->
-          <div class="reveal-child group" style="--i: 1">
+          <div class="group" data-reveal style="--i: 1">
             <article
               routerLink="/login"
-              class="liquid-glass-card rounded-3xl p-8 flex flex-col justify-between h-full cursor-pointer"
+              class="liquid-glass-card rounded-2xl sm:rounded-3xl p-5 sm:p-7 lg:p-8 flex flex-col justify-between h-full cursor-pointer"
             >
               <div>
-                <div class="flex items-center justify-between border-b border-line pb-3 mb-6">
+                <div
+                  class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3 mb-5 sm:mb-6"
+                >
                   <span
                     class="font-mono text-[11px] tracking-[0.22em] uppercase text-ink-muted font-bold group-hover:text-brand-indigo transition-colors"
                   >
                     02 // CREDENCIAL QR
                   </span>
                   <span
-                    class="font-mono text-xs font-bold text-brand-indigo px-3 py-1 rounded-full bg-blue-500/10 border border-blue-400/20"
+                    class="font-mono text-xs font-bold text-brand-indigo px-3 py-1 rounded-full bg-blue-500/10 border border-blue-400/20 whitespace-nowrap"
                   >
                     AUTOGESTIÓN
                   </span>
                 </div>
 
                 <div
-                  class="text-ink text-4xl sm:text-5xl font-normal tabular-nums transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 inline-block"
+                  class="text-ink text-3xl sm:text-5xl font-normal tabular-nums transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 inline-block"
                   data-font="display"
                 >
                   QR Digital
                 </div>
 
-                <h4 class="text-ink text-2xl font-normal tracking-tight mt-3" data-font="display">
+                <h4
+                  class="text-ink text-xl sm:text-2xl font-normal tracking-tight mt-3"
+                  data-font="display"
+                >
                   Carnet Institucional y Mostrador
                 </h4>
 
@@ -466,7 +474,7 @@
               </div>
 
               <div
-                class="mt-8 pt-4 border-t border-line flex items-center justify-between font-mono text-[11px] text-ink-muted"
+                class="mt-6 sm:mt-8 pt-4 border-t border-line flex items-center justify-between font-mono text-[11px] text-ink-muted"
               >
                 <span class="flex items-center gap-2">
                   <span class="status-dot bg-sky-500" aria-hidden="true"></span>
@@ -487,20 +495,22 @@
           </div>
 
           <!-- Tarjeta 3: Áreas del Conocimiento (Tecnología, Ciencias y Humanidades) -->
-          <div class="reveal-child group" style="--i: 2">
+          <div class="group" data-reveal style="--i: 2">
             <article
               routerLink="/catalogo"
-              class="liquid-glass-card rounded-3xl p-8 flex flex-col justify-between h-full cursor-pointer"
+              class="liquid-glass-card rounded-2xl sm:rounded-3xl p-5 sm:p-7 lg:p-8 flex flex-col justify-between h-full cursor-pointer"
             >
               <div>
-                <div class="flex items-center justify-between border-b border-line pb-3 mb-6">
+                <div
+                  class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3 mb-5 sm:mb-6"
+                >
                   <span
                     class="font-mono text-[11px] tracking-[0.22em] uppercase text-ink-muted font-bold group-hover:text-brand-indigo transition-colors"
                   >
                     03 // COLECCIONES
                   </span>
                   <span
-                    class="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/20"
+                    class="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/20 whitespace-nowrap"
                   >
                     3 ÁREAS
                   </span>
@@ -527,7 +537,10 @@
                   </span>
                 </div>
 
-                <h4 class="text-ink text-2xl font-normal tracking-tight mt-4" data-font="display">
+                <h4
+                  class="text-ink text-xl sm:text-2xl font-normal tracking-tight mt-4"
+                  data-font="display"
+                >
                   Áreas del Conocimiento
                 </h4>
 
@@ -538,7 +551,7 @@
               </div>
 
               <div
-                class="mt-8 pt-4 border-t border-line flex items-center justify-between font-mono text-[11px] text-ink-muted"
+                class="mt-6 sm:mt-8 pt-4 border-t border-line flex items-center justify-between font-mono text-[11px] text-ink-muted"
               >
                 <span class="flex items-center gap-2">
                   <span class="status-dot bg-emerald-500" aria-hidden="true"></span>
@@ -563,38 +576,40 @@
       <!-- ------------------------------------------------------------------- -->
       <!-- 8. CIERRE: panel de vidrio tinta (navy) clásico sobre fondo limpio  -->
       <!-- ------------------------------------------------------------------- -->
-      <section class="stage-90 pb-12 sm:pb-16" data-reveal>
+      <section class="stage-90 pb-10 sm:pb-16" data-reveal>
         <div
-          class="ink-glass rounded-[2.5rem] px-8 py-14 sm:px-14 sm:py-20 relative isolate overflow-hidden"
+          class="ink-glass rounded-3xl sm:rounded-[2.5rem] px-5 py-10 sm:px-14 sm:py-20 relative isolate overflow-hidden"
         >
           <div class="ink-orb ink-orb-a" aria-hidden="true"></div>
           <div class="ink-orb ink-orb-b" aria-hidden="true"></div>
           <div class="ink-orb ink-orb-c" aria-hidden="true"></div>
 
           <div
-            class="relative z-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-10"
+            class="relative z-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 lg:gap-10"
           >
             <div class="max-w-2xl">
               <h3
-                class="text-white text-4xl sm:text-5xl lg:text-6xl font-normal tracking-tight leading-[1.05] text-balance"
+                class="text-white text-3xl sm:text-5xl lg:text-6xl font-normal tracking-tight leading-[1.06] sm:leading-[1.05] text-balance"
                 data-font="display"
               >
                 Tu próxima lectura está a
                 <em class="italic text-sky-200">un clic</em> de distancia.
               </h3>
               <p
-                class="font-sans text-sm sm:text-base text-sky-100/85 mt-5 max-w-lg leading-relaxed"
+                class="font-sans text-sm sm:text-base text-sky-100/85 mt-4 sm:mt-5 max-w-lg leading-relaxed"
               >
                 Inicia sesión con tu credencial institucional para reservar, renovar y consultar el
                 acervo desde cualquier dispositivo.
               </p>
             </div>
 
-            <div class="flex flex-wrap items-center gap-3 shrink-0">
+            <div
+              class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 w-full lg:w-auto shrink-0"
+            >
               <a
                 routerLink="/login"
                 pRipple
-                class="group/cta px-7 py-4 rounded-full bg-white text-brand-navy font-sans text-sm font-semibold tracking-tight inline-flex items-center gap-2.5 shadow-lg shadow-blue-950/30 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-slate-50 active:translate-y-0 cursor-pointer select-none"
+                class="group/cta w-full sm:w-auto justify-center px-6 sm:px-7 py-3.5 sm:py-4 rounded-full bg-white text-brand-navy font-sans text-sm font-semibold tracking-tight inline-flex items-center gap-2.5 shadow-lg shadow-blue-950/30 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-slate-50 active:translate-y-0 cursor-pointer select-none whitespace-nowrap"
               >
                 <span>Iniciar Sesión</span>
                 <svg
@@ -611,14 +626,14 @@
               <a
                 routerLink="/solicitar-acceso"
                 pRipple
-                class="ink-glass-pill px-7 py-4 rounded-full text-white font-sans text-sm font-semibold tracking-tight inline-flex items-center cursor-pointer select-none"
+                class="ink-glass-pill w-full sm:w-auto justify-center px-6 sm:px-7 py-3.5 sm:py-4 rounded-full text-white font-sans text-sm font-semibold tracking-tight inline-flex items-center cursor-pointer select-none whitespace-nowrap"
               >
                 Solicitar Acceso
               </a>
               <a
                 routerLink="/catalogo"
                 pRipple
-                class="ink-glass-pill px-7 py-4 rounded-full text-white font-sans text-sm font-semibold tracking-tight inline-flex items-center cursor-pointer select-none"
+                class="ink-glass-pill w-full sm:w-auto justify-center px-6 sm:px-7 py-3.5 sm:py-4 rounded-full text-white font-sans text-sm font-semibold tracking-tight inline-flex items-center cursor-pointer select-none whitespace-nowrap"
               >
                 Explorar Catálogo
               </a>

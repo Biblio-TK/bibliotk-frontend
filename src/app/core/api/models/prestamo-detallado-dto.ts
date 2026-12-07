@@ -47,12 +47,17 @@ export interface PrestamoDetalladoDto {
   /**
    * Etiqueta de seguimiento visual para la interfaz ("EN_TIEMPO", "POR_VENCER", "VENCIDO", "DEVUELTO").
    */
-  estatusVigencia: 'DEVUELTO' | 'VENCIDO' | 'POR_VENCER' | 'EN_TIEMPO';
+  estatusVigencia: 'DEVUELTO' | 'VENCIDO' | 'EN_TIEMPO' | 'POR_VENCER';
 
   /**
    * Fecha y hora real de devolución en mostrador (ISO 8601) o null si continúa en préstamo.
    */
   fechaDevolucionReal: string | null;
+
+  /**
+   * Fecha y hora (ISO 8601) a partir de la cual se habilita la ventana de renovación (3 días antes de `fechaLimite`), o null si ya venció, finalizó o agotó renovaciones.
+   */
+  fechaHabilitacionRenovacion: string | null;
 
   /**
    * Fecha y hora máxima autorizada para devolver el ejemplar sin sanción (ISO 8601).
@@ -75,9 +80,19 @@ export interface PrestamoDetalladoDto {
   lector: PrestamoLectorResumenDto;
 
   /**
+   * Explicación legible de por qué el préstamo no es renovable actualmente, o null cuando `puedeRenovarse` es true.
+   */
+  motivoNoRenovable: string | null;
+
+  /**
    * Notas registradas por el bibliotecario durante la inspección física de devolución.
    */
   notasDevolucion: string | null;
+
+  /**
+   * Indica si el préstamo puede renovarse en este momento (estado ACTIVO, dentro de los últimos 3 días previos al vencimiento y con renovaciones disponibles).
+   */
+  puedeRenovarse: boolean;
 
   /**
    * Número de renovaciones restantes disponibles para este préstamo.

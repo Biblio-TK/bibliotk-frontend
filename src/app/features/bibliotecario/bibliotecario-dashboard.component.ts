@@ -1,11 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ElementRef,
   OnInit,
   computed,
   effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -27,7 +30,13 @@ import { MfaStepUpService } from '../../core/auth/mfa-step-up.service';
 import { esCancelacionMfa } from '../../core/services/api-error.util';
 import { EjemplarPublicoDetalleDto } from '../../core/api/models/ejemplar-publico-detalle-dto';
 import { UpdateCopyStatusDto } from '../../core/api/models/update-copy-status-dto';
-import { BookCatalogService, BookExtendedItem } from '../../core/services/book-catalog.service';
+import {
+  BookCatalogService,
+  BookExtendedItem,
+  type CatalogAdquisicionParam,
+  type CatalogSortOption,
+} from '../../core/services/book-catalog.service';
+import { ConnectivityObserverService } from '../../core/services/connectivity-observer.service';
 import { OfflineQueueDbService } from '../../core/services/offline-queue-db.service';
 import { ConnectivityBannerComponent } from '../../shared/components/connectivity-banner/connectivity-banner.component';
 import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme-toggle.component';
@@ -100,6 +109,9 @@ function requiresConditionObservation(control: AbstractControl): ValidationError
   templateUrl: './bibliotecario-dashboard.component.html',
   styleUrl: './bibliotecario-dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown)': 'onGlobalKeydown($event)',
+  },
 })
 export class BibliotecarioDashboardComponent implements OnInit {
   protected readonly authService = inject(AuthService);
@@ -108,26 +120,143 @@ export class BibliotecarioDashboardComponent implements OnInit {
   private readonly messageService = inject(MessageService);
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly headerSearchInput = viewChild<ElementRef<HTMLInputElement>>('headerSearchInput');
+  private readonly mobileSearchInput = viewChild<ElementRef<HTMLInputElement>>('mobileSearchInput');
+
+  protected readonly menuMovilAbierto = signal<boolean>(false);
+  protected readonly mostrarBuscadorMovil = signal<boolean>(false);
+  protected readonly mostrarFiltrosInventario = signal<boolean>(false);
 
   constructor() {
     effect(() => {
       if ((this.mfaStepUp.solicitudNavegarConfiguracion?.() ?? 0) > 0) {
         this.activeSection.set('CONFIG');
+        this.menuMovilAbierto.set(false);
       }
     });
+
+    if (typeof window !== 'undefined') {
+      const onResize = (): void => {
+        if (window.innerWidth >= 768) {
+          if (this.menuMovilAbierto()) {
+            this.menuMovilAbierto.set(false);
+          }
+          if (this.mostrarBuscadorMovil()) {
+            this.mostrarBuscadorMovil.set(false);
+          }
+        }
+      };
+      window.addEventListener('resize', onResize, { passive: true });
+      this.destroyRef.onDestroy(() => window.removeEventListener('resize', onResize));
+    }
   }
 
   ngOnInit(): void {
     void this.mfaStepUp.cargarEstadoMfa?.();
   }
 
+  protected onGlobalKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      this.cerrarMenuMovil();
+      if (this.mostrarBuscadorMovil()) {
+        this.mostrarBuscadorMovil.set(false);
+      }
+      return;
+    }
+
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      this.enfocarBuscador();
+    }
+  }
+
+  private enfocarBuscador(): void {
+    const esMovil = typeof window !== 'undefined' && window.innerWidth < 768;
+    if (esMovil) {
+      this.mostrarBuscadorMovil.set(true);
+      setTimeout(() => {
+        const input = this.mobileSearchInput()?.nativeElement;
+        input?.focus();
+        input?.select();
+      }, 0);
+      return;
+    }
+
+    const input = this.headerSearchInput()?.nativeElement;
+    input?.focus();
+    input?.select();
+  }
+
+  protected toggleBuscadorMovil(): void {
+    const siguiente = !this.mostrarBuscadorMovil();
+    this.mostrarBuscadorMovil.set(siguiente);
+    if (siguiente) {
+      setTimeout(() => {
+        this.mobileSearchInput()?.nativeElement.focus();
+      }, 0);
+    }
+  }
+
+  protected toggleMenuMovil(): void {
+    this.menuMovilAbierto.update((abierto) => !abierto);
+  }
+
+  protected cerrarMenuMovil(): void {
+    if (this.menuMovilAbierto()) {
+      this.menuMovilAbierto.set(false);
+    }
+  }
+
+  protected seleccionarSeccion(seccion: DashboardSection): void {
+    if (seccion === 'INVENTARIO') {
+      this.selectedDetailBookId.set(null);
+    }
+    this.activeSection.set(seccion);
+    this.menuMovilAbierto.set(false);
+  }
+
   protected irAConfiguracionMfa(): void {
-    this.activeSection.set('CONFIG');
+    this.seleccionarSeccion('CONFIG');
   }
 
   protected readonly user = this.authService.currentUser;
   protected readonly currentYear = new Date().getFullYear();
   protected readonly offlineDb = inject(OfflineQueueDbService);
+  protected readonly connectivity = inject(ConnectivityObserverService);
+
+  protected readonly estadoSistemaFooter = computed(() => {
+    const status = this.connectivity.connectionStatus();
+    if (status === 'OFFLINE') {
+      return {
+        texto: 'Sin conexión (Offline)',
+        puntoClase: 'bg-rose-500 animate-pulse',
+        contenedorClase: 'border-rose-500/40 bg-rose-950/30',
+        textoClase: 'text-rose-200',
+      };
+    }
+    if (status === 'DEGRADED') {
+      return {
+        texto: 'Conexión lenta',
+        puntoClase: 'bg-amber-400 animate-pulse',
+        contenedorClase: 'border-amber-500/40 bg-amber-950/30',
+        textoClase: 'text-amber-200',
+      };
+    }
+    return {
+      texto: 'Sistema en línea',
+      puntoClase: 'bg-emerald-400',
+      contenedorClase: 'border-slate-700/60 bg-slate-800/60',
+      textoClase: 'text-slate-200',
+    };
+  });
+
+  protected claseBotonSidebar(activa: boolean): string {
+    return activa
+      ? 'bg-indigo-600 text-white font-semibold shadow-xs hover:bg-indigo-500'
+      : 'text-slate-300 font-medium hover:bg-slate-800/80 hover:text-white';
+  }
 
   // Métricas derivadas reales de los datos cargados desde la API
   protected readonly promedioEjemplaresPorTitulo = computed(() => {
@@ -180,11 +309,23 @@ export class BibliotecarioDashboardComponent implements OnInit {
 
   // Filtros de inventario
   protected readonly searchInput = signal<string>('');
-  protected readonly selectedDeweyFilter = signal<string>('TODOS');
-  protected readonly selectedAvailabilityFilter = signal<string>('TODOS');
-  protected readonly selectedLocationFilter = signal<string>('TODOS');
-  protected readonly onlyPhysicalFilter = signal<boolean>(true);
   protected readonly selectedBooks = signal<BookExtendedItem[]>([]);
+  protected readonly filtrosActivosCount = computed(() => {
+    let total = 0;
+    if (this.catalogService.selectedCategory()) total += 1;
+    if (this.catalogService.selectedAvailability() || this.catalogService.onlyAvailable()) {
+      total += 1;
+    }
+    if (this.catalogService.selectedAcquisition()) total += 1;
+    if (this.catalogService.sortBy() !== 'relevance') total += 1;
+    return total;
+  });
+  protected readonly hayFiltrosOBusqueda = computed(
+    () =>
+      this.filtrosActivosCount() > 0 ||
+      this.searchInput().trim().length > 0 ||
+      this.catalogService.searchTerm().trim().length > 0,
+  );
 
   // Modales y detalle embebido
   protected readonly showStatusDialog = signal<boolean>(false);
@@ -210,21 +351,67 @@ export class BibliotecarioDashboardComponent implements OnInit {
   );
 
   protected onSearchInventory(): void {
-    this.catalogService.setSearch(this.searchInput());
+    const termino = this.searchInput().trim();
+    this.searchInput.set(termino);
+    if (this.activeSection() !== 'INVENTARIO') {
+      this.selectedDetailBookId.set(null);
+      this.activeSection.set('INVENTARIO');
+    }
+    this.menuMovilAbierto.set(false);
+    this.mostrarBuscadorMovil.set(false);
+    this.catalogService.setSearch(termino);
+  }
+
+  protected limpiarBusqueda(): void {
+    this.searchInput.set('');
+    this.catalogService.setSearch('');
+  }
+
+  protected toggleFiltrosInventario(): void {
+    this.mostrarFiltrosInventario.update((abierto) => !abierto);
+  }
+
+  protected limpiarFiltrosInventario(): void {
+    this.searchInput.set('');
+    this.catalogService.clearFilters();
+  }
+
+  protected onCategoriaChange(event: Event): void {
+    const valor = (event.target as HTMLSelectElement).value;
+    this.catalogService.setCategory(valor || null);
+  }
+
+  protected onEstadoChange(event: Event): void {
+    const valor = (event.target as HTMLSelectElement).value;
+    this.catalogService.setAvailability(valor || null);
+  }
+
+  protected onAdquisicionChange(event: Event): void {
+    const valor = (event.target as HTMLSelectElement).value;
+    const adquisicion: CatalogAdquisicionParam | null =
+      valor === 'COMPRA' || valor === 'DONACION' || valor === 'OTRO' ? valor : null;
+    this.catalogService.setAcquisition(adquisicion);
+  }
+
+  protected onOrdenChange(event: Event): void {
+    const valor = (event.target as HTMLSelectElement).value;
+    const orden: CatalogSortOption =
+      valor === 'title' || valor === 'year' || valor === 'availability' ? valor : 'relevance';
+    this.catalogService.setSortBy(orden);
   }
 
   protected openNewBookModal(): void {
-    this.activeSection.set('ALTA_MATERIAL');
+    this.seleccionarSeccion('ALTA_MATERIAL');
   }
 
   protected openBookDetail(book: BookExtendedItem): void {
     this.selectedDetailBookId.set(book.id);
     this.activeSection.set('DETALLE_LIBRO');
+    this.menuMovilAbierto.set(false);
   }
 
   protected closeBookDetail(): void {
-    this.selectedDetailBookId.set(null);
-    this.activeSection.set('INVENTARIO');
+    this.seleccionarSeccion('INVENTARIO');
   }
 
   protected async openStatusModal(book: BookExtendedItem): Promise<void> {

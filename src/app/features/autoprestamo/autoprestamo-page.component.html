@@ -193,23 +193,14 @@
           }
         </section>
 
-        @if (noPrestados().length > 0) {
+        @if (errorConfirmacion(); as error) {
           <section
-            data-testid="no-prestados"
+            data-testid="error-solicitud"
             role="alert"
             class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-900 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
           >
-            <p class="font-bold">
-              Estos libros no se prestaron, no te lo lleves; acude al mostrador.
-            </p>
-            <ul class="mt-2 space-y-1">
-              @for (fallo of noPrestados(); track fallo.identificador) {
-                <li>
-                  <span class="font-mono">{{ fallo.identificador }}</span
-                  >: {{ fallo.mensaje }}
-                </li>
-              }
-            </ul>
+            <p class="font-bold">No se generó tu solicitud; no te lleves los libros.</p>
+            <p class="mt-1">{{ error }}</p>
           </section>
         }
 
@@ -338,22 +329,24 @@
             >
               {{
                 autoprestamo.confirmando()
-                  ? 'Registrando préstamos…'
+                  ? 'Generando solicitud…'
                   : 'Finalizar y generar ticket de préstamo'
               }}
             </button>
           </section>
         } @else {
           <section
-            class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200"
+            class="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200"
             role="status"
           >
-            <p class="font-bold">Préstamo registrado.</p>
-            <p class="mt-1">Muestra tu ticket en el mostrador al salir de la biblioteca.</p>
+            <p class="font-bold">Solicitud enviada: {{ estadoPendiente.toLowerCase() }}.</p>
+            <p class="mt-1">
+              {{ avisoPendiente }} Presenta tu ticket y los libros en el mostrador antes de salir.
+            </p>
             <button
               type="button"
               (click)="nuevoAutoprestamo()"
-              class="mt-3 cursor-pointer rounded-xl bg-white px-4 py-2 font-semibold text-emerald-800 hover:bg-emerald-100 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-slate-800"
+              class="mt-3 cursor-pointer rounded-xl bg-white px-4 py-2 font-semibold text-amber-800 hover:bg-amber-100 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-slate-800"
             >
               Hacer otro autopréstamo
             </button>
@@ -375,7 +368,7 @@
                 BIBLIO-TK SISTEMA BIBLIOTECARIO
               </p>
               <h2 id="titulo-ticket" class="text-xs text-slate-500 uppercase dark:text-slate-400">
-                Comprobante de autopréstamo a domicilio
+                Solicitud de autopréstamo a domicilio
               </h2>
               <p
                 class="mt-2 inline-block rounded-full bg-indigo-50 px-3 py-1 font-mono text-xs font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
@@ -383,28 +376,37 @@
                 Folio: {{ t.folio }}
               </p>
             </div>
+            <div
+              data-testid="estado-ticket"
+              class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-center text-xs text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200 print:border-slate-400 print:bg-white print:text-slate-900"
+            >
+              <p class="font-bold uppercase">
+                <i class="pi pi-clock mr-1" aria-hidden="true"></i>{{ estadoPendiente }}
+              </p>
+              <p class="mt-1">{{ avisoPendiente }}</p>
+            </div>
             <dl class="mt-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">
               <dt class="text-slate-500 dark:text-slate-400">Fecha y hora</dt>
               <dd class="text-right font-semibold">{{ fechaHora(t.emitido) }}</dd>
+              <dt class="text-slate-500 dark:text-slate-400">Vigente hasta</dt>
+              <dd class="text-right font-semibold">{{ fechaHora(t.expiraEn) }}</dd>
               <dt class="text-slate-500 dark:text-slate-400">Lector</dt>
               <dd class="text-right font-semibold">{{ nombre() }}</dd>
               <dt class="text-slate-500 dark:text-slate-400">Matrícula</dt>
               <dd class="text-right font-mono">{{ usuario()?.matriculaOIdentificador }}</dd>
             </dl>
             <h3 class="mt-5 text-xs font-bold text-slate-500 uppercase dark:text-slate-400">
-              Detalle de ejemplares
+              Ejemplares solicitados
             </h3>
             <ol class="mt-2 space-y-2 text-xs">
-              @for (prestamo of t.prestamos; track prestamo.id; let i = $index) {
+              @for (ejemplar of t.ejemplares; track ejemplar.id; let i = $index) {
                 <li>
                   <p class="font-semibold text-slate-900 dark:text-slate-100 print:text-slate-900">
-                    {{ i + 1 }}. {{ prestamo.ejemplar.titulo }}
+                    {{ i + 1 }}. {{ ejemplar.titulo }}
                   </p>
                   <p class="text-slate-500 dark:text-slate-400">
-                    <span class="font-mono">{{ prestamo.ejemplar.codigoInventario }}</span> ·
-                    <span class="text-emerald-700 dark:text-emerald-400"
-                      >Devolución: {{ fecha(prestamo.fechaLimite) }}</span
-                    >
+                    <span class="font-mono">{{ ejemplar.codigoInventario }}</span> ·
+                    {{ ejemplar.signaturaTopografica }}
                   </p>
                 </li>
               }
@@ -413,10 +415,10 @@
               class="mt-4 rounded-xl bg-indigo-50 p-3 text-xs dark:bg-indigo-950/50 dark:text-indigo-200"
             >
               <p class="flex justify-between">
-                <span>Total retirados</span
+                <span>Total solicitado</span
                 ><strong
-                  >{{ t.prestamos.length }}
-                  {{ t.prestamos.length === 1 ? 'libro' : 'libros' }}</strong
+                  >{{ t.ejemplares.length }}
+                  {{ t.ejemplares.length === 1 ? 'libro' : 'libros' }}</strong
                 >
               </p>
             </div>
@@ -428,7 +430,7 @@
               }
             </div>
             <p class="mt-1 text-center text-[11px] text-slate-500 dark:text-slate-400">
-              Muestra este código en el mostrador al salir.
+              Muestra este código en el mostrador para que autoricen tu salida.
             </p>
             <div class="mt-5 flex flex-col gap-2 print:hidden">
               <button
@@ -447,8 +449,8 @@
               </button>
             </div>
             <p class="mt-4 text-center text-[11px] text-slate-500 dark:text-slate-400">
-              Conserva este comprobante. Devuelve los libros en el mostrador antes de su fecha
-              límite.
+              La fecha de devolución se asigna cuando el bibliotecario autoriza tu salida.
+              Consúltala después en Mis Préstamos.
             </p>
           </div>
         } @else {

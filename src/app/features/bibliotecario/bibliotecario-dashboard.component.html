@@ -5,14 +5,40 @@
 <div
   class="min-h-screen bg-[#0f172a] text-slate-100 flex font-sans selection:bg-indigo-500 selection:text-white"
 >
+  <!-- Backdrop móvil para cerrar drawer -->
+  @if (menuMovilAbierto()) {
+    <div
+      data-testid="backdrop-menu-bibliotecario"
+      (click)="cerrarMenuMovil()"
+      class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs md:hidden"
+      aria-hidden="true"
+    ></div>
+  }
+
   <!-- ==================== SIDEBAR DE NAVEGACIÓN ==================== -->
   <aside
-    class="w-64 bg-[#111827] border-r border-slate-800 shrink-0 hidden md:flex flex-col justify-between"
+    id="bibliotecario-sidebar"
+    data-testid="sidebar-bibliotecario"
+    [class.translate-x-0]="menuMovilAbierto()"
+    [class.-translate-x-full]="!menuMovilAbierto()"
+    [class.pointer-events-none]="!menuMovilAbierto()"
+    [class.invisible]="!menuMovilAbierto()"
+    class="fixed inset-y-0 left-0 z-50 h-dvh w-64 max-w-[82vw] bg-[#111827] border-r border-slate-800 shrink-0 flex flex-col overflow-hidden transition-transform duration-300 ease-out md:sticky md:top-0 md:h-screen md:z-auto md:translate-x-0 md:pointer-events-auto md:visible"
   >
-    <div>
-      <!-- Brand Logo -->
-      <div class="h-18 px-6 flex items-center gap-3 border-b border-slate-800/80">
-        <div class="w-9 h-9 rounded-xl bg-linear-to-tr from-blue-600 to-indigo-600 p-0.5 shadow-md">
+    <!-- Brand Logo -->
+    <div
+      class="h-18 px-5 sm:px-6 flex items-center justify-between gap-3 border-b border-slate-800/80 shrink-0"
+    >
+      <button
+        type="button"
+        data-testid="btn-marca-bibliotecario"
+        (click)="seleccionarSeccion('INVENTARIO')"
+        title="Ir a Inventario General"
+        class="flex items-center gap-3 text-left rounded-xl cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-400 group"
+      >
+        <div
+          class="w-9 h-9 rounded-xl bg-linear-to-tr from-blue-600 to-indigo-600 p-0.5 shadow-md transition-transform group-hover:scale-105"
+        >
           <img src="/logo.png" alt="Biblio-TK" class="w-full h-full object-contain" />
         </div>
         <div>
@@ -23,193 +49,216 @@
             Portal Bibliotecario
           </span>
         </div>
-      </div>
+      </button>
+      <button
+        type="button"
+        data-testid="btn-cerrar-menu-bibliotecario"
+        (click)="cerrarMenuMovil()"
+        aria-label="Cerrar menú de navegación"
+        class="md:hidden w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
+      >
+        <i class="pi pi-times text-xs" aria-hidden="true"></i>
+      </button>
+    </div>
 
-      <!-- Navigation Menu -->
-      <nav class="p-4 space-y-6">
-        <!-- Section: Circulación -->
-        <div>
-          <span
-            class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3 block mb-2"
-          >
-            Circulación y Mostrador
-          </span>
+    <!-- Navigation Menu -->
+    <nav
+      aria-label="Menú principal del portal bibliotecario"
+      class="flex-1 overflow-y-auto p-4 space-y-6"
+    >
+      <!-- Section: Circulación -->
+      <div>
+        <span
+          class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3 block mb-2"
+        >
+          Circulación y Mostrador
+        </span>
+        <div class="space-y-1">
           <button
             type="button"
-            (click)="activeSection.set('MOSTRADOR')"
-            [class.bg-indigo-600]="activeSection() === 'MOSTRADOR'"
-            [class.text-white]="activeSection() === 'MOSTRADOR'"
-            [class.text-slate-400]="activeSection() !== 'MOSTRADOR'"
-            class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 transition-colors cursor-pointer text-left"
+            (click)="seleccionarSeccion('MOSTRADOR')"
+            [class]="claseBotonSidebar(activeSection() === 'MOSTRADOR')"
+            [attr.aria-current]="activeSection() === 'MOSTRADOR' ? 'page' : null"
+            class="w-full min-h-10 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer text-left"
           >
-            <i class="pi pi-arrow-right-arrow-left text-xs"></i>
+            <i class="pi pi-arrow-right-arrow-left text-xs" aria-hidden="true"></i>
             <span>Préstamos y Devoluciones</span>
           </button>
           <button
             type="button"
-            (click)="activeSection.set('VALIDAR_AUTOPRESTAMO')"
-            [class.bg-indigo-600]="activeSection() === 'VALIDAR_AUTOPRESTAMO'"
-            [class.text-white]="activeSection() === 'VALIDAR_AUTOPRESTAMO'"
-            [class.text-slate-400]="activeSection() !== 'VALIDAR_AUTOPRESTAMO'"
+            (click)="seleccionarSeccion('VALIDAR_AUTOPRESTAMO')"
+            [class]="claseBotonSidebar(activeSection() === 'VALIDAR_AUTOPRESTAMO')"
             [attr.aria-current]="activeSection() === 'VALIDAR_AUTOPRESTAMO' ? 'page' : null"
-            class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 transition-colors cursor-pointer text-left"
+            class="w-full min-h-10 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer text-left"
           >
-            <i class="pi pi-qrcode text-xs"></i>
+            <i class="pi pi-qrcode text-xs" aria-hidden="true"></i>
             <span>Validar autopréstamo</span>
           </button>
         </div>
+      </div>
 
-        <!-- Section: Catálogo e Inventario -->
-        <div>
-          <span
-            class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3 block mb-2"
+      <!-- Section: Catálogo e Inventario -->
+      <div data-testid="seccion-catalogo-sidebar">
+        <span
+          class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3 block mb-2"
+        >
+          Catálogo e Inventario
+        </span>
+        <div class="space-y-1">
+          <button
+            type="button"
+            (click)="seleccionarSeccion('INVENTARIO')"
+            [class]="
+              claseBotonSidebar(
+                activeSection() === 'INVENTARIO' || activeSection() === 'DETALLE_LIBRO'
+              )
+            "
+            [attr.aria-current]="
+              activeSection() === 'INVENTARIO' || activeSection() === 'DETALLE_LIBRO'
+                ? 'page'
+                : null
+            "
+            class="w-full min-h-10 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer text-left"
           >
-            Catálogo e Inventario
-          </span>
-          <div class="space-y-1">
-            <button
-              type="button"
-              (click)="closeBookDetail()"
-              [class.bg-indigo-600]="
-                activeSection() === 'INVENTARIO' || activeSection() === 'DETALLE_LIBRO'
-              "
-              [class.text-white]="
-                activeSection() === 'INVENTARIO' || activeSection() === 'DETALLE_LIBRO'
-              "
-              [class.text-slate-400]="
-                activeSection() !== 'INVENTARIO' && activeSection() !== 'DETALLE_LIBRO'
-              "
-              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-slate-800/80 transition-colors cursor-pointer text-left shadow-xs"
-            >
-              <i class="pi pi-th-large text-xs"></i>
-              <span>Inventario General</span>
-            </button>
+            <i class="pi pi-th-large text-xs" aria-hidden="true"></i>
+            <span>Inventario General</span>
+          </button>
 
-            <button
-              type="button"
-              (click)="activeSection.set('ALTA_MATERIAL')"
-              [class.bg-indigo-600]="activeSection() === 'ALTA_MATERIAL'"
+          <button
+            type="button"
+            (click)="seleccionarSeccion('ALTA_MATERIAL')"
+            [class]="claseBotonSidebar(activeSection() === 'ALTA_MATERIAL')"
+            [attr.aria-current]="activeSection() === 'ALTA_MATERIAL' ? 'page' : null"
+            class="w-full min-h-10 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer text-left"
+          >
+            <i
+              class="pi pi-plus-circle text-xs"
               [class.text-white]="activeSection() === 'ALTA_MATERIAL'"
-              [class.text-slate-400]="activeSection() !== 'ALTA_MATERIAL'"
-              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 hover:text-white transition-colors cursor-pointer text-left"
-              [class.shadow-xs]="activeSection() === 'ALTA_MATERIAL'"
-              [class.font-semibold]="activeSection() === 'ALTA_MATERIAL'"
-            >
-              <i class="pi pi-plus-circle text-xs text-emerald-400"></i>
-              <span>Alta de Material</span>
-            </button>
+              [class.text-emerald-400]="activeSection() !== 'ALTA_MATERIAL'"
+              aria-hidden="true"
+            ></i>
+            <span>Alta de Material</span>
+          </button>
 
-            <button
-              type="button"
-              (click)="activeSection.set('SEDES')"
-              [class.bg-indigo-600]="activeSection() === 'SEDES'"
-              [class.text-white]="activeSection() === 'SEDES'"
-              [class.text-slate-400]="activeSection() !== 'SEDES'"
-              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 hover:text-white transition-colors cursor-pointer text-left"
-            >
-              <i class="pi pi-map-marker text-xs"></i>
-              <span>Ejemplares y Sedes</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Section: Usuarios y Finanzas -->
-        <div>
-          <span
-            class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3 block mb-2"
+          <button
+            type="button"
+            (click)="seleccionarSeccion('SEDES')"
+            [class]="claseBotonSidebar(activeSection() === 'SEDES')"
+            [attr.aria-current]="activeSection() === 'SEDES' ? 'page' : null"
+            class="w-full min-h-10 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer text-left"
           >
-            Usuarios y Finanzas
-          </span>
-          <div class="space-y-1">
-            <a
-              routerLink="/catalogo"
-              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:bg-slate-800/80 hover:text-white transition-colors cursor-pointer text-left"
-            >
-              <i class="pi pi-book text-xs text-blue-400"></i>
-              <span>Ver Catálogo Público</span>
-            </a>
-            <button
-              type="button"
-              (click)="activeSection.set('ALUMNOS')"
-              [class.bg-indigo-600]="activeSection() === 'ALUMNOS'"
-              [class.text-white]="activeSection() === 'ALUMNOS'"
-              [class.text-slate-400]="activeSection() !== 'ALUMNOS'"
-              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 transition-colors cursor-pointer text-left"
-            >
-              <i class="pi pi-id-card text-xs"></i>
-              <span>Usuarios y Carnets</span>
-            </button>
-            <button
-              type="button"
-              (click)="activeSection.set('MULTAS')"
-              [class.bg-indigo-600]="activeSection() === 'MULTAS'"
-              [class.text-white]="activeSection() === 'MULTAS'"
-              [class.text-slate-400]="activeSection() !== 'MULTAS'"
-              [attr.aria-current]="activeSection() === 'MULTAS' ? 'page' : null"
-              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 transition-colors cursor-pointer text-left"
-            >
-              <i class="pi pi-dollar text-xs"></i>
-              <span>Aprobaciones y Multas</span>
-            </button>
-          </div>
-        </div>
+            <i class="pi pi-map-marker text-xs" aria-hidden="true"></i>
+            <span>Ejemplares y Sedes</span>
+          </button>
 
-        <!-- Section: Sistema -->
-        <div>
-          <span
-            class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3 block mb-2"
+          <a
+            routerLink="/catalogo"
+            (click)="cerrarMenuMovil()"
+            class="w-full min-h-10 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-colors cursor-pointer text-left"
           >
-            Sistema
-          </span>
-          <div class="space-y-1">
-            <button
-              type="button"
-              (click)="activeSection.set('BUFFER_LOCAL')"
-              [class.bg-indigo-600]="activeSection() === 'BUFFER_LOCAL'"
-              [class.text-white]="activeSection() === 'BUFFER_LOCAL'"
-              [class.text-slate-400]="activeSection() !== 'BUFFER_LOCAL'"
-              [attr.aria-current]="activeSection() === 'BUFFER_LOCAL' ? 'page' : null"
-              class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 transition-colors cursor-pointer text-left"
-            >
-              <span class="flex items-center gap-3">
-                <i class="pi pi-database text-xs text-amber-400"></i>
-                <span>Buffer y Modo Offline</span>
+            <i class="pi pi-book text-xs text-blue-400" aria-hidden="true"></i>
+            <span>Ver Catálogo Público</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Section: Usuarios y Finanzas -->
+      <div>
+        <span
+          class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3 block mb-2"
+        >
+          Usuarios y Finanzas
+        </span>
+        <div class="space-y-1">
+          <button
+            type="button"
+            (click)="seleccionarSeccion('ALUMNOS')"
+            [class]="claseBotonSidebar(activeSection() === 'ALUMNOS')"
+            [attr.aria-current]="activeSection() === 'ALUMNOS' ? 'page' : null"
+            class="w-full min-h-10 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer text-left"
+          >
+            <i class="pi pi-id-card text-xs" aria-hidden="true"></i>
+            <span>Usuarios y Carnets</span>
+          </button>
+          <button
+            type="button"
+            (click)="seleccionarSeccion('MULTAS')"
+            [class]="claseBotonSidebar(activeSection() === 'MULTAS')"
+            [attr.aria-current]="activeSection() === 'MULTAS' ? 'page' : null"
+            class="w-full min-h-10 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer text-left"
+          >
+            <i class="pi pi-dollar text-xs" aria-hidden="true"></i>
+            <span>Aprobaciones y Multas</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Section: Sistema -->
+      <div>
+        <span
+          class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3 block mb-2"
+        >
+          Sistema
+        </span>
+        <div class="space-y-1">
+          <button
+            type="button"
+            (click)="seleccionarSeccion('BUFFER_LOCAL')"
+            [class]="claseBotonSidebar(activeSection() === 'BUFFER_LOCAL')"
+            [attr.aria-current]="activeSection() === 'BUFFER_LOCAL' ? 'page' : null"
+            class="w-full min-h-10 flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer text-left"
+          >
+            <span class="flex items-center gap-3">
+              <i
+                class="pi pi-database text-xs"
+                [class.text-white]="activeSection() === 'BUFFER_LOCAL'"
+                [class.text-amber-400]="activeSection() !== 'BUFFER_LOCAL'"
+                aria-hidden="true"
+              ></i>
+              <span>Buffer y Modo Offline</span>
+            </span>
+            @if (offlineDb.totalPendientes() > 0) {
+              <span
+                class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500 text-slate-900 animate-pulse"
+              >
+                {{ offlineDb.totalPendientes() }}
               </span>
-              @if (offlineDb.totalPendientes() > 0) {
-                <span
-                  class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500 text-slate-900 animate-pulse"
-                >
-                  {{ offlineDb.totalPendientes() }}
-                </span>
-              }
-            </button>
-            <button
-              type="button"
-              (click)="activeSection.set('CONFIG')"
-              [class.bg-indigo-600]="activeSection() === 'CONFIG'"
-              [class.text-white]="activeSection() === 'CONFIG'"
-              [class.text-slate-400]="activeSection() !== 'CONFIG'"
-              [attr.aria-current]="activeSection() === 'CONFIG' ? 'page' : null"
-              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium hover:bg-slate-800/80 transition-colors cursor-pointer text-left"
-            >
-              <i class="pi pi-cog text-xs"></i>
-              <span>Configuración</span>
-            </button>
-          </div>
+            }
+          </button>
+          <button
+            type="button"
+            (click)="seleccionarSeccion('CONFIG')"
+            [class]="claseBotonSidebar(activeSection() === 'CONFIG')"
+            [attr.aria-current]="activeSection() === 'CONFIG' ? 'page' : null"
+            class="w-full min-h-10 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer text-left"
+          >
+            <i class="pi pi-cog text-xs" aria-hidden="true"></i>
+            <span>Configuración</span>
+          </button>
         </div>
-      </nav>
-    </div>
+      </div>
+    </nav>
 
     <!-- Sidebar Footer -->
-    <div class="p-4 border-t border-slate-800/80">
+    <div class="p-4 border-t border-slate-800/80 shrink-0">
       <div
-        class="bg-slate-800/60 rounded-xl p-3 border border-slate-700/60 flex items-center justify-between"
+        data-testid="footer-estado-conectividad"
+        role="status"
+        aria-live="polite"
+        class="rounded-xl p-3 border flex items-center justify-between transition-colors"
+        [class]="estadoSistemaFooter().contenedorClase"
       >
-        <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span class="text-[11px] text-slate-300 font-mono">Sistema Activo</span>
+        <div class="flex items-center gap-2 min-w-0">
+          <span
+            class="w-2 h-2 rounded-full shrink-0"
+            [class]="estadoSistemaFooter().puntoClase"
+            aria-hidden="true"
+          ></span>
+          <span class="text-[11px] font-mono truncate" [class]="estadoSistemaFooter().textoClase">
+            {{ estadoSistemaFooter().texto }}
+          </span>
         </div>
-        <span class="text-[10px] font-mono text-slate-400">Biblio-TK</span>
+        <span class="text-[10px] font-mono text-slate-400 shrink-0">Biblio-TK</span>
       </div>
     </div>
   </aside>
@@ -220,37 +269,103 @@
   >
     <!-- Top Bar Header -->
     <header
-      class="h-18 bg-white border-b border-slate-200 px-6 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-30 shadow-xs dark:bg-slate-900 dark:border-slate-800"
+      class="h-18 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30 shadow-xs dark:bg-slate-900 dark:border-slate-800"
     >
-      <!-- Breadcrumbs & Quick Search -->
-      <div class="flex items-center gap-4 flex-1">
+      <!-- Hamburger (móvil), Breadcrumbs & Quick Search -->
+      <div class="flex items-center gap-2.5 sm:gap-4 flex-1 min-w-0">
+        <button
+          type="button"
+          data-testid="btn-menu-bibliotecario"
+          (click)="toggleMenuMovil()"
+          [attr.aria-expanded]="menuMovilAbierto()"
+          aria-controls="bibliotecario-sidebar"
+          [attr.aria-label]="
+            menuMovilAbierto() ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'
+          "
+          class="md:hidden w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 flex items-center justify-center shrink-0 transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          <i
+            class="pi text-sm"
+            [class]="menuMovilAbierto() ? 'pi-times' : 'pi-bars'"
+            aria-hidden="true"
+          ></i>
+        </button>
+
+        <span
+          class="md:hidden font-serif text-base font-bold tracking-tight text-slate-900 whitespace-nowrap dark:text-slate-100"
+        >
+          Biblio<span class="text-indigo-600 dark:text-indigo-400">-TK</span>
+        </span>
+
         <span
           class="text-xs uppercase font-mono font-bold tracking-wider text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100 hidden sm:inline-block dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/70"
         >
           Administración Central
         </span>
 
-        <div class="relative flex-1 max-w-md hidden md:block">
-          <i
-            class="pi pi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
-          ></i>
-          <input
-            type="text"
-            [(ngModel)]="searchInput"
-            (keyup.enter)="onSearchInventory()"
-            placeholder="Buscar catálogo, ejemplar, préstamo o usuario... [Ctrl+K]"
-            class="w-full pl-9 pr-12 py-2 bg-slate-100 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-full text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden transition-all font-mono dark:bg-slate-800 dark:hover:bg-slate-800/80 dark:focus:bg-slate-900 dark:border-slate-700 dark:text-slate-100"
-          />
-          <kbd
-            class="absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded text-[9px] font-mono bg-white border border-slate-200 text-slate-400 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-400"
+        <div class="relative flex-1 max-w-md hidden md:flex items-center gap-1.5">
+          <div class="relative flex-1">
+            <i
+              class="pi pi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
+              aria-hidden="true"
+            ></i>
+            <input
+              #headerSearchInput
+              type="text"
+              data-testid="input-buscador-superior"
+              aria-label="Buscar en inventario general"
+              [(ngModel)]="searchInput"
+              (keyup.enter)="onSearchInventory()"
+              placeholder="Buscar por título, autor, ISBN o código de inventario..."
+              class="w-full pl-9 pr-14 py-2 bg-slate-100 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-full text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden transition-all font-mono dark:bg-slate-800 dark:hover:bg-slate-800/80 dark:focus:bg-slate-900 dark:border-slate-700 dark:text-slate-100"
+            />
+            @if (searchInput().trim().length > 0) {
+              <button
+                type="button"
+                data-testid="btn-limpiar-buscador-superior"
+                (click)="limpiarBusqueda()"
+                aria-label="Limpiar búsqueda"
+                title="Limpiar búsqueda"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/80 flex items-center justify-center cursor-pointer dark:hover:text-slate-100 dark:hover:bg-slate-700"
+              >
+                <i class="pi pi-times text-[10px]" aria-hidden="true"></i>
+              </button>
+            } @else {
+              <kbd
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded text-[9px] font-mono bg-white border border-slate-200 text-slate-400 pointer-events-none dark:bg-slate-900 dark:border-slate-700 dark:text-slate-400"
+              >
+                Ctrl+K
+              </kbd>
+            }
+          </div>
+          <button
+            type="button"
+            data-testid="btn-buscar-superior"
+            (click)="onSearchInventory()"
+            aria-label="Ejecutar búsqueda en inventario"
+            title="Buscar en inventario"
+            class="w-8 h-8 rounded-full bg-slate-900 hover:bg-indigo-600 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer dark:bg-indigo-600 dark:hover:bg-indigo-500"
           >
-            ⌘K
-          </kbd>
+            <i class="pi pi-arrow-right text-[11px]" aria-hidden="true"></i>
+          </button>
         </div>
       </div>
 
-      <!-- Right Actions: Theme Toggle, Notifications & Profile -->
-      <div class="flex items-center gap-3">
+      <!-- Right Actions: Mobile Search, Theme Toggle, Notifications & Profile -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button
+          type="button"
+          data-testid="btn-buscador-movil"
+          (click)="toggleBuscadorMovil()"
+          [attr.aria-expanded]="mostrarBuscadorMovil()"
+          aria-controls="barra-buscador-movil"
+          aria-label="Abrir buscador de inventario"
+          title="Buscar en inventario"
+          class="md:hidden w-9 h-9 rounded-full border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 flex items-center justify-center shrink-0 transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+        >
+          <i class="pi pi-search text-xs" aria-hidden="true"></i>
+        </button>
+
         <app-theme-toggle variant="pill" />
 
         <!-- Bell Notification -->
@@ -283,8 +398,49 @@
       </div>
     </header>
 
+    @if (mostrarBuscadorMovil()) {
+      <div
+        id="barra-buscador-movil"
+        data-testid="barra-buscador-movil"
+        class="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center gap-2 dark:bg-slate-900 dark:border-slate-800"
+      >
+        <div class="relative flex-1 min-w-0">
+          <i
+            class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
+            aria-hidden="true"
+          ></i>
+          <input
+            #mobileSearchInput
+            type="text"
+            aria-label="Buscar en inventario móvil"
+            [(ngModel)]="searchInput"
+            (keyup.enter)="onSearchInventory()"
+            placeholder="Buscar por título, autor, ISBN o código..."
+            class="w-full pl-8 pr-8 py-2 bg-slate-100 border border-slate-200 focus:border-indigo-500 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+          />
+          @if (searchInput().trim().length > 0) {
+            <button
+              type="button"
+              (click)="limpiarBusqueda()"
+              aria-label="Limpiar búsqueda móvil"
+              class="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer dark:hover:text-slate-100"
+            >
+              <i class="pi pi-times text-[10px]" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+        <button
+          type="button"
+          (click)="onSearchInventory()"
+          class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold shrink-0 cursor-pointer dark:bg-indigo-600"
+        >
+          Buscar
+        </button>
+      </div>
+    }
+
     <!-- Main View Switcher -->
-    <main class="flex-1 p-6 sm:p-8 space-y-8 overflow-y-auto">
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-8 overflow-y-auto">
       @if (mfaStepUp.mostrarAvisoConfigurarMfa() && activeSection() !== 'CONFIG') {
         <div
           role="status"
@@ -522,53 +678,206 @@
 
         <!-- ==================== SEARCH & FILTERS BAR ==================== -->
         <div
-          class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs dark:bg-slate-900 dark:border-slate-800"
+          class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs space-y-4 dark:bg-slate-900 dark:border-slate-800"
         >
           <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
             <!-- Search input -->
             <div class="relative flex-1">
               <i
                 class="pi pi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
+                aria-hidden="true"
               ></i>
               <input
                 type="text"
+                data-testid="input-buscador-inventario"
+                aria-label="Buscar en tabla de inventario"
                 [(ngModel)]="searchInput"
                 (keyup.enter)="onSearchInventory()"
-                placeholder="Buscar por título, autor, barcode o ISBN..."
-                class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden transition-all font-medium dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+                placeholder="Buscar por título, autor, ISBN o código de inventario..."
+                class="w-full pl-9 pr-9 py-2 bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden transition-all font-medium dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
               />
+              @if (searchInput().trim().length > 0) {
+                <button
+                  type="button"
+                  data-testid="btn-limpiar-buscador-inventario"
+                  (click)="limpiarBusqueda()"
+                  aria-label="Limpiar término de búsqueda"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/80 flex items-center justify-center cursor-pointer dark:hover:text-slate-100 dark:hover:bg-slate-700"
+                >
+                  <i class="pi pi-times text-[10px]" aria-hidden="true"></i>
+                </button>
+              }
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 (click)="onSearchInventory()"
                 class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer dark:bg-indigo-600 dark:hover:bg-indigo-500"
               >
-                <i class="pi pi-search text-xs"></i>
+                <i class="pi pi-search text-xs" aria-hidden="true"></i>
                 <span>Buscar</span>
               </button>
 
               <button
                 type="button"
-                (click)="catalogService.clearFilters(); searchInput.set('')"
-                class="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200"
-                title="Limpiar filtros"
+                data-testid="btn-toggle-filtros-inventario"
+                (click)="toggleFiltrosInventario()"
+                [attr.aria-expanded]="mostrarFiltrosInventario()"
+                aria-controls="panel-filtros-inventario"
+                [class]="
+                  mostrarFiltrosInventario() || filtrosActivosCount() > 0
+                    ? 'px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-700 inline-flex items-center gap-1.5 cursor-pointer transition-colors dark:bg-indigo-950/60 dark:border-indigo-800 dark:text-indigo-300'
+                    : 'px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer transition-colors dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200'
+                "
+                title="Mostrar u ocultar filtros del inventario"
               >
-                <i class="pi pi-filter-slash text-xs"></i>
+                <i class="pi pi-filter text-xs" aria-hidden="true"></i>
                 <span>Filtrar</span>
+                @if (filtrosActivosCount() > 0) {
+                  <span
+                    data-testid="badge-filtros-activos"
+                    class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-600 text-white leading-none"
+                  >
+                    {{ filtrosActivosCount() }}
+                  </span>
+                }
               </button>
+
+              @if (hayFiltrosOBusqueda()) {
+                <button
+                  type="button"
+                  data-testid="btn-limpiar-filtros-inventario"
+                  (click)="limpiarFiltrosInventario()"
+                  class="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-xs font-semibold text-slate-600 hover:text-rose-700 inline-flex items-center gap-1.5 cursor-pointer transition-colors dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-rose-950/40 dark:hover:border-rose-800 dark:hover:text-rose-300"
+                >
+                  <i class="pi pi-filter-slash text-xs" aria-hidden="true"></i>
+                  <span>Limpiar filtros</span>
+                </button>
+              }
 
               <button
                 type="button"
                 (click)="catalogService.loadFromApi()"
                 class="w-9 h-9 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 flex items-center justify-center cursor-pointer transition-colors dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200"
                 title="Recargar desde servidor"
+                aria-label="Recargar inventario desde servidor"
               >
                 <i class="pi pi-refresh text-xs" [class.pi-spin]="catalogService.loading()"></i>
               </button>
             </div>
           </div>
+
+          @if (mostrarFiltrosInventario()) {
+            <div
+              id="panel-filtros-inventario"
+              data-testid="panel-filtros-inventario"
+              class="pt-3 border-t border-slate-100 space-y-3 dark:border-slate-800"
+            >
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label
+                    for="filtro-categoria-inventario"
+                    class="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-1 dark:text-slate-400"
+                  >
+                    Categoría
+                  </label>
+                  <select
+                    id="filtro-categoria-inventario"
+                    data-testid="filtro-categoria"
+                    [value]="catalogService.selectedCategory() ?? ''"
+                    (change)="onCategoriaChange($event)"
+                    class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 text-xs text-slate-800 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+                  >
+                    <option value="">Todas las categorías</option>
+                    @for (cat of catalogService.knownCategories(); track cat) {
+                      <option [value]="cat">{{ cat }}</option>
+                    }
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    for="filtro-estado-inventario"
+                    class="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-1 dark:text-slate-400"
+                  >
+                    Estado / Disponibilidad
+                  </label>
+                  <select
+                    id="filtro-estado-inventario"
+                    data-testid="filtro-estado"
+                    [value]="catalogService.selectedAvailability() ?? ''"
+                    (change)="onEstadoChange($event)"
+                    class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 text-xs text-slate-800 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+                  >
+                    <option value="">Todos los estados</option>
+                    <option value="DISPONIBLE">Disponible</option>
+                    <option value="STOCK_BAJO">Stock bajo (1 disp.)</option>
+                    <option value="PRESTADO">Prestado</option>
+                    <option value="SOLO_SALA">Solo consulta en sala</option>
+                    <option value="EN_REPARACION">En reparación</option>
+                    <option value="EXTRAVIADO">Extraviado</option>
+                    <option value="BAJA">Baja</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    for="filtro-adquisicion-inventario"
+                    class="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-1 dark:text-slate-400"
+                  >
+                    Adquisición
+                  </label>
+                  <select
+                    id="filtro-adquisicion-inventario"
+                    data-testid="filtro-adquisicion"
+                    [value]="catalogService.selectedAcquisition() ?? ''"
+                    (change)="onAdquisicionChange($event)"
+                    class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 text-xs text-slate-800 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+                  >
+                    <option value="">Todas</option>
+                    <option value="COMPRA">Compra</option>
+                    <option value="DONACION">Donación</option>
+                    <option value="OTRO">Otro</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    for="filtro-orden-inventario"
+                    class="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-1 dark:text-slate-400"
+                  >
+                    Ordenar por
+                  </label>
+                  <select
+                    id="filtro-orden-inventario"
+                    data-testid="filtro-orden"
+                    [value]="catalogService.sortBy()"
+                    (change)="onOrdenChange($event)"
+                    class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 text-xs text-slate-800 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+                  >
+                    <option value="relevance">Relevancia</option>
+                    <option value="title">Título (A–Z)</option>
+                    <option value="year">Año más reciente</option>
+                    <option value="availability">Mayor disponibilidad</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-end">
+                <button
+                  type="button"
+                  data-testid="btn-limpiar-filtros-panel"
+                  (click)="limpiarFiltrosInventario()"
+                  [disabled]="!hayFiltrosOBusqueda()"
+                  class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-1.5 cursor-pointer dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  <i class="pi pi-filter-slash text-xs" aria-hidden="true"></i>
+                  <span>Limpiar filtros</span>
+                </button>
+              </div>
+            </div>
+          }
         </div>
 
         <!-- ==================== TABLA MAESTRA DE INVENTARIO ==================== -->
