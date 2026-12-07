@@ -1,34 +1,25 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { Api } from '../../core/api/api';
-import { listarPrestamos } from '../../core/api/fn/prestamos/listar-prestamos';
-import { obtenerPrestamoPorId } from '../../core/api/fn/prestamos/obtener-prestamo-por-id';
-import { registrarDevolucionPorId } from '../../core/api/fn/prestamos/registrar-devolucion-por-id';
-import { registrarPrestamo } from '../../core/api/fn/prestamos/registrar-prestamo';
-import type { PrestamoDetalladoDto } from '../../core/api/models/prestamo-detallado-dto';
+import { autorizarSolicitudAutoprestamo } from '../../core/api/fn/autoprestamo/autorizar-solicitud-autoprestamo';
+import { cancelarSolicitudAutoprestamo } from '../../core/api/fn/autoprestamo/cancelar-solicitud-autoprestamo';
+import { listarSolicitudesAutoprestamoPendientes } from '../../core/api/fn/autoprestamo/listar-solicitudes-autoprestamo-pendientes';
+import type { SolicitudAutoprestamoDetalladaDto } from '../../core/api/models/solicitud-autoprestamo-detallada-dto';
 import { mensajeDeError } from '../../core/services/api-error.util';
 import { BarcodeScannerModalComponent } from '../catalogacion/components/barcode-scanner-modal/barcode-scanner-modal.component';
-import { folioDe, leerTicket } from './ticket-autoprestamo';
+import { leerTicket } from './ticket-autoprestamo';
 
-type EstadoFila = 'PENDIENTE' | 'COINCIDE' | 'SOBRA' | 'DEVUELTO';
+type EstadoFila = 'PENDIENTE' | 'COINCIDE' | 'SOBRA' | 'RETIRADO';
+type Proceso = 'AUTORIZAR' | 'CANCELAR';
 
 interface FilaValidacion {
   codigo: string;
   titulo: string;
   isbn: string | null;
   estado: EstadoFila;
-  prestamo: PrestamoDetalladoDto | null;
+  /** Ejemplar de la solicitud; `null` si el libro escaneado no forma parte de ella. */
+  ejemplarId: string | null;
 }
-
-export interface GrupoPendienteAutoprestamo {
-  folio: string;
-  lectorNombre: string;
-  matricula: string;
-  prestamos: PrestamoDetalladoDto[];
-}
-
-const CLAVE_SALIDAS_VALIDADAS = 'bibliotk_salidas_autoprestamo_validadas_v1';
-const PATRON_FOLIO_AP = /^AP-([0-9A-F]{4,8})$/i;
 
 const ETIQUETA: Record<EstadoFila, { texto: string; clase: string }> = {
   PENDIENTE: {
@@ -42,18 +33,21 @@ const ETIQUETA: Record<EstadoFila, { texto: string; clase: string }> = {
       'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-800/70',
   },
   SOBRA: {
-    texto: 'No registrado',
+    texto: 'No incluido',
     clase:
       'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-200 dark:border-rose-800/70',
   },
-  DEVUELTO: {
-    texto: 'Devuelto',
+  RETIRADO: {
+    texto: 'Retirado',
     clase:
       'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
   },
 };
 
-/** Validación en la salida: compara los libros físicos contra el ticket de autopréstamo. */
+/**
+ * Validación en mostrador de las solicitudes de autopréstamo pendientes: compara los libros
+ * físicos contra la solicitud y solo al autorizar la salida se crean los préstamos.
+ */
 @Component({
   selector: 'app-validar-autoprestamo',
   standalone: true,
@@ -72,29 +66,29 @@ export class ValidarAutoprestamoComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly avisoLibro = signal<string | null>(null);
   protected readonly avisoExito = signal<string | null>(null);
+  protected readonly solicitud = signal<SolicitudAutoprestamoDetalladaDto | null>(null);
   protected readonly filas = signal<FilaValidacion[]>([]);
-  protected readonly folio = signal<string | null>(null);
-  protected readonly yaValidadoPreviamente = signal<boolean>(false);
-  protected readonly procesando = signal<string | null>(null);
+  protected readonly procesando = signal<Proceso | null>(null);
   protected readonly camara = signal<'TICKET' | 'LIBRO' | null>(null);
-  protected readonly porDevolver = signal<string | null>(null);
-  protected readonly pendientesHoy = signal<GrupoPendienteAutoprestamo[]>([]);
+  protected readonly pendientes = signal<SolicitudAutoprestamoDetalladaDto[]>([]);
   protected readonly mostrandoPendientes = signal<boolean>(false);
+  protected readonly porCancelar = signal<boolean>(false);
+  protected readonly motivoCancelacion = signal<string>('');
 
-  protected readonly lector = computed(
-    () => this.filas().find((fila) => fila.prestamo)?.prestamo?.lector ?? null,
+  protected readonly lector = computed(() => this.solicitud()?.lector ?? null);
+  protected readonly folio = computed(() => this.solicitud()?.folio ?? null);
+  protected readonly confirmados = computed(() =>
+    this.filas().filter(
+      (fila): fila is FilaValidacion & { ejemplarId: string } =>
+        fila.estado === 'COINCIDE' && fila.ejemplarId !== null,
+    ),
   );
   protected readonly salidaCorrecta = computed(
     () =>
       this.filas().length > 0 &&
-      this.filas().every((fila) => fila.estado === 'COINCIDE' || fila.estado === 'DEVUELTO') &&
-      this.filas().some((fila) => fila.estado === 'COINCIDE'),
+      this.filas().every((fila) => fila.estado === 'COINCIDE' || fila.estado === 'RETIRADO') &&
+      this.confirmados().length > 0,
   );
-
-  /** Solo un código de ejemplar identifica el libro exacto que lleva el alumno. */
-  protected esCodigoEjemplar(codigo: string): boolean {
-    return /^BTK-/i.test(codigo);
-  }
 
   protected etiqueta(estado: EstadoFila): { texto: string; clase: string } {
     return ETIQUETA[estado];
@@ -104,6 +98,7 @@ export class ValidarAutoprestamoComponent {
     return (event.target as HTMLInputElement).value;
   }
 
+  /** Carga la solicitud pendiente desde el QR, el folio `AP-…` o la matrícula del lector. */
   protected async cargar(texto = this.entrada()): Promise<void> {
     const limpio = texto.trim();
     if (!limpio || this.cargando()) {
@@ -113,14 +108,10 @@ export class ValidarAutoprestamoComponent {
     this.error.set(null);
     this.avisoLibro.set(null);
     this.avisoExito.set(null);
-    this.yaValidadoPreviamente.set(false);
 
-    const ids = leerTicket(limpio);
-    const matchFolio = PATRON_FOLIO_AP.exec(limpio);
-
+    const folio = leerTicket(limpio);
     if (
-      !ids &&
-      !matchFolio &&
+      !folio &&
       (limpio.includes(':') || limpio.includes('/') || limpio.toUpperCase().startsWith('QR-'))
     ) {
       this.error.set('Ese código no es un ticket de autopréstamo de Biblio-TK.');
@@ -129,102 +120,76 @@ export class ValidarAutoprestamoComponent {
 
     this.cargando.set(true);
     try {
-      const validados = this.leerIdsValidados();
-      let prestamos: PrestamoDetalladoDto[] = [];
+      const respuesta = await this.api.invoke(
+        listarSolicitudesAutoprestamoPendientes,
+        folio ? { folio } : { matricula: limpio },
+      );
+      const encontradas = folio
+        ? respuesta.items.filter((solicitud) => solicitud.folio.toUpperCase() === folio)
+        : respuesta.items;
 
-      if (ids) {
-        prestamos = await this.porTicket(ids);
-      } else if (matchFolio?.[1]) {
-        prestamos = await this.porFolio(matchFolio[1]);
-      } else {
-        const todosHoy = await this.porMatricula(limpio);
-        const sinValidar = todosHoy.filter((p) => !validados.has(p.id));
-        if (todosHoy.length > 0 && sinValidar.length === 0) {
-          this.error.set('Los autopréstamos de hoy para esa matrícula ya fueron validados.');
-          this.limpiar();
-          return;
-        }
-        prestamos = sinValidar;
-      }
-
-      if (prestamos.length === 0) {
+      if (encontradas.length === 0) {
         this.error.set(
-          matchFolio
-            ? `No se encontró ningún autopréstamo activo con el folio ${limpio.toUpperCase()}.`
-            : 'No hay autopréstamos activos de hoy para esa matrícula.',
+          folio
+            ? `No hay ninguna solicitud pendiente con el folio ${folio}. Pudo haberse autorizado, cancelado o expirado.`
+            : 'No hay solicitudes de autopréstamo pendientes para esa matrícula.',
         );
         this.limpiar();
         return;
       }
 
-      const todosYaValidados = prestamos.every((p) => validados.has(p.id));
-      this.yaValidadoPreviamente.set(todosYaValidados);
-      this.mostrandoPendientes.set(false);
-      this.aplicarPrestamosATicket(prestamos, validados);
       this.entrada.set('');
+      if (encontradas.length === 1) {
+        this.seleccionar(encontradas[0]);
+      } else {
+        this.limpiar();
+        this.pendientes.set(encontradas);
+        this.mostrandoPendientes.set(true);
+      }
     } catch (error: unknown) {
-      this.error.set(mensajeDeError(error, 'No fue posible cargar el ticket.'));
+      this.error.set(mensajeDeError(error, 'No fue posible consultar la solicitud.'));
       this.limpiar();
     } finally {
       this.cargando.set(false);
     }
   }
 
-  protected async consultarPendientesHoy(): Promise<void> {
-    if (this.cargandoPendientes()) return;
+  protected async consultarPendientes(): Promise<void> {
+    if (this.cargandoPendientes()) {
+      return;
+    }
 
     this.cargandoPendientes.set(true);
     this.error.set(null);
     this.avisoExito.set(null);
     try {
-      const respuesta = await this.api.invoke(listarPrestamos, {
-        page: 1,
-        limit: 50,
-        estado: 'ACTIVO',
-      });
-      const hoy = new Date().toDateString();
-      const validados = this.leerIdsValidados();
-      const sinSalida = respuesta.items.filter(
-        (p) =>
-          p.bibliotecarioSalidaId === null &&
-          !validados.has(p.id) &&
-          new Date(p.fechaPrestamo).toDateString() === hoy,
-      );
-
-      const porLector = new Map<string, PrestamoDetalladoDto[]>();
-      for (const p of sinSalida) {
-        const clave = p.lector.id;
-        const lista = porLector.get(clave) ?? [];
-        lista.push(p);
-        porLector.set(clave, lista);
-      }
-
-      const grupos: GrupoPendienteAutoprestamo[] = [];
-      for (const lista of porLector.values()) {
-        grupos.push({
-          folio: folioDe(lista.map((p) => p.id)),
-          lectorNombre: lista[0].lector.nombreCompleto,
-          matricula: lista[0].lector.matriculaOIdentificador,
-          prestamos: lista,
-        });
-      }
-
-      this.pendientesHoy.set(grupos);
+      const respuesta = await this.api.invoke(listarSolicitudesAutoprestamoPendientes, {});
+      this.pendientes.set(respuesta.items);
       this.mostrandoPendientes.set(true);
     } catch (error: unknown) {
-      this.error.set(mensajeDeError(error, 'No fue posible consultar los tickets pendientes.'));
+      this.error.set(mensajeDeError(error, 'No fue posible consultar las solicitudes pendientes.'));
     } finally {
       this.cargandoPendientes.set(false);
     }
   }
 
-  protected seleccionarGrupoPendiente(grupo: GrupoPendienteAutoprestamo): void {
+  protected seleccionar(solicitud: SolicitudAutoprestamoDetalladaDto): void {
     this.error.set(null);
     this.avisoLibro.set(null);
     this.avisoExito.set(null);
-    this.yaValidadoPreviamente.set(false);
     this.mostrandoPendientes.set(false);
-    this.aplicarPrestamosATicket(grupo.prestamos, this.leerIdsValidados());
+    this.porCancelar.set(false);
+    this.motivoCancelacion.set('');
+    this.solicitud.set(solicitud);
+    this.filas.set(
+      solicitud.ejemplares.map((ejemplar) => ({
+        codigo: ejemplar.codigoInventario,
+        titulo: ejemplar.titulo,
+        isbn: ejemplar.isbn,
+        estado: 'PENDIENTE',
+        ejemplarId: ejemplar.ejemplarId,
+      })),
+    );
   }
 
   protected escanearLibro(texto = this.codigoLibro()): void {
@@ -238,7 +203,7 @@ export class ValidarAutoprestamoComponent {
 
     const fila = this.filas().find((candidata) => {
       const codigoFila = candidata.codigo.toUpperCase();
-      const isbnFila = normalizarIdentificador(candidata.prestamo?.ejemplar.isbn ?? '');
+      const isbnFila = normalizarIdentificador(candidata.isbn ?? '');
       return (
         codigoFila === codigo ||
         normalizarIdentificador(codigoFila) === normalizado ||
@@ -250,8 +215,8 @@ export class ValidarAutoprestamoComponent {
       this.avisoLibro.set(`${fila.codigo} ya se validó.`);
       return;
     }
-    if (fila?.estado === 'DEVUELTO') {
-      this.avisoLibro.set(`${fila.codigo} ya se devolvió; no debe salir.`);
+    if (fila?.estado === 'RETIRADO') {
+      this.avisoLibro.set(`${fila.codigo} se retiró de la solicitud; no debe salir.`);
       return;
     }
 
@@ -263,10 +228,10 @@ export class ValidarAutoprestamoComponent {
         ...filas,
         {
           codigo,
-          titulo: 'Libro no incluido en el ticket',
+          titulo: 'Libro no incluido en la solicitud',
           isbn: null,
           estado: 'SOBRA',
-          prestamo: null,
+          ejemplarId: null,
         },
       ]);
     }
@@ -277,100 +242,89 @@ export class ValidarAutoprestamoComponent {
       return;
     }
     this.avisoLibro.set(null);
-    this.porDevolver.set(null);
     this.actualizar(fila.codigo, { estado: 'COINCIDE' });
   }
 
-  protected autorizarSalida(): void {
-    if (!this.salidaCorrecta()) {
+  /** Excluye el ejemplar de la autorización: no se presta ni se registra ninguna devolución. */
+  protected retirar(fila: FilaValidacion): void {
+    if (fila.ejemplarId === null || fila.estado === 'RETIRADO' || this.procesando()) {
       return;
     }
-
-    const idsConfirmados = this.filas()
-      .filter((f) => f.estado === 'COINCIDE' && f.prestamo)
-      .map((f) => f.prestamo!.id);
-
-    this.guardarIdsValidados(idsConfirmados);
-
-    const folioActual = this.folio() ?? '';
-    const nombreLector = this.lector()?.nombreCompleto ?? 'el alumno';
-    const resumen = `Salida autorizada: ${idsConfirmados.length} ejemplar(es) verificados para ${nombreLector} (${folioActual}).`;
-
-    this.mensajes.add({
-      severity: 'success',
-      summary: 'Salida autorizada',
-      detail: resumen,
-    });
-
-    this.limpiar();
-    this.avisoExito.set(resumen);
+    this.actualizar(fila.codigo, { estado: 'RETIRADO' });
   }
 
-  protected async registrarSobrante(fila: FilaValidacion): Promise<void> {
-    const lector = this.lector();
-    if (!lector || this.procesando() || !this.esCodigoEjemplar(fila.codigo)) {
+  protected restaurar(fila: FilaValidacion): void {
+    if (fila.estado !== 'RETIRADO' || this.procesando()) {
       return;
     }
-
-    this.procesando.set(fila.codigo);
-    try {
-      const prestamo = await this.api.invoke(registrarPrestamo, {
-        body: {
-          identificadorUsuario: lector.matriculaOIdentificador,
-          identificadorEjemplar: fila.codigo,
-        },
-      });
-      this.actualizar(fila.codigo, {
-        estado: 'COINCIDE',
-        prestamo,
-        titulo: prestamo.ejemplar.titulo,
-        isbn: prestamo.ejemplar.isbn,
-      });
-      this.mensajes.add({
-        severity: 'success',
-        summary: 'Préstamo registrado',
-        detail: `${prestamo.ejemplar.titulo} quedó prestado a ${lector.nombreCompleto}.`,
-      });
-    } catch (error: unknown) {
-      this.avisar(mensajeDeError(error, 'No fue posible registrar el préstamo.'));
-    } finally {
-      this.procesando.set(null);
-    }
-  }
-
-  protected async devolver(fila: FilaValidacion): Promise<void> {
-    if (!fila.prestamo || this.procesando()) {
-      return;
-    }
-
-    this.procesando.set(fila.codigo);
-    try {
-      await this.api.invoke(registrarDevolucionPorId, {
-        id: fila.prestamo.id,
-        body: {
-          devueltoConDanos: false,
-          notasDevolucion: 'No retirado: devuelto en la validación de salida del autopréstamo.',
-        },
-      });
-      this.porDevolver.set(null);
-      this.actualizar(fila.codigo, { estado: 'DEVUELTO' });
-    } catch (error: unknown) {
-      this.avisar(mensajeDeError(error, 'No fue posible registrar la devolución.'));
-    } finally {
-      this.procesando.set(null);
-    }
+    this.actualizar(fila.codigo, { estado: 'PENDIENTE' });
   }
 
   protected quitarSobrante(fila: FilaValidacion): void {
     this.filas.update((filas) => filas.filter((candidata) => candidata.codigo !== fila.codigo));
   }
 
+  /** Autoriza la salida en backend: crea los préstamos de los ejemplares confirmados. */
+  protected async autorizarSalida(): Promise<void> {
+    const solicitud = this.solicitud();
+    if (!solicitud || !this.salidaCorrecta() || this.procesando()) {
+      return;
+    }
+
+    const confirmados = this.confirmados().map((fila) => fila.ejemplarId);
+    const seRetiroAlguno = confirmados.length < solicitud.ejemplares.length;
+
+    this.procesando.set('AUTORIZAR');
+    this.error.set(null);
+    try {
+      const resultado = await this.api.invoke(autorizarSolicitudAutoprestamo, {
+        id: solicitud.id,
+        body: seRetiroAlguno ? { ejemplarIds: confirmados } : {},
+      });
+      const total = resultado.prestamos.length;
+      const resumen = `Salida autorizada: ${total} ${total === 1 ? 'préstamo registrado' : 'préstamos registrados'} para ${solicitud.lector.nombreCompleto} (${solicitud.folio}).`;
+      this.mensajes.add({ severity: 'success', summary: 'Salida autorizada', detail: resumen });
+      this.limpiar();
+      this.avisoExito.set(resumen);
+    } catch (error: unknown) {
+      this.avisar(mensajeDeError(error, 'No fue posible autorizar la salida.'));
+    } finally {
+      this.procesando.set(null);
+    }
+  }
+
+  /** Rechaza la solicitud: no se genera ningún préstamo ni se altera el estado de los ejemplares. */
+  protected async cancelarSolicitud(): Promise<void> {
+    const solicitud = this.solicitud();
+    if (!solicitud || this.procesando()) {
+      return;
+    }
+
+    const motivo = this.motivoCancelacion().trim();
+    this.procesando.set('CANCELAR');
+    this.error.set(null);
+    try {
+      await this.api.invoke(cancelarSolicitudAutoprestamo, {
+        id: solicitud.id,
+        body: { motivo: motivo.length > 0 ? motivo : null },
+      });
+      const resumen = `Solicitud ${solicitud.folio} cancelada: no se registró ningún préstamo.`;
+      this.mensajes.add({ severity: 'info', summary: 'Solicitud cancelada', detail: resumen });
+      this.limpiar();
+      this.avisoExito.set(resumen);
+    } catch (error: unknown) {
+      this.avisar(mensajeDeError(error, 'No fue posible cancelar la solicitud.'));
+    } finally {
+      this.procesando.set(null);
+    }
+  }
+
   protected limpiar(): void {
+    this.solicitud.set(null);
     this.filas.set([]);
-    this.folio.set(null);
     this.avisoLibro.set(null);
-    this.yaValidadoPreviamente.set(false);
-    this.porDevolver.set(null);
+    this.porCancelar.set(false);
+    this.motivoCancelacion.set('');
   }
 
   protected alEscanear(texto: string): void {
@@ -383,99 +337,11 @@ export class ValidarAutoprestamoComponent {
     }
   }
 
-  private aplicarPrestamosATicket(
-    prestamos: PrestamoDetalladoDto[],
-    validados: ReadonlySet<string>,
-  ): void {
-    this.folio.set(folioDe(prestamos.map((p) => p.id)));
-    this.filas.set(
-      prestamos.map((prestamo) => ({
-        codigo: prestamo.ejemplar.codigoInventario,
-        titulo: prestamo.ejemplar.titulo,
-        isbn: prestamo.ejemplar.isbn,
-        estado:
-          prestamo.estado === 'DEVUELTO'
-            ? 'DEVUELTO'
-            : validados.has(prestamo.id)
-              ? 'COINCIDE'
-              : 'PENDIENTE',
-        prestamo,
-      })),
-    );
-  }
-
-  private porTicket(ids: string[]): Promise<PrestamoDetalladoDto[]> {
-    return Promise.all(ids.map((id) => this.api.invoke(obtenerPrestamoPorId, { id })));
-  }
-
-  private async porFolio(prefijoHex: string): Promise<PrestamoDetalladoDto[]> {
-    const prefijo = prefijoHex.toUpperCase();
-    const respuesta = await this.api.invoke(listarPrestamos, {
-      page: 1,
-      limit: 50,
-      estado: 'ACTIVO',
-    });
-    const coincidente = respuesta.items.find(
-      (p) => p.bibliotecarioSalidaId === null && p.id.toUpperCase().startsWith(prefijo),
-    );
-    if (!coincidente) {
-      return [];
-    }
-    const diaPrestamo = new Date(coincidente.fechaPrestamo).toDateString();
-    return respuesta.items.filter(
-      (p) =>
-        p.bibliotecarioSalidaId === null &&
-        p.lector.id === coincidente.lector.id &&
-        new Date(p.fechaPrestamo).toDateString() === diaPrestamo,
-    );
-  }
-
-  private async porMatricula(matricula: string): Promise<PrestamoDetalladoDto[]> {
-    const respuesta = await this.api.invoke(listarPrestamos, {
-      page: 1,
-      limit: 50,
-      estado: 'ACTIVO',
-      search: matricula,
-    });
-    const hoy = new Date().toDateString();
-    return respuesta.items.filter(
-      (prestamo) =>
-        prestamo.bibliotecarioSalidaId === null &&
-        prestamo.lector.matriculaOIdentificador.toUpperCase() === matricula.toUpperCase() &&
-        new Date(prestamo.fechaPrestamo).toDateString() === hoy,
-    );
-  }
-
-  private leerIdsValidados(): Set<string> {
-    try {
-      if (typeof localStorage === 'undefined' || typeof localStorage.getItem !== 'function') {
-        return new Set();
-      }
-      const crudo = localStorage.getItem(CLAVE_SALIDAS_VALIDADAS);
-      if (!crudo) return new Set();
-      const parsed: unknown = JSON.parse(crudo);
-      if (Array.isArray(parsed)) {
-        return new Set(parsed.filter((item): item is string => typeof item === 'string'));
-      }
-      return new Set();
-    } catch {
-      return new Set();
-    }
-  }
-
-  private guardarIdsValidados(ids: readonly string[]): void {
-    try {
-      if (typeof localStorage === 'undefined' || typeof localStorage.setItem !== 'function') {
-        return;
-      }
-      const actual = this.leerIdsValidados();
-      for (const id of ids) {
-        actual.add(id);
-      }
-      localStorage.setItem(CLAVE_SALIDAS_VALIDADAS, JSON.stringify([...actual]));
-    } catch {
-      // Almacenamiento local opcional
-    }
+  protected hora(iso: string): string {
+    const valor = new Date(iso);
+    return Number.isNaN(valor.getTime())
+      ? '—'
+      : new Intl.DateTimeFormat('es-MX', { timeStyle: 'short' }).format(valor);
   }
 
   private actualizar(codigo: string, cambios: Partial<FilaValidacion>): void {
@@ -485,6 +351,7 @@ export class ValidarAutoprestamoComponent {
   }
 
   private avisar(detalle: string): void {
+    this.error.set(detalle);
     this.mensajes.add({ severity: 'error', summary: 'No se pudo completar', detail: detalle });
   }
 }
