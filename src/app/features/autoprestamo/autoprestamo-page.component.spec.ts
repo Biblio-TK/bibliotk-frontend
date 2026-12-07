@@ -3,13 +3,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { Api } from '../../core/api/api';
+import { crearSolicitudAutoprestamo } from '../../core/api/fn/autoprestamo/crear-solicitud-autoprestamo';
 import { previsualizarEjemplarPrestamo } from '../../core/api/fn/prestamos/previsualizar-ejemplar-prestamo';
 import { registrarPrestamo } from '../../core/api/fn/prestamos/registrar-prestamo';
 import { obtenerMiCredencial } from '../../core/api/fn/usuarios/obtener-mi-credencial';
 import type { MiCredencialDigitalResponseDto } from '../../core/api/models/mi-credencial-digital-response-dto';
 import { AuthService } from '../../core/auth/auth.service';
-import { crearPrestamo } from '../lector/testing/prestamos.fixture';
 import { AutoprestamoPageComponent, INACTIVIDAD_MS } from './autoprestamo-page.component';
+import { crearEjemplarSolicitud, crearSolicitud, FOLIO } from './testing/solicitud.fixture';
 import { CODIGO_PRESTADO, responderVistaPrevia } from './testing/vista-previa.fixture';
 import { TicketPdfService } from './ticket-pdf.service';
 
@@ -92,24 +93,19 @@ describe('AutoprestamoPageComponent', () => {
     logout.mockReset();
     descargar.mockReset();
     invoke.mockImplementation(
-      (fn: unknown, params?: { body?: { identificadorEjemplar: string }; codigo?: string }) => {
+      (fn: unknown, params?: { body?: { ejemplares: string[] }; codigo?: string }) => {
         if (fn === obtenerMiCredencial) {
           return Promise.resolve(datos);
         }
         if (fn === previsualizarEjemplarPrestamo) {
           return responderVistaPrevia(params?.codigo ?? '');
         }
-        if (fn === registrarPrestamo) {
-          const codigo = params?.body?.identificadorEjemplar ?? '';
+        if (fn === crearSolicitudAutoprestamo) {
           return Promise.resolve(
-            crearPrestamo({
-              id: '3f9a21c0-1111-4a2b-8c3d-000000000001',
-              fechaLimite: '2026-12-14T18:00:00.000Z',
-              ejemplar: {
-                ...crearPrestamo().ejemplar,
-                codigoInventario: codigo,
-                titulo: 'Introducción a los Algoritmos',
-              },
+            crearSolicitud({
+              ejemplares: (params?.body?.ejemplares ?? []).map((codigo, i) =>
+                crearEjemplarSolicitud({ id: `det-${i}`, codigoInventario: codigo }),
+              ),
             }),
           );
         }
@@ -201,14 +197,22 @@ describe('AutoprestamoPageComponent', () => {
     expect(texto()).toContain('Bandeja: 0');
   });
 
-  it('confirma y muestra el ticket con folio, libro, fechas y QR', async () => {
+  it('genera la solicitud y muestra el ticket pendiente de autorización con folio y QR', async () => {
     await escanear('BTK-2026-777');
     boton('Finalizar y generar ticket').click();
     await estabilizar();
 
-    expect(texto()).toContain('AP-3F9A21C0');
+    expect(invoke).toHaveBeenCalledWith(crearSolicitudAutoprestamo, {
+      body: { ejemplares: ['BTK-2026-777'] },
+    });
+    expect(invoke).not.toHaveBeenCalledWith(registrarPrestamo, expect.anything());
+    expect(texto()).toContain(FOLIO);
     expect(texto()).toContain('Introducción a los Algoritmos');
-    expect(texto()).toContain('14 dic 2026');
+    expect(texto()).toContain('BTK-2026-777');
+    const estado = el().querySelector('[data-testid="estado-ticket"]')?.textContent ?? '';
+    expect(estado).toContain('Pendiente de autorización en mostrador');
+    expect(estado).toContain('no es un préstamo válido hasta que el bibliotecario autorice');
+    expect(texto()).not.toContain('Préstamo registrado');
     expect(el().querySelector('img[alt="QR del ticket de autopréstamo"]')).not.toBeNull();
   });
 
@@ -252,30 +256,33 @@ describe('AutoprestamoPageComponent', () => {
     expect(logout).toHaveBeenCalledWith('/lector/autoprestamo');
   });
 
-  it('muestra de forma persistente los libros que no se prestaron', async () => {
+  it('si el servidor rechaza la solicitud lo explica y conserva la bandeja sin ticket', async () => {
     const base = invoke.getMockImplementation();
-    invoke.mockImplementation(
-      (fn: unknown, params?: { body?: { identificadorEjemplar: string } }) =>
-        fn === registrarPrestamo && params?.body?.identificadorEjemplar === 'BTK-2026-ROTO'
-          ? Promise.reject({ status: 409, error: { message: 'El ejemplar no está disponible.' } })
-          : base?.(fn, params),
+    invoke.mockImplementation((fn: unknown, params?: unknown) =>
+      fn === crearSolicitudAutoprestamo
+        ? Promise.reject({
+            status: 409,
+            error: { message: 'El ejemplar BTK-2026-ROTO no está disponible.' },
+          })
+        : base?.(fn, params),
     );
     await escanear('BTK-2026-777');
     await escanear('BTK-2026-ROTO');
     boton('Finalizar y generar ticket').click();
     await estabilizar();
 
-    const aviso = el().querySelector('[data-testid="no-prestados"]')?.textContent ?? '';
-    expect(aviso).toContain('BTK-2026-ROTO');
-    expect(aviso).toContain('El ejemplar no está disponible.');
-    expect(aviso).toContain('no te lo lleves');
+    const aviso = el().querySelector('[data-testid="error-solicitud"]')?.textContent ?? '';
+    expect(aviso).toContain('BTK-2026-ROTO no está disponible');
+    expect(aviso).toContain('no te lleves los libros');
+    expect(texto()).toContain('Bandeja: 2');
+    expect(el().querySelector('[data-testid="estado-ticket"]')).toBeNull();
   });
 
   it('bloquea la bandeja mientras confirma', async () => {
     await escanear('BTK-2026-777');
     const base = invoke.getMockImplementation();
     invoke.mockImplementation((fn: unknown, params?: unknown) =>
-      fn === registrarPrestamo ? new Promise(() => undefined) : base?.(fn, params),
+      fn === crearSolicitudAutoprestamo ? new Promise(() => undefined) : base?.(fn, params),
     );
     boton('Finalizar y generar ticket').click();
     await estabilizar();
