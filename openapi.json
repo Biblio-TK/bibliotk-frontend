@@ -618,7 +618,7 @@
             "name": "search",
             "required": false,
             "in": "query",
-            "description": "Término de búsqueda libre por título, subtítulo, autor, editorial o código ISBN.",
+            "description": "Término de búsqueda libre por título, subtítulo, autor, editorial, categoría, código ISBN o código de barras de ejemplar (ej. BTK-2026-0001).",
             "schema": {
               "maxLength": 150,
               "example": "Clean Code",
@@ -694,6 +694,38 @@
           }
         ],
         "summary": "Listar inventario de libros",
+        "tags": ["Libros"]
+      }
+    },
+    "/libros/ubicaciones": {
+      "get": {
+        "description": "Retorna en una sola consulta SQL los pasillos, estantes agrupados por pasillo, niveles y combinaciones exactas existentes para autocompletado y filtrado.",
+        "operationId": "getBookLocations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Catálogo deduplicado y ordenado de ubicaciones físicas del inventario.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookLocationsResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
+          "403": {
+            "description": "Sin permisos para consultar ubicaciones de inventario."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar ubicaciones físicas registradas",
         "tags": ["Libros"]
       }
     },
@@ -973,7 +1005,7 @@
             "name": "busqueda",
             "required": false,
             "in": "query",
-            "description": "Texto para buscar por título, subtítulo, ISBN o nombre del autor.",
+            "description": "Texto para buscar por título, subtítulo, editorial, categoría, ISBN o nombre del autor (insensible a tildes y con soporte multi-palabra).",
             "schema": {
               "maxLength": 150,
               "example": "Clean Code",
@@ -4035,6 +4067,12 @@
             "nullable": true,
             "description": "URL de la imagen de portada del libro (`libros.portada_url`).",
             "example": "https://covers.openlibrary.org/b/isbn/9780132350884-L.jpg"
+          },
+          "costoEstimado": {
+            "type": "string",
+            "nullable": true,
+            "description": "Costo estimado de reposición registrado en catálogo local (`libros.costo_estimado`).",
+            "example": "450.00"
           }
         },
         "required": [
@@ -4088,6 +4126,38 @@
           }
         },
         "required": ["found", "source", "isbn", "existingBookId", "metadata"]
+      },
+      "CopyLocationItemDto": {
+        "type": "object",
+        "properties": {
+          "pasillo": {
+            "type": "string",
+            "description": "Pasillo físico asignado al ejemplar individual (`ejemplares.pasillo`).",
+            "example": "Pasillo A-2",
+            "maxLength": 30
+          },
+          "estante": {
+            "type": "string",
+            "description": "Estante o mueble asignado al ejemplar individual (`ejemplares.estante`).",
+            "example": "Estante 4",
+            "maxLength": 30
+          },
+          "nivelRepisa": {
+            "type": "string",
+            "nullable": true,
+            "description": "Nivel o repisa opcional del ejemplar individual (`ejemplares.nivel_repisa`).",
+            "example": "Nivel B",
+            "maxLength": 30
+          },
+          "signaturaTopografica": {
+            "type": "string",
+            "nullable": true,
+            "description": "Signatura topográfica específica para el ejemplar (opcional; si se omite se usa la general).",
+            "example": "QA76.73.C153 M37",
+            "maxLength": 60
+          }
+        },
+        "required": ["pasillo", "estante"]
       },
       "CreateBookInventoryDto": {
         "type": "object",
@@ -4192,19 +4262,19 @@
           },
           "signaturaTopografica": {
             "type": "string",
-            "description": "Código de clasificación bibliotecaria (`ejemplares.signatura_topografica`).",
+            "description": "Código de clasificación bibliotecaria (`ejemplares.signatura_topografica`). Opcional solo cuando todos los ítems de `ubicacionesEjemplares` incluyen `signaturaTopografica`.",
             "example": "QA76.73.C153 M37",
             "maxLength": 60
           },
           "pasillo": {
             "type": "string",
-            "description": "Pasillo físico donde se ubica el ejemplar dentro del recinto (`ejemplares.pasillo`).",
+            "description": "Pasillo físico donde se ubican los ejemplares (`ejemplares.pasillo`). Obligatorio si no se envía `ubicacionesEjemplares`.",
             "example": "Pasillo A-2",
             "maxLength": 30
           },
           "estante": {
             "type": "string",
-            "description": "Anaquel o mueble específico dentro del pasillo (`ejemplares.estante`).",
+            "description": "Anaquel o mueble específico dentro del pasillo (`ejemplares.estante`). Obligatorio si no se envía `ubicacionesEjemplares`.",
             "example": "Estante 4",
             "maxLength": 30
           },
@@ -4224,9 +4294,8 @@
           "costoEstimado": {
             "type": "string",
             "nullable": true,
-            "description": "Valor económico de compra o avalúo del ejemplar (`ejemplares.costo_estimado`).",
-            "example": "450.00",
-            "pattern": "^\\d+(?:\\.\\d{1,2})?$"
+            "description": "Valor económico de reposición o avalúo por libro (`libros.costo_estimado`), acotado entre $0.00 y $50,000.00 MXN con máximo 2 decimales.",
+            "example": "450.00"
           },
           "donadorOProveedor": {
             "type": "string",
@@ -4248,17 +4317,18 @@
             "example": 3,
             "minimum": 1,
             "maximum": 100
+          },
+          "ubicacionesEjemplares": {
+            "description": "Ubicaciones físicas individuales por ejemplar. Cuando se envía, debe tener exactamente tantos elementos como `cantidadCopias`.",
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CopyLocationItemDto"
+            }
           }
         },
-        "required": [
-          "titulo",
-          "autor",
-          "signaturaTopografica",
-          "pasillo",
-          "estante",
-          "adquisicion",
-          "cantidadCopias"
-        ]
+        "required": ["titulo", "autor", "adquisicion", "cantidadCopias"]
       },
       "BookDto": {
         "type": "object",
@@ -4329,7 +4399,7 @@
           "portadaUrl": {
             "type": "string",
             "description": "Enlace a la imagen de portada (`libros.portada_url`).",
-            "example": "/assets/images/book-placeholder.webp"
+            "example": "/images/book-placeholder.svg"
           },
           "formato": {
             "description": "Tipo de material (`libros.formato`: 'FISICO' o 'DIGITAL').",
@@ -4354,6 +4424,12 @@
             "nullable": true,
             "description": "Nombre de la categoría temática asignada (`categorias.nombre`).",
             "example": "Tecnología"
+          },
+          "costoEstimado": {
+            "type": "string",
+            "nullable": true,
+            "description": "Costo estimado de reposición por libro (`libros.costo_estimado`).",
+            "example": "450.00"
           },
           "extraidoDeApi": {
             "type": "boolean",
@@ -4393,6 +4469,7 @@
           "urlRecursoDigital",
           "categoriaId",
           "categoria",
+          "costoEstimado",
           "extraidoDeApi",
           "registradoPorId",
           "createdAt",
@@ -4605,7 +4682,7 @@
           "portadaUrl": {
             "type": "string",
             "description": "Enlace a la imagen de portada (`libros.portada_url`).",
-            "example": "/assets/images/book-placeholder.webp"
+            "example": "/images/book-placeholder.svg"
           },
           "formato": {
             "description": "Tipo de material (`libros.formato`: 'FISICO' o 'DIGITAL').",
@@ -4630,6 +4707,12 @@
             "nullable": true,
             "description": "Nombre de la categoría temática asignada (`categorias.nombre`).",
             "example": "Tecnología"
+          },
+          "costoEstimado": {
+            "type": "string",
+            "nullable": true,
+            "description": "Costo estimado de reposición por libro (`libros.costo_estimado`).",
+            "example": "450.00"
           },
           "extraidoDeApi": {
             "type": "boolean",
@@ -4689,6 +4772,7 @@
           "urlRecursoDigital",
           "categoriaId",
           "categoria",
+          "costoEstimado",
           "extraidoDeApi",
           "registradoPorId",
           "createdAt",
@@ -4745,6 +4829,83 @@
           }
         },
         "required": ["data", "meta"]
+      },
+      "PhysicalLocationItemDto": {
+        "type": "object",
+        "properties": {
+          "pasillo": {
+            "type": "string",
+            "description": "Nombre del pasillo físico normalizado (`ejemplares.pasillo`).",
+            "example": "Pasillo A-1"
+          },
+          "estante": {
+            "type": "string",
+            "description": "Identificador del estante dentro del pasillo (`ejemplares.estante`).",
+            "example": "Estante 2"
+          },
+          "nivelRepisa": {
+            "type": "string",
+            "nullable": true,
+            "description": "Nivel o fila de la repisa cuando existe (`ejemplares.nivel_repisa`).",
+            "example": "Nivel B"
+          },
+          "totalEjemplares": {
+            "type": "number",
+            "description": "Cantidad de ejemplares ubicados en esa combinación exacta.",
+            "example": 4
+          }
+        },
+        "required": ["pasillo", "estante", "nivelRepisa", "totalEjemplares"]
+      },
+      "BookLocationsResponseDto": {
+        "type": "object",
+        "properties": {
+          "estantesPorPasillo": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Mapa de estantes únicos agrupados por pasillo.",
+            "example": {
+              "Pasillo A-1": ["Estante 1", "Estante 2"]
+            }
+          },
+          "pasillos": {
+            "description": "Lista ordenada y sin duplicados de pasillos registrados.",
+            "example": ["Pasillo A-1", "Pasillo B-3"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "estantes": {
+            "description": "Lista global ordenada y sin duplicados de estantes registrados.",
+            "example": ["Estante 1", "Estante 2"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "niveles": {
+            "description": "Lista ordenada y sin duplicados de niveles/repisas no vacíos.",
+            "example": ["Nivel A", "Nivel B"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ubicaciones": {
+            "description": "Combinaciones distintas de pasillo, estante y nivel ordenadas alfabéticamente.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhysicalLocationItemDto"
+            }
+          }
+        },
+        "required": ["estantesPorPasillo", "pasillos", "estantes", "niveles", "ubicaciones"]
       },
       "UpdateCopyStatusDto": {
         "type": "object",
@@ -4905,6 +5066,12 @@
             "description": "Categoría temática principal asignada al libro.",
             "example": "Tecnología",
             "maxLength": 80
+          },
+          "costoEstimado": {
+            "type": "string",
+            "nullable": true,
+            "description": "Costo estimado de reposición del libro (`libros.costo_estimado`), acotado entre $0.00 y $50,000.00 MXN.",
+            "example": "450.00"
           }
         }
       },

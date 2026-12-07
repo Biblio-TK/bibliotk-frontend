@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import {
   AbstractControl,
   FormControl,
@@ -15,6 +23,7 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToastModule } from 'primeng/toast';
 import { AuthService } from '../../core/auth/auth.service';
+import { MfaStepUpService } from '../../core/auth/mfa-step-up.service';
 import { esCancelacionMfa } from '../../core/services/api-error.util';
 import { EjemplarPublicoDetalleDto } from '../../core/api/models/ejemplar-publico-detalle-dto';
 import { UpdateCopyStatusDto } from '../../core/api/models/update-copy-status-dto';
@@ -92,12 +101,29 @@ function requiresConditionObservation(control: AbstractControl): ValidationError
   styleUrl: './bibliotecario-dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BibliotecarioDashboardComponent {
+export class BibliotecarioDashboardComponent implements OnInit {
   protected readonly authService = inject(AuthService);
   protected readonly catalogService = inject(BookCatalogService);
+  protected readonly mfaStepUp = inject(MfaStepUpService);
   private readonly messageService = inject(MessageService);
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
+
+  constructor() {
+    effect(() => {
+      if ((this.mfaStepUp.solicitudNavegarConfiguracion?.() ?? 0) > 0) {
+        this.activeSection.set('CONFIG');
+      }
+    });
+  }
+
+  ngOnInit(): void {
+    void this.mfaStepUp.cargarEstadoMfa?.();
+  }
+
+  protected irAConfiguracionMfa(): void {
+    this.activeSection.set('CONFIG');
+  }
 
   protected readonly user = this.authService.currentUser;
   protected readonly currentYear = new Date().getFullYear();

@@ -18,6 +18,11 @@ export interface BookMetadataDto {
   categoria: string | null;
 
   /**
+   * Costo estimado de reposición registrado en catálogo local (`libros.costo_estimado`).
+   */
+  costoEstimado?: string | null;
+
+  /**
    * Sinopsis o descripción del libro (`libros.descripcion`).
    */
   descripcion: string | null;

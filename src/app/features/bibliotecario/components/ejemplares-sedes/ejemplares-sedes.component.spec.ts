@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 import { Api } from '../../../../core/api/api';
 import { getBookCopiesAdmin } from '../../../../core/api/fn/libros/get-book-copies-admin';
+import { getBookLocations } from '../../../../core/api/fn/libros/get-book-locations';
 import { getBooksInventory } from '../../../../core/api/fn/libros/get-books-inventory';
 import { updateBookCopyStatus } from '../../../../core/api/fn/libros/update-book-copy-status';
 import { MfaCanceladoError } from '../../../../core/services/api-error.util';
@@ -26,6 +27,14 @@ describe('EjemplaresSedesComponent', () => {
       autor: 'Erich Gamma',
       isbn: '9780201633610',
       formato: 'FISICO',
+    },
+    {
+      id: 'book-sin-copias',
+      titulo: 'Título sin ejemplares',
+      autor: 'Anónimo',
+      isbn: null,
+      formato: 'FISICO',
+      totalCopies: 0,
     },
   ];
 
@@ -90,6 +99,21 @@ describe('EjemplaresSedesComponent', () => {
             meta: { page: 1, limit: 100, totalItems: 2, totalPages: 1 },
           });
         }
+        if (fn === getBookLocations) {
+          return Promise.resolve({
+            pasillos: ['Pasillo A', 'Pasillo B', 'Pasillo C'],
+            estantes: ['Estante 1', 'Estante 2', 'Estante 3', 'Estante 9'],
+            estantesPorPasillo: {
+              'Pasillo A': ['Estante 1', 'Estante 2'],
+              'Pasillo B': ['Estante 1', 'Estante 3'],
+              'Pasillo C': ['Estante 9'],
+            },
+            niveles: ['Nivel 1', 'Nivel 2'],
+            ubicaciones: [
+              { pasillo: 'Pasillo C', estante: 'Estante 9', nivelRepisa: null, totalEjemplares: 1 },
+            ],
+          });
+        }
         if (fn === getBookCopiesAdmin) {
           const id = params?.id ?? '';
           const book = librosMock.find((b) => b.id === id);
@@ -121,6 +145,33 @@ describe('EjemplaresSedesComponent', () => {
   });
 
   afterEach(() => fixture.destroy());
+
+  it('arma los filtros con GET /libros/ubicaciones y no consulta títulos sin ejemplares', () => {
+    expect(invoke.mock.calls.filter(([fn]) => fn === getBookLocations)).toHaveLength(1);
+    const consultados = invoke.mock.calls
+      .filter(([fn]) => fn === getBookCopiesAdmin)
+      .map(([, params]) => (params as { id: string }).id);
+    expect(consultados).toEqual(['book-1', 'book-2']);
+
+    const opciones = (etiqueta: string): string[] =>
+      [...el().querySelectorAll(`select[aria-label="${etiqueta}"] option`)].map(
+        (o) => (o as HTMLOptionElement).value,
+      );
+    expect(opciones('Filtrar por pasillo')).toEqual([
+      'TODOS',
+      'Pasillo A',
+      'Pasillo B',
+      'Pasillo C',
+    ]);
+
+    const selectPasillo = el().querySelector<HTMLSelectElement>(
+      'select[aria-label="Filtrar por pasillo"]',
+    )!;
+    selectPasillo.value = 'Pasillo C';
+    selectPasillo.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(opciones('Filtrar por estante')).toEqual(['TODOS', 'Estante 9']);
+  });
 
   it('carga el desglose global de ejemplares y calcula métricas reales por estado', () => {
     const filas = el().querySelectorAll('[data-testid="fila-ejemplar-sede"]');

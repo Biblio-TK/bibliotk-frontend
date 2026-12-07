@@ -32,6 +32,14 @@
   overflow: hidden;
 }
 
+/* Un único botón de limpiar: se oculta la × nativa de WebKit/Chromium en type="search" */
+.busqueda-catalogo::-webkit-search-cancel-button,
+.busqueda-catalogo::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
 /* Fila de categorías con scroll táctil en móvil (Sin desbordamiento horizontal) */
 .cat-chip-scroll {
   scrollbar-width: none;

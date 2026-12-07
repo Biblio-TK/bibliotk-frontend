@@ -148,6 +148,17 @@ export const mfaStepUpInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((error: unknown) => {
+      if (estadoHttpDeError(error) === 403 && codigoDeError(error) === 'MFA_NOT_CONFIGURED') {
+        const solicitud = resolverAccionMfaStepUp(req.method, req.url);
+        stepUpService.notificarMfaNoConfigurado(
+          solicitud ?? {
+            accion: 'MFA_CODIGOS_RESPALDO',
+            etiquetaAmigable: 'Operación administrativa sensible',
+          },
+        );
+        return throwError(() => error);
+      }
+
       const esMfaRequerido =
         estadoHttpDeError(error) === 403 && codigoDeError(error) === 'MFA_REQUIRED';
 
