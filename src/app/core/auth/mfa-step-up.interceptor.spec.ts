@@ -14,9 +14,11 @@ describe('mfaStepUpInterceptor', () => {
   let http: HttpClient;
   let httpMock: HttpTestingController;
   const solicitarPrueba = vi.fn();
+  const notificarMfaNoConfigurado = vi.fn();
 
   beforeEach(() => {
     solicitarPrueba.mockReset();
+    notificarMfaNoConfigurado.mockReset();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([mfaStepUpInterceptor])),
@@ -25,6 +27,7 @@ describe('mfaStepUpInterceptor', () => {
           provide: MfaStepUpService,
           useValue: {
             solicitarPrueba,
+            notificarMfaNoConfigurado,
           },
         },
       ],
@@ -140,5 +143,27 @@ describe('mfaStepUpInterceptor', () => {
       err = e;
     }
     expect(esCancelacionMfa(err)).toBe(true);
+  });
+
+  it('intercepta 403 MFA_NOT_CONFIGURED sin abrir el prompt TOTP ni reintentar la petición', async () => {
+    const promesa = firstValueFrom(http.delete('/api/libros/libro-99'));
+
+    const req = httpMock.expectOne('/api/libros/libro-99');
+    req.flush(
+      {
+        statusCode: 403,
+        code: 'MFA_NOT_CONFIGURED',
+        message: 'Debes configurar MFA antes de realizar esta acción sensible.',
+      },
+      { status: 403, statusText: 'Forbidden' },
+    );
+
+    await expect(promesa).rejects.toMatchObject({ status: 403 });
+    expect(solicitarPrueba).not.toHaveBeenCalled();
+    expect(notificarMfaNoConfigurado).toHaveBeenCalledWith({
+      accion: 'LIBRO_BAJA',
+      recursoId: 'libro-99',
+      etiquetaAmigable: 'Dar de baja libro del catálogo',
+    });
   });
 });

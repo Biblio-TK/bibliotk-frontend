@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { BloquearCierreDialogoDirective } from '../../../shared/directives/bloquear-cierre-dialogo.directive';
@@ -16,6 +23,10 @@ export class MfaStepUpDialogComponent {
 
   protected readonly usarCodigoRespaldo = signal(false);
   protected readonly errorValidacionLocal = signal<string | null>(null);
+  protected readonly esModoNoConfigurado = computed(() => {
+    const bloqueo = this.stepUp.bloqueoNoConfigurado?.() ?? null;
+    return bloqueo !== null && !this.stepUp.solicitudActiva();
+  });
 
   protected readonly form = new FormGroup({
     codigo: new FormControl('', {
@@ -48,7 +59,16 @@ export class MfaStepUpDialogComponent {
       return;
     }
     this.errorValidacionLocal.set(null);
+    if (this.esModoNoConfigurado()) {
+      this.stepUp.cerrarAvisoNoConfigurado?.();
+      return;
+    }
     this.stepUp.cancelar();
+  }
+
+  protected async irAConfigurarMfa(): Promise<void> {
+    this.errorValidacionLocal.set(null);
+    await this.stepUp.irAConfigurarMfa?.();
   }
 
   protected async autorizar(): Promise<void> {
