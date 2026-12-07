@@ -1,13 +1,12 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Api } from '../../core/api/api';
+import { crearSolicitudAutoprestamo } from '../../core/api/fn/autoprestamo/crear-solicitud-autoprestamo';
 import { previsualizarEjemplarPrestamo } from '../../core/api/fn/prestamos/previsualizar-ejemplar-prestamo';
-import { registrarPrestamo } from '../../core/api/fn/prestamos/registrar-prestamo';
 import { obtenerMiCredencial } from '../../core/api/fn/usuarios/obtener-mi-credencial';
+import type { EjemplarSolicitudAutoprestamoDto } from '../../core/api/models/ejemplar-solicitud-autoprestamo-dto';
 import type { MiCredencialDigitalResponseDto } from '../../core/api/models/mi-credencial-digital-response-dto';
-import type { PrestamoDetalladoDto } from '../../core/api/models/prestamo-detallado-dto';
 import type { PreviewEjemplarPrestamoDto } from '../../core/api/models/preview-ejemplar-prestamo-dto';
 import { mensajeDeError } from '../../core/services/api-error.util';
-import { folioDe } from './ticket-autoprestamo';
 
 export interface Elegibilidad {
   habilitado: boolean;
@@ -29,16 +28,16 @@ export interface LibroEnBandeja {
   libroId: string;
 }
 
-export interface FalloAutoprestamo {
-  identificador: string;
-  mensaje: string;
-}
-
+/**
+ * Comprobante de una solicitud de autopréstamo PENDIENTE: no es un préstamo válido
+ * hasta que el bibliotecario autorice la salida en mostrador.
+ */
 export interface TicketAutoprestamo {
+  solicitudId: string;
   folio: string;
   emitido: string;
-  prestamos: PrestamoDetalladoDto[];
-  fallidos: FalloAutoprestamo[];
+  expiraEn: string;
+  ejemplares: EjemplarSolicitudAutoprestamoDto[];
 }
 
 const ISBN = /^(97[89])?\d{9}[\dX]$/i;
@@ -138,45 +137,36 @@ export class AutoprestamoService {
     this.bandeja.update((actual) => actual.filter((item) => item.identificador !== identificador));
   }
 
-  /** Crea un préstamo por libro. Devuelve `null` si ya hay una confirmación en curso. */
+  /**
+   * Genera la solicitud de autopréstamo pendiente (folio `AP-…`) con todos los libros de la
+   * bandeja. No crea préstamos: el bibliotecario los genera al autorizar la salida.
+   * Devuelve `null` si ya hay una confirmación en curso y lanza un error legible si el
+   * servidor la rechaza, conservando la bandeja para corregirla.
+   */
   async confirmar(): Promise<TicketAutoprestamo | null> {
-    const expediente = this.expediente();
-    if (this.confirmando() || !expediente || this.bandeja().length === 0) {
+    if (this.confirmando() || !this.expediente() || this.bandeja().length === 0) {
       return null;
     }
 
     this.confirmando.set(true);
-    const prestamos: PrestamoDetalladoDto[] = [];
-    const fallidos: FalloAutoprestamo[] = [];
-    const enviados = this.bandeja();
     try {
-      for (const item of enviados) {
-        try {
-          prestamos.push(
-            await this.api.invoke(registrarPrestamo, {
-              body: {
-                identificadorUsuario: expediente.usuario.matriculaOIdentificador,
-                identificadorEjemplar: item.identificador,
-              },
-            }),
-          );
-        } catch (error: unknown) {
-          fallidos.push({
-            identificador: item.identificador,
-            mensaje: mensajeDeError(error, 'No fue posible registrar este libro.'),
-          });
-        }
-      }
-
+      const solicitud = await this.api.invoke(crearSolicitudAutoprestamo, {
+        body: { ejemplares: this.bandeja().map((item) => item.identificador) },
+      });
+      this.bandeja.set([]);
       await this.refrescarExpediente();
-      const sinPrestar = new Set(fallidos.map((f) => f.identificador));
-      this.bandeja.set(enviados.filter((item) => sinPrestar.has(item.identificador)));
       return {
-        folio: folioDe(prestamos.map((p) => p.id)),
-        emitido: new Date().toISOString(),
-        prestamos,
-        fallidos,
+        solicitudId: solicitud.id,
+        folio: solicitud.folio,
+        emitido: solicitud.createdAt,
+        expiraEn: solicitud.expiraEn,
+        ejemplares: solicitud.ejemplares,
       };
+    } catch (error: unknown) {
+      throw new Error(
+        mensajeDeError(error, 'No fue posible generar tu solicitud. Acude al mostrador.'),
+        { cause: error },
+      );
     } finally {
       this.confirmando.set(false);
     }

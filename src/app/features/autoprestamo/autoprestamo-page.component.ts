@@ -13,13 +13,19 @@ import { BarcodeScannerModalComponent } from '../catalogacion/components/barcode
 import { LectorNavbarComponent } from '../lector/components/lector-navbar/lector-navbar.component';
 import { AutoprestamoService, type TicketAutoprestamo } from './autoprestamo.service';
 import { SesionKioscoService } from './sesion-kiosco.service';
-import { type FalloAutoprestamo } from './autoprestamo.service';
-import { TicketPdfService } from './ticket-pdf.service';
+import {
+  AVISO_TICKET_PENDIENTE,
+  ESTADO_TICKET_PENDIENTE,
+  TicketPdfService,
+} from './ticket-pdf.service';
 import { ArchivoUrlPipe } from '../../shared/pipes/archivo-url.pipe';
 
 export { INACTIVIDAD_MS } from './sesion-kiosco.service';
 
-/** Autopréstamo en dos pasos con ticket digital (Wireframe 15.A.4). */
+/**
+ * Autopréstamo en dos pasos con ticket digital (Wireframe 15.A.4). Al finalizar se genera
+ * una solicitud pendiente: los préstamos se crean cuando el bibliotecario autoriza la salida.
+ */
 @Component({
   selector: 'app-autoprestamo-page',
   standalone: true,
@@ -46,7 +52,9 @@ export class AutoprestamoPageComponent implements OnInit {
   protected readonly ticket = signal<TicketAutoprestamo | null>(null);
   protected readonly qrTicket = signal<string | null>(null);
   protected readonly fotoFallida = signal<boolean>(false);
-  protected readonly noPrestados = signal<FalloAutoprestamo[]>([]);
+  protected readonly errorConfirmacion = signal<string | null>(null);
+  protected readonly estadoPendiente = ESTADO_TICKET_PENDIENTE;
+  protected readonly avisoPendiente = AVISO_TICKET_PENDIENTE;
 
   protected readonly usuario = computed(() => this.autoprestamo.expediente()?.usuario ?? null);
   protected readonly elegibilidad = this.autoprestamo.elegibilidad;
@@ -98,12 +106,17 @@ export class AutoprestamoPageComponent implements OnInit {
   }
 
   protected async finalizar(): Promise<void> {
-    const ticket = await this.autoprestamo.confirmar();
-    if (!ticket) {
+    this.errorConfirmacion.set(null);
+    let ticket: TicketAutoprestamo | null;
+    try {
+      ticket = await this.autoprestamo.confirmar();
+    } catch (error: unknown) {
+      this.errorConfirmacion.set(
+        error instanceof Error ? error.message : 'No fue posible generar tu solicitud.',
+      );
       return;
     }
-    this.noPrestados.set(ticket.fallidos);
-    if (ticket.prestamos.length === 0) {
+    if (!ticket) {
       return;
     }
     this.ticket.set(ticket);
@@ -141,7 +154,7 @@ export class AutoprestamoPageComponent implements OnInit {
   protected async nuevoAutoprestamo(): Promise<void> {
     this.ticket.set(null);
     this.qrTicket.set(null);
-    this.noPrestados.set([]);
+    this.errorConfirmacion.set(null);
     await this.autoprestamo.iniciar();
   }
 

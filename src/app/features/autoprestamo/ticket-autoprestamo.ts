@@ -1,26 +1,17 @@
-/** Contenido del QR del ticket de autopréstamo: prefijo y los ids de los préstamos. */
+/** Contenido del QR del ticket de autopréstamo: prefijo y el folio de la solicitud pendiente. */
 const PREFIJO = 'BIBLIOTK-AP:';
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FOLIO = /^AP-[0-9A-F]{4,16}$/i;
 
-export function codificarTicket(idsPrestamo: readonly string[]): string {
-  return `${PREFIJO}${idsPrestamo.join(',')}`;
+export function codificarTicket(folio: string): string {
+  return `${PREFIJO}${folio}`;
 }
 
-/** Devuelve los ids del ticket, o `null` si el texto no es un ticket de Biblio-TK. */
-export function leerTicket(texto: string): string[] | null {
+/**
+ * Devuelve el folio (`AP-…`) del QR o del texto escrito en mostrador,
+ * o `null` si el texto no es un ticket de autopréstamo de Biblio-TK.
+ */
+export function leerTicket(texto: string): string | null {
   const limpio = texto.trim();
-  if (!limpio.startsWith(PREFIJO)) {
-    return null;
-  }
-
-  const ids = limpio
-    .slice(PREFIJO.length)
-    .split(',')
-    .map((id) => id.trim())
-    .filter((id) => id.length > 0);
-  return ids.length > 0 && ids.every((id) => UUID.test(id)) ? ids : null;
-}
-
-export function folioDe(idsPrestamo: readonly string[]): string {
-  return `AP-${(idsPrestamo[0] ?? '').slice(0, 8).toUpperCase()}`;
+  const folio = limpio.startsWith(PREFIJO) ? limpio.slice(PREFIJO.length).trim() : limpio;
+  return FOLIO.test(folio) ? folio.toUpperCase() : null;
 }

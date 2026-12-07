@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { Api } from '../../core/api/api';
+import { crearSolicitudAutoprestamo } from '../../core/api/fn/autoprestamo/crear-solicitud-autoprestamo';
 import { getBooksInventory } from '../../core/api/fn/libros/get-books-inventory';
 import { previsualizarEjemplarPrestamo } from '../../core/api/fn/prestamos/previsualizar-ejemplar-prestamo';
 import { registrarPrestamo } from '../../core/api/fn/prestamos/registrar-prestamo';
 import { obtenerMiCredencial } from '../../core/api/fn/usuarios/obtener-mi-credencial';
 import type { MiCredencialDigitalResponseDto } from '../../core/api/models/mi-credencial-digital-response-dto';
-import { crearPrestamo } from '../lector/testing/prestamos.fixture';
 import { AutoprestamoService } from './autoprestamo.service';
+import { crearEjemplarSolicitud, crearSolicitud, FOLIO } from './testing/solicitud.fixture';
 import {
   CODIGO_INEXISTENTE,
   CODIGO_PRESTADO,
@@ -62,25 +63,26 @@ describe('AutoprestamoService', () => {
     expediente = credencial();
     invoke.mockReset();
     invoke.mockImplementation(
-      (fn: unknown, params?: { body?: { identificadorEjemplar: string }; codigo?: string }) => {
+      (fn: unknown, params?: { body?: { ejemplares: string[] }; codigo?: string }) => {
         if (fn === obtenerMiCredencial) {
           return Promise.resolve(expediente);
         }
         if (fn === previsualizarEjemplarPrestamo) {
           return responderVistaPrevia(params?.codigo ?? '');
         }
-        if (fn === registrarPrestamo) {
-          const codigo = params?.body?.identificadorEjemplar ?? '';
-          if (codigo === 'BTK-2026-ROTO') {
+        if (fn === crearSolicitudAutoprestamo) {
+          const codigos = params?.body?.ejemplares ?? [];
+          if (codigos.includes('BTK-2026-ROTO')) {
             return Promise.reject({
               status: 409,
-              error: { message: 'El ejemplar no está disponible.' },
+              error: { message: 'El ejemplar BTK-2026-ROTO no está disponible.' },
             });
           }
           return Promise.resolve(
-            crearPrestamo({
-              id: `p-${codigo}`,
-              ejemplar: { ...crearPrestamo().ejemplar, codigoInventario: codigo },
+            crearSolicitud({
+              ejemplares: codigos.map((codigo, i) =>
+                crearEjemplarSolicitud({ id: `det-${i}`, codigoInventario: codigo }),
+              ),
             }),
           );
         }
@@ -213,18 +215,27 @@ describe('AutoprestamoService', () => {
     expect(service.bandeja()).toEqual([]);
   });
 
-  it('confirma un préstamo por libro con la matrícula y arma el ticket', async () => {
+  it('genera una solicitud pendiente con todos los libros sin registrar préstamos', async () => {
     await service.agregar('BTK-2026-777');
     await service.agregar('9780262033848');
 
     const ticket = await service.confirmar();
 
-    expect(llamadasA(registrarPrestamo).map(([, params]) => params)).toEqual([
-      { body: { identificadorUsuario: '20210482', identificadorEjemplar: 'BTK-2026-777' } },
-      { body: { identificadorUsuario: '20210482', identificadorEjemplar: 'BTK-2026-000' } },
+    expect(llamadasA(crearSolicitudAutoprestamo).map(([, params]) => params)).toEqual([
+      { body: { ejemplares: ['BTK-2026-777', 'BTK-2026-000'] } },
     ]);
-    expect(ticket?.prestamos.map((p) => p.id)).toEqual(['p-BTK-2026-777', 'p-BTK-2026-000']);
-    expect(ticket?.folio).toBe('AP-P-BTK-20');
+    expect(llamadasA(registrarPrestamo)).toHaveLength(0);
+    expect(ticket).toEqual(
+      expect.objectContaining({
+        folio: FOLIO,
+        emitido: '2026-12-07T17:00:00.000Z',
+        expiraEn: '2026-12-07T17:30:00.000Z',
+      }),
+    );
+    expect(ticket?.ejemplares.map((e) => e.codigoInventario)).toEqual([
+      'BTK-2026-777',
+      'BTK-2026-000',
+    ]);
     expect(service.bandeja()).toEqual([]);
   });
 
@@ -258,7 +269,7 @@ describe('AutoprestamoService', () => {
     liberar(undefined);
     await confirmacion;
     expect(service.confirmando()).toBe(false);
-    expect(llamadasA(registrarPrestamo)).toHaveLength(1);
+    expect(llamadasA(crearSolicitudAutoprestamo)).toHaveLength(1);
   });
 
   it('no muestra el expediente anterior mientras carga uno nuevo', async () => {
@@ -273,16 +284,17 @@ describe('AutoprestamoService', () => {
     expect(service.elegibilidad()?.habilitado).toBe(true);
   });
 
-  it('conserva los creados y reporta el que falló', async () => {
+  it('si el servidor rechaza la solicitud explica el motivo y conserva la bandeja', async () => {
     await service.agregar('BTK-2026-777');
     await service.agregar('BTK-2026-ROTO');
 
-    const ticket = await service.confirmar();
+    await expect(service.confirmar()).rejects.toThrow('BTK-2026-ROTO no está disponible');
 
-    expect(ticket?.prestamos).toHaveLength(1);
-    expect(ticket?.fallidos).toEqual([
-      { identificador: 'BTK-2026-ROTO', mensaje: 'El ejemplar no está disponible.' },
+    expect(service.bandeja().map((item) => item.identificador)).toEqual([
+      'BTK-2026-777',
+      'BTK-2026-ROTO',
     ]);
+    expect(service.confirmando()).toBe(false);
   });
 
   it('ignora una segunda confirmación simultánea', async () => {
@@ -290,8 +302,8 @@ describe('AutoprestamoService', () => {
 
     const [primera, segunda] = await Promise.all([service.confirmar(), service.confirmar()]);
 
-    expect(llamadasA(registrarPrestamo)).toHaveLength(1);
-    expect(primera?.prestamos).toHaveLength(1);
+    expect(llamadasA(crearSolicitudAutoprestamo)).toHaveLength(1);
+    expect(primera?.ejemplares).toHaveLength(1);
     expect(segunda).toBeNull();
   });
 });
