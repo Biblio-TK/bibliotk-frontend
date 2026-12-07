@@ -79,8 +79,8 @@ export class LandingComponent implements AfterViewInit {
       video.muted = true;
       video.defaultMuted = true;
       video.playsInline = true;
-      video.load();
-      video.play().catch(() => undefined);
+      video.load?.();
+      video.play()?.catch(() => undefined);
     });
   });
 
@@ -148,7 +148,10 @@ export class LandingComponent implements AfterViewInit {
       return;
     }
 
-    this.reducedMotion.set(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    this.reducedMotion.set(
+      typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    );
     setTimeout(() => this.isMounted.set(true), 60);
 
     this.startHeroVideo();
@@ -166,11 +169,11 @@ export class LandingComponent implements AfterViewInit {
     video.defaultMuted = true;
     video.playsInline = true;
 
-    video.play().catch(() => {
+    video.play()?.catch(() => {
       const onFirstInteraction = (): void => {
         this.videoRef()
           ?.nativeElement.play()
-          .catch(() => undefined);
+          ?.catch(() => undefined);
       };
       window.addEventListener('click', onFirstInteraction, { once: true, passive: true });
       window.addEventListener('scroll', onFirstInteraction, { once: true, passive: true });
@@ -184,9 +187,9 @@ export class LandingComponent implements AfterViewInit {
           return;
         }
         if (entry?.isIntersecting) {
-          currentVideo.play().catch(() => undefined);
+          currentVideo.play()?.catch(() => undefined);
         } else {
-          currentVideo.pause();
+          currentVideo.pause?.();
         }
       });
       io.observe(video);
@@ -196,12 +199,15 @@ export class LandingComponent implements AfterViewInit {
 
   /** Revela bloques marcados con [data-reveal] y dispara contadores. */
   private setupScrollReveal(): void {
-    if (typeof IntersectionObserver === 'undefined') {
-      return;
-    }
     const targets = this.host.nativeElement.querySelectorAll<HTMLElement>(
       '[data-reveal], [data-count-up]',
     );
+
+    if (typeof IntersectionObserver === 'undefined' || this.reducedMotion()) {
+      targets.forEach((t) => t.classList.add('is-visible'));
+      return;
+    }
+
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -217,7 +223,7 @@ export class LandingComponent implements AfterViewInit {
           io.unobserve(el);
         }
       },
-      { threshold: 0.16, rootMargin: '0px 0px -6% 0px' },
+      { threshold: 0.05, rootMargin: '0px 0px -2% 0px' },
     );
     targets.forEach((t) => io.observe(t));
     this.revealReady.set(true);
@@ -284,7 +290,13 @@ export class LandingComponent implements AfterViewInit {
   private setupHeroTilt(): void {
     const hero = this.heroRef()?.nativeElement;
     const tilt = this.tiltRef()?.nativeElement;
-    if (!hero || !tilt || this.reducedMotion() || !window.matchMedia('(pointer: fine)').matches) {
+    if (
+      !hero ||
+      !tilt ||
+      this.reducedMotion() ||
+      typeof window.matchMedia !== 'function' ||
+      !window.matchMedia('(pointer: fine)').matches
+    ) {
       return;
     }
     let frame = 0;

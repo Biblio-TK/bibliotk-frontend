@@ -225,13 +225,19 @@ import { RouterLink } from '@angular/router';
       </svg>
 
       <div
-        class="mt-2 pt-4 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] font-mono text-ink-muted"
+        class="mt-2 pt-4 border-t border-line flex flex-col md:flex-row items-center justify-between gap-3 text-center md:text-left text-[11px] font-mono text-ink-muted"
       >
         <span>© {{ currentYear }} Biblio-TK · Universidad Tecnológica</span>
-        <div class="flex items-center gap-6 uppercase tracking-wider">
-          <a routerLink="/" class="hover:text-ink transition-colors">Inicio</a>
-          <a routerLink="/catalogo" class="hover:text-ink transition-colors">Catálogo</a>
-          <a routerLink="/login" class="hover:text-ink transition-colors">Acceso Estudiantil</a>
+        <div
+          class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 uppercase tracking-wider"
+        >
+          <a routerLink="/" class="hover:text-ink transition-colors whitespace-nowrap">Inicio</a>
+          <a routerLink="/catalogo" class="hover:text-ink transition-colors whitespace-nowrap"
+            >Catálogo</a
+          >
+          <a routerLink="/login" class="hover:text-ink transition-colors whitespace-nowrap"
+            >Acceso Estudiantil</a
+          >
         </div>
         <span>Acervo Académico &amp; Repositorio Institucional</span>
       </div>

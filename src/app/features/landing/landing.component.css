@@ -146,21 +146,33 @@
 }
 
 /* En Modo Día empuja los blancos a 255 para que multiply funda el papel al 100% con #ebe7df */
-.hero-integrated-media.is-day {
+.hero-media-blend.is-day {
   mix-blend-mode: multiply;
 }
 
-.hero-integrated-media.is-day video {
+.hero-media-blend.is-day video {
   filter: brightness(1.05) contrast(1.06) saturate(1.04);
 }
 
 /* En Modo Noche usa directamente /video-hero-noche-true.mp4 con las mismas directivas de integración */
-.hero-integrated-media.is-night {
+.hero-media-blend.is-night {
   mix-blend-mode: lighten;
 }
 
-.hero-integrated-media.is-night video {
+.hero-media-blend.is-night video {
   filter: contrast(1.04) saturate(1.08);
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  .tilt-frame {
+    transform: none;
+    transform-style: flat;
+  }
+
+  .animate-float-robot {
+    animation: none;
+    will-change: auto;
+  }
 }
 
 /* ------------------------------------------------------------------------- */
@@ -319,33 +331,21 @@
 /* ------------------------------------------------------------------------- */
 [data-reveal] {
   transition:
-    opacity 0.85s var(--ease-out-expo),
-    transform 0.85s var(--ease-out-expo),
-    filter 0.85s var(--ease-out-expo);
+    opacity 0.75s var(--ease-out-expo),
+    transform 0.75s var(--ease-out-expo),
+    filter 0.75s var(--ease-out-expo);
+}
+
+@media (min-width: 768px) {
+  [data-reveal] {
+    transition-delay: calc(var(--i, 0) * 80ms);
+  }
 }
 
 :host.reveal-ready [data-reveal]:not(.is-visible) {
   opacity: 0;
-  transform: translateY(24px);
-  filter: blur(6px);
-}
-
-:host.reveal-ready [data-reveal] .reveal-child {
-  transition:
-    opacity 0.85s var(--ease-out-expo),
-    transform 0.85s var(--ease-out-expo);
-  transition-delay: calc(var(--i, 0) * 100ms);
-}
-
-:host.reveal-ready [data-reveal]:not(.is-visible) .reveal-child {
-  opacity: 0;
-  transform: translateY(28px) scale(0.98);
-}
-
-:host.reveal-ready [data-reveal]:has(.reveal-child):not(.is-visible) {
-  opacity: 1;
-  transform: none;
-  filter: none;
+  transform: translateY(20px);
+  filter: blur(4px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -361,8 +361,7 @@
     transform: none;
   }
 
-  :host.reveal-ready [data-reveal]:not(.is-visible),
-  :host.reveal-ready [data-reveal]:not(.is-visible) .reveal-child {
+  :host.reveal-ready [data-reveal]:not(.is-visible) {
     transform: none;
     filter: none;
   }

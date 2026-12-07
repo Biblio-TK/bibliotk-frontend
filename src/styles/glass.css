@@ -103,20 +103,36 @@
 }
 
 @media (max-width: 767px) {
-  .liquid-glass-vignette {
+  .liquid-glass-vignette,
+  .parallax-liquid-vignette {
+    display: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .liquid-glass-vignette,
+  .parallax-liquid-vignette {
+    -webkit-backdrop-filter: blur(10px) saturate(135%);
+    backdrop-filter: blur(10px) saturate(135%);
     -webkit-mask-image: linear-gradient(
       90deg,
-      rgba(0, 0, 0, 0.7) 0%,
+      rgba(0, 0, 0, 0.72) 0%,
+      rgba(0, 0, 0, 0.28) 1.8%,
       transparent 3.5%,
       transparent 96.5%,
-      rgba(0, 0, 0, 0.7) 100%
+      rgba(0, 0, 0, 0.28) 98.2%,
+      rgba(0, 0, 0, 0.72) 100%
     );
     mask-image: linear-gradient(
       90deg,
-      rgba(0, 0, 0, 0.7) 0%,
+      rgba(0, 0, 0, 0.72) 0%,
+      rgba(0, 0, 0, 0.28) 1.8%,
       transparent 3.5%,
       transparent 96.5%,
-      rgba(0, 0, 0, 0.7) 100%
+      rgba(0, 0, 0, 0.28) 98.2%,
+      rgba(0, 0, 0, 0.72) 100%
     );
   }
 }

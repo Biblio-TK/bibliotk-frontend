@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   effect,
@@ -100,6 +101,9 @@ function requiresConditionObservation(control: AbstractControl): ValidationError
   templateUrl: './bibliotecario-dashboard.component.html',
   styleUrl: './bibliotecario-dashboard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown.escape)': 'cerrarMenuMovil()',
+  },
 })
 export class BibliotecarioDashboardComponent implements OnInit {
   protected readonly authService = inject(AuthService);
@@ -108,21 +112,53 @@ export class BibliotecarioDashboardComponent implements OnInit {
   private readonly messageService = inject(MessageService);
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly menuMovilAbierto = signal<boolean>(false);
 
   constructor() {
     effect(() => {
       if ((this.mfaStepUp.solicitudNavegarConfiguracion?.() ?? 0) > 0) {
         this.activeSection.set('CONFIG');
+        this.menuMovilAbierto.set(false);
       }
     });
+
+    if (typeof window !== 'undefined') {
+      const onResize = (): void => {
+        if (window.innerWidth >= 768 && this.menuMovilAbierto()) {
+          this.menuMovilAbierto.set(false);
+        }
+      };
+      window.addEventListener('resize', onResize, { passive: true });
+      this.destroyRef.onDestroy(() => window.removeEventListener('resize', onResize));
+    }
   }
 
   ngOnInit(): void {
     void this.mfaStepUp.cargarEstadoMfa?.();
   }
 
+  protected toggleMenuMovil(): void {
+    this.menuMovilAbierto.update((abierto) => !abierto);
+  }
+
+  protected cerrarMenuMovil(): void {
+    if (this.menuMovilAbierto()) {
+      this.menuMovilAbierto.set(false);
+    }
+  }
+
+  protected seleccionarSeccion(seccion: DashboardSection): void {
+    if (seccion === 'INVENTARIO') {
+      this.selectedDetailBookId.set(null);
+    }
+    this.activeSection.set(seccion);
+    this.menuMovilAbierto.set(false);
+  }
+
   protected irAConfiguracionMfa(): void {
-    this.activeSection.set('CONFIG');
+    this.seleccionarSeccion('CONFIG');
   }
 
   protected readonly user = this.authService.currentUser;
@@ -214,17 +250,17 @@ export class BibliotecarioDashboardComponent implements OnInit {
   }
 
   protected openNewBookModal(): void {
-    this.activeSection.set('ALTA_MATERIAL');
+    this.seleccionarSeccion('ALTA_MATERIAL');
   }
 
   protected openBookDetail(book: BookExtendedItem): void {
     this.selectedDetailBookId.set(book.id);
     this.activeSection.set('DETALLE_LIBRO');
+    this.menuMovilAbierto.set(false);
   }
 
   protected closeBookDetail(): void {
-    this.selectedDetailBookId.set(null);
-    this.activeSection.set('INVENTARIO');
+    this.seleccionarSeccion('INVENTARIO');
   }
 
   protected async openStatusModal(book: BookExtendedItem): Promise<void> {
