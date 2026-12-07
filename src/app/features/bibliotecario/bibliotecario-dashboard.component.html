@@ -5,24 +5,57 @@
 <div
   class="min-h-screen bg-[#0f172a] text-slate-100 flex font-sans selection:bg-indigo-500 selection:text-white"
 >
+  <!-- Backdrop móvil para cerrar drawer -->
+  @if (menuMovilAbierto()) {
+    <div
+      data-testid="backdrop-menu-bibliotecario"
+      (click)="cerrarMenuMovil()"
+      class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs md:hidden"
+      aria-hidden="true"
+    ></div>
+  }
+
   <!-- ==================== SIDEBAR DE NAVEGACIÓN ==================== -->
   <aside
-    class="w-64 bg-[#111827] border-r border-slate-800 shrink-0 hidden md:flex flex-col justify-between"
+    id="bibliotecario-sidebar"
+    data-testid="sidebar-bibliotecario"
+    [class.translate-x-0]="menuMovilAbierto()"
+    [class.-translate-x-full]="!menuMovilAbierto()"
+    [class.pointer-events-none]="!menuMovilAbierto()"
+    [class.invisible]="!menuMovilAbierto()"
+    class="fixed inset-y-0 left-0 z-50 w-64 max-w-[82vw] bg-[#111827] border-r border-slate-800 shrink-0 flex flex-col justify-between overflow-y-auto transition-transform duration-300 ease-out md:static md:z-auto md:translate-x-0 md:pointer-events-auto md:visible"
   >
     <div>
       <!-- Brand Logo -->
-      <div class="h-18 px-6 flex items-center gap-3 border-b border-slate-800/80">
-        <div class="w-9 h-9 rounded-xl bg-linear-to-tr from-blue-600 to-indigo-600 p-0.5 shadow-md">
-          <img src="/logo.png" alt="Biblio-TK" class="w-full h-full object-contain" />
+      <div
+        class="h-18 px-5 sm:px-6 flex items-center justify-between gap-3 border-b border-slate-800/80"
+      >
+        <div class="flex items-center gap-3">
+          <div
+            class="w-9 h-9 rounded-xl bg-linear-to-tr from-blue-600 to-indigo-600 p-0.5 shadow-md"
+          >
+            <img src="/logo.png" alt="Biblio-TK" class="w-full h-full object-contain" />
+          </div>
+          <div>
+            <span class="font-serif text-xl font-bold tracking-tight text-white block leading-none">
+              Biblio<span class="text-indigo-400">-TK</span>
+            </span>
+            <span
+              class="text-[9px] uppercase font-mono tracking-widest text-slate-400 font-semibold"
+            >
+              Portal Bibliotecario
+            </span>
+          </div>
         </div>
-        <div>
-          <span class="font-serif text-xl font-bold tracking-tight text-white block leading-none">
-            Biblio<span class="text-indigo-400">-TK</span>
-          </span>
-          <span class="text-[9px] uppercase font-mono tracking-widest text-slate-400 font-semibold">
-            Portal Bibliotecario
-          </span>
-        </div>
+        <button
+          type="button"
+          data-testid="btn-cerrar-menu-bibliotecario"
+          (click)="cerrarMenuMovil()"
+          aria-label="Cerrar menú de navegación"
+          class="md:hidden w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
+        >
+          <i class="pi pi-times text-xs" aria-hidden="true"></i>
+        </button>
       </div>
 
       <!-- Navigation Menu -->
@@ -36,7 +69,7 @@
           </span>
           <button
             type="button"
-            (click)="activeSection.set('MOSTRADOR')"
+            (click)="seleccionarSeccion('MOSTRADOR')"
             [class.bg-indigo-600]="activeSection() === 'MOSTRADOR'"
             [class.text-white]="activeSection() === 'MOSTRADOR'"
             [class.text-slate-400]="activeSection() !== 'MOSTRADOR'"
@@ -47,7 +80,7 @@
           </button>
           <button
             type="button"
-            (click)="activeSection.set('VALIDAR_AUTOPRESTAMO')"
+            (click)="seleccionarSeccion('VALIDAR_AUTOPRESTAMO')"
             [class.bg-indigo-600]="activeSection() === 'VALIDAR_AUTOPRESTAMO'"
             [class.text-white]="activeSection() === 'VALIDAR_AUTOPRESTAMO'"
             [class.text-slate-400]="activeSection() !== 'VALIDAR_AUTOPRESTAMO'"
@@ -69,7 +102,7 @@
           <div class="space-y-1">
             <button
               type="button"
-              (click)="closeBookDetail()"
+              (click)="seleccionarSeccion('INVENTARIO')"
               [class.bg-indigo-600]="
                 activeSection() === 'INVENTARIO' || activeSection() === 'DETALLE_LIBRO'
               "
@@ -87,7 +120,7 @@
 
             <button
               type="button"
-              (click)="activeSection.set('ALTA_MATERIAL')"
+              (click)="seleccionarSeccion('ALTA_MATERIAL')"
               [class.bg-indigo-600]="activeSection() === 'ALTA_MATERIAL'"
               [class.text-white]="activeSection() === 'ALTA_MATERIAL'"
               [class.text-slate-400]="activeSection() !== 'ALTA_MATERIAL'"
@@ -101,7 +134,7 @@
 
             <button
               type="button"
-              (click)="activeSection.set('SEDES')"
+              (click)="seleccionarSeccion('SEDES')"
               [class.bg-indigo-600]="activeSection() === 'SEDES'"
               [class.text-white]="activeSection() === 'SEDES'"
               [class.text-slate-400]="activeSection() !== 'SEDES'"
@@ -123,6 +156,7 @@
           <div class="space-y-1">
             <a
               routerLink="/catalogo"
+              (click)="cerrarMenuMovil()"
               class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:bg-slate-800/80 hover:text-white transition-colors cursor-pointer text-left"
             >
               <i class="pi pi-book text-xs text-blue-400"></i>
@@ -130,7 +164,7 @@
             </a>
             <button
               type="button"
-              (click)="activeSection.set('ALUMNOS')"
+              (click)="seleccionarSeccion('ALUMNOS')"
               [class.bg-indigo-600]="activeSection() === 'ALUMNOS'"
               [class.text-white]="activeSection() === 'ALUMNOS'"
               [class.text-slate-400]="activeSection() !== 'ALUMNOS'"
@@ -141,7 +175,7 @@
             </button>
             <button
               type="button"
-              (click)="activeSection.set('MULTAS')"
+              (click)="seleccionarSeccion('MULTAS')"
               [class.bg-indigo-600]="activeSection() === 'MULTAS'"
               [class.text-white]="activeSection() === 'MULTAS'"
               [class.text-slate-400]="activeSection() !== 'MULTAS'"
@@ -164,7 +198,7 @@
           <div class="space-y-1">
             <button
               type="button"
-              (click)="activeSection.set('BUFFER_LOCAL')"
+              (click)="seleccionarSeccion('BUFFER_LOCAL')"
               [class.bg-indigo-600]="activeSection() === 'BUFFER_LOCAL'"
               [class.text-white]="activeSection() === 'BUFFER_LOCAL'"
               [class.text-slate-400]="activeSection() !== 'BUFFER_LOCAL'"
@@ -185,7 +219,7 @@
             </button>
             <button
               type="button"
-              (click)="activeSection.set('CONFIG')"
+              (click)="seleccionarSeccion('CONFIG')"
               [class.bg-indigo-600]="activeSection() === 'CONFIG'"
               [class.text-white]="activeSection() === 'CONFIG'"
               [class.text-slate-400]="activeSection() !== 'CONFIG'"
@@ -220,10 +254,34 @@
   >
     <!-- Top Bar Header -->
     <header
-      class="h-18 bg-white border-b border-slate-200 px-6 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-30 shadow-xs dark:bg-slate-900 dark:border-slate-800"
+      class="h-18 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30 shadow-xs dark:bg-slate-900 dark:border-slate-800"
     >
-      <!-- Breadcrumbs & Quick Search -->
-      <div class="flex items-center gap-4 flex-1">
+      <!-- Hamburger (móvil), Breadcrumbs & Quick Search -->
+      <div class="flex items-center gap-2.5 sm:gap-4 flex-1 min-w-0">
+        <button
+          type="button"
+          data-testid="btn-menu-bibliotecario"
+          (click)="toggleMenuMovil()"
+          [attr.aria-expanded]="menuMovilAbierto()"
+          aria-controls="bibliotecario-sidebar"
+          [attr.aria-label]="
+            menuMovilAbierto() ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'
+          "
+          class="md:hidden w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 flex items-center justify-center shrink-0 transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          <i
+            class="pi text-sm"
+            [class]="menuMovilAbierto() ? 'pi-times' : 'pi-bars'"
+            aria-hidden="true"
+          ></i>
+        </button>
+
+        <span
+          class="md:hidden font-serif text-base font-bold tracking-tight text-slate-900 whitespace-nowrap dark:text-slate-100"
+        >
+          Biblio<span class="text-indigo-600 dark:text-indigo-400">-TK</span>
+        </span>
+
         <span
           class="text-xs uppercase font-mono font-bold tracking-wider text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100 hidden sm:inline-block dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/70"
         >
@@ -284,7 +342,7 @@
     </header>
 
     <!-- Main View Switcher -->
-    <main class="flex-1 p-6 sm:p-8 space-y-8 overflow-y-auto">
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-8 overflow-y-auto">
       @if (mfaStepUp.mostrarAvisoConfigurarMfa() && activeSection() !== 'CONFIG') {
         <div
           role="status"

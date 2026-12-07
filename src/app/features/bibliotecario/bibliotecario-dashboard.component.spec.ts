@@ -322,4 +322,46 @@ describe('BibliotecarioDashboardComponent: paginación y métricas reales', () =
     expect(fixture.componentInstance['activeSection']()).toBe('MULTAS');
     expect(widget?.querySelector('#notificaciones-circulacion-panel')).toBeNull();
   });
+
+  it('abre el menú lateral en móvil desde el botón hamburguesa, cambia de sección y cierra con backdrop o Escape', async () => {
+    const btnMenu = el().querySelector<HTMLButtonElement>('[data-testid="btn-menu-bibliotecario"]');
+    const sidebar = el().querySelector<HTMLElement>('[data-testid="sidebar-bibliotecario"]');
+
+    expect(btnMenu).not.toBeNull();
+    expect(btnMenu?.getAttribute('aria-expanded')).toBe('false');
+    expect(sidebar?.classList.contains('-translate-x-full')).toBe(true);
+    expect(el().querySelector('[data-testid="backdrop-menu-bibliotecario"]')).toBeNull();
+
+    btnMenu?.click();
+    fixture.detectChanges();
+
+    expect(btnMenu?.getAttribute('aria-expanded')).toBe('true');
+    expect(sidebar?.classList.contains('translate-x-0')).toBe(true);
+    expect(el().querySelector('[data-testid="backdrop-menu-bibliotecario"]')).not.toBeNull();
+
+    const btnMostrador = [...(sidebar?.querySelectorAll('button') ?? [])].find((b) =>
+      b.textContent?.includes('Préstamos y Devoluciones'),
+    );
+    expect(btnMostrador).toBeDefined();
+    btnMostrador?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance['activeSection']()).toBe('MOSTRADOR');
+    expect(fixture.componentInstance['menuMovilAbierto']()).toBe(false);
+    expect(el().querySelector('[data-testid="backdrop-menu-bibliotecario"]')).toBeNull();
+
+    btnMenu?.click();
+    fixture.detectChanges();
+    el().querySelector<HTMLElement>('[data-testid="backdrop-menu-bibliotecario"]')?.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance['menuMovilAbierto']()).toBe(false);
+
+    btnMenu?.click();
+    fixture.detectChanges();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance['menuMovilAbierto']()).toBe(false);
+  });
 });
