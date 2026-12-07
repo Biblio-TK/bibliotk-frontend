@@ -23,6 +23,11 @@ export interface BookDto {
   categoriaId: number | null;
 
   /**
+   * Costo estimado de reposición por libro (`libros.costo_estimado`).
+   */
+  costoEstimado: string | null;
+
+  /**
    * Fecha de registro inicial del libro (`libros.created_at`).
    */
   createdAt: string;

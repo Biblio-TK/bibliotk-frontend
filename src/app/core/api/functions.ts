@@ -33,6 +33,8 @@ export type { GetBooksInventory$Params as GetBooksInventory$Params } from './fn/
 export { getBooksInventory as getBooksInventory } from './fn/libros/get-books-inventory';
 export type { CreateBookInventoryBatch$Params as CreateBookInventoryBatch$Params } from './fn/libros/create-book-inventory-batch';
 export { createBookInventoryBatch as createBookInventoryBatch } from './fn/libros/create-book-inventory-batch';
+export type { GetBookLocations$Params as GetBookLocations$Params } from './fn/libros/get-book-locations';
+export { getBookLocations as getBookLocations } from './fn/libros/get-book-locations';
 export type { UpdateBookCopyStatus$Params as UpdateBookCopyStatus$Params } from './fn/libros/update-book-copy-status';
 export { updateBookCopyStatus as updateBookCopyStatus } from './fn/libros/update-book-copy-status';
 export type { GetBookCopiesAdmin$Params as GetBookCopiesAdmin$Params } from './fn/libros/get-book-copies-admin';

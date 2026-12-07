@@ -3,12 +3,26 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Api } from '../../../../core/api/api';
 import { createBookInventoryBatch } from '../../../../core/api/fn/libros/create-book-inventory-batch';
+import { getBookLocations } from '../../../../core/api/fn/libros/get-book-locations';
+import { lookupBookByIsbn } from '../../../../core/api/fn/libros/lookup-book-by-isbn';
+import type { CreateBookInventoryDto } from '../../../../core/api/models/create-book-inventory-dto';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { By } from '@angular/platform-browser';
 import { WebcamCoverModalComponent } from '../../components/webcam-cover-modal/webcam-cover-modal.component';
 import { BookIngestionPageComponent } from './book-ingestion-page.component';
 
 const DRAFT_STORAGE_KEY = 'bibliotk_alta_material_draft';
+
+const catalogoUbicaciones = {
+  pasillos: ['Pasillo A', 'Pasillo B'],
+  estantes: ['Estante 1', 'Estante 2'],
+  estantesPorPasillo: { 'Pasillo A': ['Estante 1', 'Estante 2'], 'Pasillo B': ['Estante 1'] },
+  niveles: ['Nivel 1'],
+  ubicaciones: [
+    { pasillo: 'Pasillo A', estante: 'Estante 2', nivelRepisa: 'Nivel 1', totalEjemplares: 12 },
+    { pasillo: 'Pasillo B', estante: 'Estante 1', nivelRepisa: null, totalEjemplares: 3 },
+  ],
+};
 
 describe('BookIngestionPageComponent (solo formato FISICO)', () => {
   let fixture: ComponentFixture<BookIngestionPageComponent>;
@@ -66,6 +80,29 @@ describe('BookIngestionPageComponent (solo formato FISICO)', () => {
             },
           ],
           reusedExistingBook: false,
+        });
+      }
+      if (fn === getBookLocations) {
+        return Promise.resolve(catalogoUbicaciones);
+      }
+      if (fn === lookupBookByIsbn) {
+        return Promise.resolve({
+          found: true,
+          source: 'LOCAL_DB',
+          metadata: {
+            isbn: '9781449373320',
+            titulo: 'Diseño de Sistemas',
+            autor: 'Martín Kleppmann',
+            subtitulo: null,
+            editorial: null,
+            anioPublicacion: 2017,
+            idioma: 'es',
+            numeroPaginas: null,
+            descripcion: null,
+            portadaUrl: null,
+            categoria: null,
+            costoEstimado: '680.00',
+          },
         });
       }
       return Promise.resolve({
@@ -174,5 +211,196 @@ describe('BookIngestionPageComponent (solo formato FISICO)', () => {
 
     const modal = fixture.debugElement.query(By.directive(WebcamCoverModalComponent));
     expect((modal.componentInstance as WebcamCoverModalComponent).initialMode()).toBe(modo);
+  });
+
+  describe('costo por libro, ubicaciones y código de inventario (#88)', () => {
+    const crear = async (): Promise<BookIngestionPageComponent> => {
+      fixture = TestBed.createComponent(BookIngestionPageComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return fixture.componentInstance;
+    };
+
+    const llenarBase = (comp: BookIngestionPageComponent, extra: Record<string, unknown> = {}) => {
+      comp['bookForm'].patchValue({
+        titulo: 'Diseño de Sistemas',
+        signaturaTopografica: '600 KLE.D 2026',
+        pasillo: 'Pasillo A',
+        estante: 'Estante 2',
+        nivelRepisa: 'Nivel 1',
+        ...extra,
+      });
+      fixture.detectChanges();
+    };
+
+    const bodyEnviado = (): CreateBookInventoryDto => {
+      const llamada = invoke.mock.calls.find(([fn]) => fn === createBookInventoryBatch);
+      return (llamada?.[1] as { body: CreateBookInventoryDto }).body;
+    };
+
+    const click = (testId: string): void => {
+      el().querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)!.click();
+      fixture.detectChanges();
+    };
+
+    it('captura el costo en la Sección 2 y ya no muestra el código de inventario editable', async () => {
+      await crear();
+      const costo = el().querySelector('#costoEstimado')!;
+      expect(costo.closest('form')).not.toBeNull();
+      expect(costo.getAttribute('step')).toBe('0.01');
+      expect(costo.getAttribute('max')).toBe('50000');
+      expect(el().querySelector('#codigoInventario')).toBeNull();
+      expect(el().querySelector('[data-testid="aviso-codigo-inventario"]')?.textContent).toContain(
+        'BTK-YYYY-XXXXXX',
+      );
+    });
+
+    it.each([
+      [50000.01, 'entre $0.00 y $50,000.00'],
+      [-1, 'entre $0.00 y $50,000.00'],
+      [450.123, '2 decimales'],
+    ])('rechaza el costo %s con error visible y no envía el alta', async (valor, mensaje) => {
+      const comp = await crear();
+      llenarBase(comp, { costoEstimado: valor });
+
+      expect(el().querySelector('[data-testid="error-costo"]')?.textContent).toContain(mensaje);
+      await comp['onSubmit']();
+      expect(invoke).not.toHaveBeenCalledWith(createBookInventoryBatch, expect.anything());
+    });
+
+    it('envía el costo por libro con centavos y acepta el tope de $50,000', async () => {
+      const comp = await crear();
+      llenarBase(comp, { costoEstimado: 50000 });
+      expect(el().querySelector('[data-testid="error-costo"]')).toBeNull();
+
+      await comp['onSubmit']();
+      expect(bodyEnviado()).toEqual(
+        expect.objectContaining({
+          costoEstimado: '50000.00',
+          pasillo: 'Pasillo A',
+          estante: 'Estante 2',
+          nivelRepisa: 'Nivel 1',
+        }),
+      );
+      expect(bodyEnviado().ubicacionesEjemplares).toBeUndefined();
+    });
+
+    it('precarga el costo cuando el ISBN ya existe en el catálogo local', async () => {
+      const comp = await crear();
+      comp['isbnInput'].set('9781449373320');
+      comp['consultarIsbn']();
+      await fixture.whenStable();
+
+      expect(comp['bookForm'].get('costoEstimado')?.value).toBe(680);
+    });
+
+    it('asigna una ubicación distinta a cada ejemplar y la envía en ubicacionesEjemplares', async () => {
+      const comp = await crear();
+      llenarBase(comp, { cantidadCopias: 3 });
+      expect(el().querySelector('[data-testid="modo-individual"]')).not.toBeNull();
+
+      click('modo-individual');
+      expect(el().querySelectorAll('[data-testid="fila-ubicacion"]')).toHaveLength(3);
+      expect(el().querySelector('#pasillo')).toBeNull();
+
+      comp['ubicacionesEjemplares']
+        .at(1)
+        .patchValue({ pasillo: 'Pasillo B', estante: 'Estante 1' });
+      comp['ubicacionesEjemplares'].at(2).patchValue({ nivelRepisa: '' });
+
+      await comp['onSubmit']();
+      const body = bodyEnviado();
+      expect(body.cantidadCopias).toBe(3);
+      expect(body.pasillo).toBeUndefined();
+      expect(body.ubicacionesEjemplares).toEqual([
+        { pasillo: 'Pasillo A', estante: 'Estante 2', nivelRepisa: 'Nivel 1' },
+        { pasillo: 'Pasillo B', estante: 'Estante 1', nivelRepisa: 'Nivel 1' },
+        { pasillo: 'Pasillo A', estante: 'Estante 2', nivelRepisa: null },
+      ]);
+    });
+
+    it('sincroniza las filas con la cantidad de copias y copia la ubicación del ejemplar 1', async () => {
+      const comp = await crear();
+      llenarBase(comp, { cantidadCopias: 2 });
+      click('modo-individual');
+
+      comp['bookForm'].patchValue({ cantidadCopias: 4 });
+      fixture.detectChanges();
+      expect(comp['ubicacionesEjemplares'].length).toBe(4);
+
+      comp['ubicacionesEjemplares'].at(0).patchValue({ pasillo: 'Pasillo Z', estante: 'E9' });
+      click('copiar-primera');
+      expect(
+        comp['ubicacionesEjemplares'].controls.every((f) => f.value.pasillo === 'Pasillo Z'),
+      ).toBe(true);
+
+      comp['bookForm'].patchValue({ cantidadCopias: 1 });
+      fixture.detectChanges();
+      expect(comp['modoUbicacion']()).toBe('MISMA');
+      expect(comp['bookForm'].get('pasillo')?.value).toBe('Pasillo Z');
+    });
+
+    it('bloquea el envío si falta la ubicación de algún ejemplar', async () => {
+      const comp = await crear();
+      llenarBase(comp, { cantidadCopias: 2 });
+      click('modo-individual');
+      comp['ubicacionesEjemplares'].at(1).patchValue({ estante: '' });
+
+      await comp['onSubmit']();
+      expect(invoke).not.toHaveBeenCalledWith(createBookInventoryBatch, expect.anything());
+    });
+
+    it('sugiere ubicaciones reales y aplica un chip a los campos de ubicación', async () => {
+      const comp = await crear();
+      expect(invoke).toHaveBeenCalledWith(getBookLocations);
+
+      const opciones = [...el().querySelectorAll('#sugerencias-pasillos option')].map((o) =>
+        o.getAttribute('value'),
+      );
+      expect(opciones).toEqual(['Pasillo A', 'Pasillo B']);
+
+      const chip = el().querySelector<HTMLButtonElement>(
+        '[data-testid="chip-ubicacion-frecuente"]',
+      )!;
+      expect(chip.textContent).toContain('Pasillo A · Estante 2 · Nivel 1');
+      chip.click();
+      fixture.detectChanges();
+
+      expect(comp['bookForm'].getRawValue()).toEqual(
+        expect.objectContaining({
+          pasillo: 'Pasillo A',
+          estante: 'Estante 2',
+          nivelRepisa: 'Nivel 1',
+        }),
+      );
+    });
+
+    it('conserva la última ubicación tras guardar, la ofrece como reciente y permite limpiarla', async () => {
+      const comp = await crear();
+      llenarBase(comp, { pasillo: 'Pasillo Nuevo', estante: 'Estante 7', nivelRepisa: '' });
+
+      await comp['onSubmit']();
+      fixture.detectChanges();
+
+      const raw = comp['bookForm'].getRawValue();
+      expect(raw.titulo).toBe('');
+      expect(raw).toEqual(
+        expect.objectContaining({
+          pasillo: 'Pasillo Nuevo',
+          estante: 'Estante 7',
+          nivelRepisa: '',
+        }),
+      );
+      expect(
+        el().querySelector('[data-testid="chip-ubicacion-reciente"]')?.textContent?.trim(),
+      ).toBe('Pasillo Nuevo · Estante 7');
+      expect(invoke.mock.calls.filter(([fn]) => fn === getBookLocations)).toHaveLength(2);
+
+      click('limpiar-ubicacion');
+      expect(comp['bookForm'].getRawValue()).toEqual(
+        expect.objectContaining({ pasillo: '', estante: '', nivelRepisa: '' }),
+      );
+    });
   });
 });

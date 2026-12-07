@@ -9,10 +9,12 @@ export type { AutorResumenCatalogoDto } from './models/autor-resumen-catalogo-dt
 export type { BookCopiesAdminResponseDto } from './models/book-copies-admin-response-dto';
 export type { BookCopyDto } from './models/book-copy-dto';
 export type { BookDto } from './models/book-dto';
+export type { BookLocationsResponseDto } from './models/book-locations-response-dto';
 export type { BookMetadataDto } from './models/book-metadata-dto';
 export type { CategoriaCatalogoDto } from './models/categoria-catalogo-dto';
 export type { CategoriaResumenLibroDto } from './models/categoria-resumen-libro-dto';
 export type { CondonarMultaDto } from './models/condonar-multa-dto';
+export type { CopyLocationItemDto } from './models/copy-location-item-dto';
 export type { CrearAlumnoAdminDto } from './models/crear-alumno-admin-dto';
 export type { CrearMultaMaterialDto } from './models/crear-multa-material-dto';
 export type { CrearPersonalDto } from './models/crear-personal-dto';
@@ -70,6 +72,7 @@ export type { PaginatedUsuariosResponseDto } from './models/paginated-usuarios-r
 export type { PaginationMetadataDto } from './models/pagination-metadata-dto';
 export type { PanelLectorPrestamosDto } from './models/panel-lector-prestamos-dto';
 export type { ParametroConfiguracionDto } from './models/parametro-configuracion-dto';
+export type { PhysicalLocationItemDto } from './models/physical-location-item-dto';
 export type { PrestamoDetalladoDto } from './models/prestamo-detallado-dto';
 export type { PrestamoEjemplarResumenDto } from './models/prestamo-ejemplar-resumen-dto';
 export type { PrestamoLectorResumenDto } from './models/prestamo-lector-resumen-dto';

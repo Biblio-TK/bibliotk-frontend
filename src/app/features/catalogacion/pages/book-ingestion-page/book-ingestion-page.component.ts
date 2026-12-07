@@ -2,19 +2,31 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  DestroyRef,
   OnInit,
   afterNextRender,
+  computed,
   inject,
   input,
   output,
   signal,
   viewChild,
 } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import {
+  AbstractControl,
+  FormArray,
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { Ripple } from 'primeng/ripple';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { CopyLocationItemDto } from '../../../../core/api/models/copy-location-item-dto';
 import { CreateBookInventoryDto } from '../../../../core/api/models/create-book-inventory-dto';
 import { BookCatalogService as InventoryCatalogService } from '../../../../core/services/book-catalog.service';
 import { ThemeToggleComponent } from '../../../../shared/components/theme-toggle/theme-toggle.component';
@@ -24,9 +36,47 @@ import {
   type CoverModalMode,
   WebcamCoverModalComponent,
 } from '../../components/webcam-cover-modal/webcam-cover-modal.component';
-import { AutorDTO, CategoriaDTO, FormatoMaterial, TipoAdquisicion } from '../../models/libro.model';
-import { BookMetadataService } from '../../services/book-metadata.service';
+import {
+  AutorDTO,
+  CategoriaDTO,
+  FormatoMaterial,
+  ModoUbicacionLote,
+  TipoAdquisicion,
+  UbicacionEjemplarDTO,
+} from '../../models/libro.model';
+import { BookMetadataService, COSTO_MAXIMO_LIBRO } from '../../services/book-metadata.service';
+import {
+  UbicacionesInventarioService,
+  claveUbicacion,
+  etiquetaUbicacion,
+  normalizarUbicacion,
+} from '../../services/ubicaciones-inventario.service';
 import { MostradorCirculacionService } from '../../../circulacion/services/mostrador-circulacion.service';
+
+const MAX_COPIAS_LOTE = 100;
+const MAX_TEXTO_UBICACION = 30;
+const PATRON_CENTAVOS = /^\d+(?:\.\d{1,2})?$/;
+
+/** Costo por libro opcional: de $0 a $50,000 MXN con máximo 2 decimales. */
+export function validarCostoLibro(control: AbstractControl): ValidationErrors | null {
+  const valor: unknown = control.value;
+  if (valor === null || valor === undefined || valor === '') {
+    return null;
+  }
+  const numero = Number(valor);
+  if (!Number.isFinite(numero) || numero < 0 || numero > COSTO_MAXIMO_LIBRO) {
+    return { costoFueraDeRango: true };
+  }
+  if (!PATRON_CENTAVOS.test(String(valor).trim())) {
+    return { costoDecimales: true };
+  }
+  return null;
+}
+
+function cantidadValida(valor: unknown): number {
+  const numero = Math.trunc(Number(valor));
+  return Number.isFinite(numero) ? Math.min(MAX_COPIAS_LOTE, Math.max(1, numero)) : 1;
+}
 
 @Component({
   selector: 'app-book-ingestion-page',
@@ -53,6 +103,8 @@ export class BookIngestionPageComponent implements OnInit {
   private readonly mostradorCirculacion = inject(MostradorCirculacionService);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly ubicaciones = inject(UbicacionesInventarioService);
 
   private readonly isbnField = viewChild<ElementRef<HTMLInputElement>>('isbnField');
 
@@ -95,6 +147,11 @@ export class BookIngestionPageComponent implements OnInit {
 
   // Categories catalog
   protected readonly categorias: CategoriaDTO[] = this.metadataService.CATEGORIAS_DEFAULT;
+  protected readonly costoMaximo = COSTO_MAXIMO_LIBRO;
+  protected readonly etiquetaUbicacion = etiquetaUbicacion;
+
+  // Ubicación del lote: misma para todos o individual por ejemplar.
+  protected readonly modoUbicacion = signal<ModoUbicacionLote>('MISMA');
 
   // Reactive Main Form
   protected readonly bookForm: FormGroup = this.fb.group({
@@ -120,18 +177,52 @@ export class BookIngestionPageComponent implements OnInit {
     formato: ['FISICO' as FormatoMaterial, [Validators.required]],
     urlRecursoDigital: [''],
 
-    // Physical Exemplar Induction
-    codigoInventario: [this.metadataService.generateInventoryCode(), [Validators.required]],
+    // Costo de reposición por libro (RF-04): una sola vez por título.
+    costoEstimado: [null as number | null, [validarCostoLibro]],
+
+    // Physical Exemplar Induction (el código BTK-YYYY-XXXXXX lo genera el backend)
     signaturaTopografica: ['', [Validators.required]],
-    pasillo: ['', [Validators.required]],
-    estante: ['', [Validators.required]],
-    nivelRepisa: [''],
+    pasillo: ['', [Validators.required, Validators.maxLength(MAX_TEXTO_UBICACION)]],
+    estante: ['', [Validators.required, Validators.maxLength(MAX_TEXTO_UBICACION)]],
+    nivelRepisa: ['', [Validators.maxLength(MAX_TEXTO_UBICACION)]],
     adquisicion: ['COMPRA' as TipoAdquisicion, [Validators.required]],
-    costoEstimado: [null, [Validators.min(0)]],
     donadorOProveedor: [''],
+    ubicacionesEjemplares: this.fb.array<FormGroup>([]),
+  });
+
+  protected get ubicacionesEjemplares(): FormArray<FormGroup> {
+    return this.bookForm.get('ubicacionesEjemplares') as FormArray<FormGroup>;
+  }
+
+  private readonly cantidadCopias = toSignal(this.bookForm.get('cantidadCopias')!.valueChanges, {
+    initialValue: 1,
+  });
+  private readonly pasilloGeneral = toSignal(this.bookForm.get('pasillo')!.valueChanges, {
+    initialValue: '',
+  });
+
+  protected readonly esLoteMultiple = computed(() => cantidadValida(this.cantidadCopias()) > 1);
+
+  protected readonly estantesSugeridos = computed(() =>
+    this.ubicaciones.estantesDe(String(this.pasilloGeneral() ?? '')),
+  );
+
+  /** Combinaciones existentes más usadas que no aparecen ya entre las recientes. */
+  protected readonly ubicacionesFrecuentes = computed(() => {
+    const recientes = new Set(this.ubicaciones.recientes().map(claveUbicacion));
+    return this.ubicaciones
+      .combinaciones()
+      .filter((u) => !recientes.has(claveUbicacion(u)))
+      .slice(0, 6);
   });
 
   ngOnInit(): void {
+    void this.ubicaciones.cargar();
+    this.bookForm
+      .get('cantidadCopias')!
+      .valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.sincronizarUbicaciones());
+
     // Attempt loading saved draft if present
     const draft = this.metadataService.loadDraft();
     if (draft) {
@@ -148,6 +239,12 @@ export class BookIngestionPageComponent implements OnInit {
       }
       if (draft.cantidadCopias !== undefined) {
         this.bookForm.patchValue({ cantidadCopias: draft.cantidadCopias });
+      }
+      if (draft.modoUbicacion === 'INDIVIDUAL' && cantidadValida(draft.cantidadCopias) > 1) {
+        this.setModoUbicacion('INDIVIDUAL');
+        (draft.ubicacionesEjemplares ?? []).forEach((ubicacion, index) => {
+          this.ubicacionesEjemplares.at(index)?.patchValue(normalizarUbicacion(ubicacion));
+        });
       }
       this.showToast('info', 'Borrador previo cargado automáticamente.');
     } else {
@@ -215,6 +312,9 @@ export class BookIngestionPageComponent implements OnInit {
           categoriaId: result.data.categoriaId || 7,
           extraidoDeApi: true,
         });
+        if (result.data.costoEstimado != null) {
+          this.bookForm.patchValue({ costoEstimado: result.data.costoEstimado });
+        }
 
         if (result.data.portadaUrl) {
           this.coverPreview.set(result.data.portadaUrl);
@@ -294,9 +394,138 @@ export class BookIngestionPageComponent implements OnInit {
     this.bookForm.patchValue({ signaturaTopografica: suggested });
   }
 
-  protected regenerateInventoryCode(): void {
-    const newCode = this.metadataService.generateInventoryCode();
-    this.bookForm.patchValue({ codigoInventario: newCode });
+  // Ubicaciones del lote
+  protected setModoUbicacion(modo: ModoUbicacionLote): void {
+    if (modo === 'INDIVIDUAL' && !this.esLoteMultiple()) {
+      return;
+    }
+    if (modo === this.modoUbicacion()) {
+      return;
+    }
+
+    const general = ['pasillo', 'estante', 'nivelRepisa'].map((c) => this.bookForm.get(c)!);
+    if (modo === 'INDIVIDUAL') {
+      this.modoUbicacion.set('INDIVIDUAL');
+      this.sincronizarUbicaciones();
+      this.ubicacionesEjemplares.enable();
+      general.forEach((control) => control.disable());
+    } else {
+      const primera = this.ubicacionesEjemplares.at(0)?.getRawValue() as
+        UbicacionEjemplarDTO | undefined;
+      this.modoUbicacion.set('MISMA');
+      general.forEach((control) => control.enable());
+      if (primera) {
+        this.bookForm.patchValue(this.formatoFila(primera));
+      }
+      this.ubicacionesEjemplares.clear();
+    }
+  }
+
+  /** Aplica una ubicación sugerida: a los campos generales o a todos los ejemplares. */
+  protected aplicarUbicacion(ubicacion: UbicacionEjemplarDTO): void {
+    const valor = this.formatoFila(ubicacion);
+    if (this.modoUbicacion() === 'INDIVIDUAL') {
+      this.ubicacionesEjemplares.controls.forEach((fila) => fila.patchValue(valor));
+      this.ubicacionesEjemplares.markAsDirty();
+    } else {
+      this.bookForm.patchValue(valor);
+      this.bookForm.get('pasillo')?.markAsDirty();
+    }
+  }
+
+  protected copiarPrimeraATodos(): void {
+    const primera = this.ubicacionesEjemplares.at(0)?.getRawValue() as
+      UbicacionEjemplarDTO | undefined;
+    if (!primera) return;
+    this.ubicacionesEjemplares.controls
+      .slice(1)
+      .forEach((fila) => fila.patchValue(this.formatoFila(primera)));
+  }
+
+  protected copiarDeAnterior(index: number): void {
+    const anterior = this.ubicacionesEjemplares.at(index - 1)?.getRawValue() as
+      UbicacionEjemplarDTO | undefined;
+    if (!anterior) return;
+    this.ubicacionesEjemplares.at(index)?.patchValue(this.formatoFila(anterior));
+  }
+
+  protected limpiarUbicacion(): void {
+    const vacia = { pasillo: '', estante: '', nivelRepisa: '' };
+    this.bookForm.patchValue(vacia);
+    this.ubicacionesEjemplares.controls.forEach((fila) => fila.reset(vacia));
+    for (const control of ['pasillo', 'estante', 'nivelRepisa']) {
+      this.bookForm.get(control)?.markAsUntouched();
+    }
+  }
+
+  protected estantesDeFila(index: number): string[] {
+    const pasillo = String(this.ubicacionesEjemplares.at(index)?.get('pasillo')?.value ?? '');
+    return this.ubicaciones.estantesDe(pasillo);
+  }
+
+  protected filaInvalida(index: number, campo: 'pasillo' | 'estante' | 'nivelRepisa'): boolean {
+    const control = this.ubicacionesEjemplares.at(index)?.get(campo);
+    return !!control && control.invalid && (control.touched || control.dirty);
+  }
+
+  /** Mantiene una fila de ubicación por ejemplar mientras el modo individual está activo. */
+  private sincronizarUbicaciones(): void {
+    const cantidad = cantidadValida(this.bookForm.get('cantidadCopias')?.value);
+    if (this.modoUbicacion() !== 'INDIVIDUAL') {
+      return;
+    }
+    if (cantidad <= 1) {
+      this.setModoUbicacion('MISMA');
+      return;
+    }
+
+    const filas = this.ubicacionesEjemplares;
+    while (filas.length > cantidad) {
+      filas.removeAt(filas.length - 1);
+    }
+    while (filas.length < cantidad) {
+      const previa = filas.length
+        ? (filas.at(filas.length - 1).getRawValue() as UbicacionEjemplarDTO)
+        : this.ubicacionGeneral();
+      filas.push(this.crearFilaUbicacion(previa));
+    }
+  }
+
+  private crearFilaUbicacion(ubicacion: UbicacionEjemplarDTO): FormGroup {
+    const valor = this.formatoFila(ubicacion);
+    return this.fb.group({
+      pasillo: [valor.pasillo, [Validators.required, Validators.maxLength(MAX_TEXTO_UBICACION)]],
+      estante: [valor.estante, [Validators.required, Validators.maxLength(MAX_TEXTO_UBICACION)]],
+      nivelRepisa: [valor.nivelRepisa, [Validators.maxLength(MAX_TEXTO_UBICACION)]],
+    });
+  }
+
+  private ubicacionGeneral(): UbicacionEjemplarDTO {
+    const raw = this.bookForm.getRawValue() as Record<string, unknown>;
+    return {
+      pasillo: String(raw['pasillo'] ?? ''),
+      estante: String(raw['estante'] ?? ''),
+      nivelRepisa: String(raw['nivelRepisa'] ?? ''),
+    };
+  }
+
+  private formatoFila(ubicacion: UbicacionEjemplarDTO): Required<UbicacionEjemplarDTO> {
+    const limpia = normalizarUbicacion(ubicacion);
+    return {
+      pasillo: limpia.pasillo,
+      estante: limpia.estante,
+      nivelRepisa: limpia.nivelRepisa ?? '',
+    };
+  }
+
+  /** Ubicaciones finales del lote, una por ejemplar cuando el modo es individual. */
+  private ubicacionesCapturadas(): UbicacionEjemplarDTO[] {
+    if (this.modoUbicacion() === 'INDIVIDUAL' && this.esLoteMultiple()) {
+      return this.ubicacionesEjemplares.controls.map((fila) =>
+        normalizarUbicacion(fila.getRawValue() as UbicacionEjemplarDTO),
+      );
+    }
+    return [normalizarUbicacion(this.ubicacionGeneral())];
   }
 
   // Covers Handling
@@ -317,13 +546,18 @@ export class BookIngestionPageComponent implements OnInit {
   // Clear Form
   protected limpiarFormulario(): void {
     if (confirm('¿Desea limpiar todos los campos del formulario?')) {
-      this.resetForm();
+      this.resetForm(false);
       this.metadataService.clearDraft();
       this.showToast('info', 'Formulario reiniciado correctamente.');
     }
   }
 
-  private resetForm(): void {
+  /** Reinicia el alta; tras guardar conserva la última ubicación para el siguiente título. */
+  private resetForm(conservarUbicacion: boolean): void {
+    const ultima = conservarUbicacion
+      ? this.formatoFila(this.ubicacionesCapturadas()[0] ?? this.ubicacionGeneral())
+      : { pasillo: '', estante: '', nivelRepisa: '' };
+    this.setModoUbicacion('MISMA');
     this.isbnInput.set('');
     this.bookForm.reset({
       isbn: '',
@@ -342,11 +576,8 @@ export class BookIngestionPageComponent implements OnInit {
       cantidadCopias: 1,
       formato: 'FISICO' as FormatoMaterial,
       urlRecursoDigital: '',
-      codigoInventario: this.metadataService.generateInventoryCode(),
       signaturaTopografica: '',
-      pasillo: '',
-      estante: '',
-      nivelRepisa: '',
+      ...ultima,
       adquisicion: 'COMPRA',
       costoEstimado: null,
       donadorOProveedor: '',
@@ -378,20 +609,22 @@ export class BookIngestionPageComponent implements OnInit {
         formato: 'FISICO' as FormatoMaterial,
         urlRecursoDigital: '',
         extraidoDeApi: rawVal.extraidoDeApi,
+        costoEstimado: rawVal.costoEstimado,
       },
       ejemplar: {
-        codigoInventario: rawVal.codigoInventario,
         signaturaTopografica: rawVal.signaturaTopografica,
         pasillo: rawVal.pasillo,
         estante: rawVal.estante,
         nivelRepisa: rawVal.nivelRepisa,
         adquisicion: rawVal.adquisicion,
-        costoEstimado: rawVal.costoEstimado,
         donadorOProveedor: rawVal.donadorOProveedor,
       },
       isbnInput: this.isbnInput(),
       isManualMode: this.isManualMode(),
       cantidadCopias: Number(rawVal.cantidadCopias) || 1,
+      modoUbicacion: this.modoUbicacion(),
+      ubicacionesEjemplares:
+        this.modoUbicacion() === 'INDIVIDUAL' ? this.ubicacionesCapturadas() : undefined,
     });
 
     if (saved) {
@@ -405,7 +638,12 @@ export class BookIngestionPageComponent implements OnInit {
 
     if (this.bookForm.invalid) {
       this.bookForm.markAllAsTouched();
-      this.showToast('error', 'Por favor completa los campos obligatorios del formulario (*).');
+      this.showToast(
+        'error',
+        this.bookForm.get('costoEstimado')?.invalid
+          ? `El costo por libro debe estar entre $0.00 y $${COSTO_MAXIMO_LIBRO.toLocaleString('es-MX')}.00 con máximo 2 decimales.`
+          : 'Por favor completa los campos obligatorios del formulario (*).',
+      );
       return;
     }
 
@@ -416,14 +654,33 @@ export class BookIngestionPageComponent implements OnInit {
       .map((a) => a.nombreCompleto.trim())
       .filter((name) => name.length > 0);
 
+    const cantidadCopias = cantidadValida(val.cantidadCopias);
+    const ubicacionesLote = this.ubicacionesCapturadas();
+    const individual = this.modoUbicacion() === 'INDIVIDUAL' && cantidadCopias > 1;
+    const ubicacionGeneral = ubicacionesLote[0];
+    const costo = val.costoEstimado;
+    const costoEstimado =
+      costo === null || costo === undefined || costo === '' ? null : Number(costo).toFixed(2);
+
     const dto: CreateBookInventoryDto = {
       titulo: (val.titulo as string).trim(),
       autor: autores.length > 0 ? autores.join(', ') : 'Autor Desconocido',
       signaturaTopografica: (val.signaturaTopografica as string).trim(),
-      pasillo: (val.pasillo as string).trim(),
-      estante: (val.estante as string).trim(),
+      ...(individual
+        ? {
+            ubicacionesEjemplares: ubicacionesLote.map((u): CopyLocationItemDto => ({
+              pasillo: u.pasillo,
+              estante: u.estante,
+              nivelRepisa: u.nivelRepisa ?? null,
+            })),
+          }
+        : {
+            pasillo: ubicacionGeneral.pasillo,
+            estante: ubicacionGeneral.estante,
+            nivelRepisa: ubicacionGeneral.nivelRepisa ?? null,
+          }),
       adquisicion: val.adquisicion as TipoAdquisicion,
-      cantidadCopias: Number(val.cantidadCopias) || 1,
+      cantidadCopias,
       isbn: val.isbn ? this.metadataService.cleanIsbn(val.isbn as string) : null,
       subtitulo: val.subtitulo || null,
       editorial: val.editorial || null,
@@ -436,8 +693,7 @@ export class BookIngestionPageComponent implements OnInit {
       categoria,
       formato: 'FISICO' as FormatoMaterial,
       urlRecursoDigital: null,
-      nivelRepisa: val.nivelRepisa || null,
-      costoEstimado: val.costoEstimado != null ? String(val.costoEstimado) : null,
+      costoEstimado,
       donadorOProveedor: val.donadorOProveedor || null,
       observacionesCondicion: null,
       extraidoDeApi: Boolean(val.extraidoDeApi),
@@ -467,12 +723,14 @@ export class BookIngestionPageComponent implements OnInit {
       }
 
       const codigos = codigosLista.join(', ');
+      this.ubicaciones.registrarUso(ubicacionesLote);
+      void this.ubicaciones.cargar(true);
       this.metadataService.clearDraft();
       this.showToast(
         'success',
         `¡Material "${response.book.titulo}" registrado en el inventario! Código(s): ${codigos}`,
       );
-      this.resetForm();
+      this.resetForm(true);
 
       // Refresca el inventario compartido para que el nuevo título aparezca de inmediato.
       this.inventoryCatalog.setPage(1);
@@ -486,7 +744,7 @@ export class BookIngestionPageComponent implements OnInit {
 
   protected adjustCopies(delta: number): void {
     const actual = Number(this.bookForm.get('cantidadCopias')?.value) || 1;
-    const siguiente = Math.min(100, Math.max(1, actual + delta));
+    const siguiente = Math.min(MAX_COPIAS_LOTE, Math.max(1, actual + delta));
     this.bookForm.patchValue({ cantidadCopias: siguiente });
   }
 

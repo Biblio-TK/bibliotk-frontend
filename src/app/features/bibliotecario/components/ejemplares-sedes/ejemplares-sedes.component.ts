@@ -25,6 +25,7 @@ import type { InventoryBookItemDto } from '../../../../core/api/models/inventory
 import type { UpdateCopyStatusDto } from '../../../../core/api/models/update-copy-status-dto';
 import { esCancelacionMfa, mensajeDeError } from '../../../../core/services/api-error.util';
 import { BloquearCierreDialogoDirective } from '../../../../shared/directives/bloquear-cierre-dialogo.directive';
+import { UbicacionesInventarioService } from '../../../catalogacion/services/ubicaciones-inventario.service';
 
 export type EstadoEjemplarSede = BookCopyDto['estado'];
 export type AgrupacionEjemplares = 'PASILLO' | 'ESTANTE' | 'PLANA';
@@ -110,6 +111,15 @@ function normalizarTexto(texto: string): string {
     .toLowerCase();
 }
 
+function ordenarUnicos(valores: Iterable<string>): string[] {
+  const unicos = new Set<string>();
+  for (const valor of valores) {
+    const limpio = valor.trim();
+    if (limpio) unicos.add(limpio);
+  }
+  return [...unicos].sort((a, b) => a.localeCompare(b, 'es'));
+}
+
 function validarObservacionEnIncidencia(control: AbstractControl): ValidationErrors | null {
   const estado = control.get('estado')?.value as EstadoEjemplarSede | undefined;
   const obs = String(control.get('observacionesCondicion')?.value ?? '').trim();
@@ -129,6 +139,7 @@ function validarObservacionEnIncidencia(control: AbstractControl): ValidationErr
 export class EjemplaresSedesComponent implements OnInit {
   private readonly api = inject(Api);
   private readonly mensajes = inject(MessageService, { optional: true });
+  private readonly ubicaciones = inject(UbicacionesInventarioService);
 
   readonly ejemplarActualizado = output<void>();
 
@@ -162,29 +173,47 @@ export class EjemplaresSedesComponent implements OnInit {
     { validators: validarObservacionEnIncidencia },
   );
 
-  protected readonly pasillosDisponibles = computed(() => {
-    const unicos = new Set(
-      this.ejemplares()
-        .map((item) => item.pasillo.trim())
-        .filter((p) => p.length > 0),
-    );
-    return [...unicos].sort((a, b) => a.localeCompare(b, 'es'));
-  });
+  /**
+   * Combinaciones pasillo/estante/nivel para los filtros. Salen de `GET /libros/ubicaciones`
+   * (una sola consulta) y se completan con las de los ejemplares ya cargados.
+   */
+  private readonly ubicacionesConocidas = computed(() => [
+    ...this.ubicaciones.combinaciones().map((u) => ({
+      pasillo: u.pasillo,
+      estante: u.estante,
+      nivelRepisa: u.nivelRepisa,
+    })),
+    ...this.ejemplares().map((item) => ({
+      pasillo: item.pasillo,
+      estante: item.estante,
+      nivelRepisa: item.nivelRepisa,
+    })),
+  ]);
+
+  protected readonly pasillosDisponibles = computed(() =>
+    ordenarUnicos([
+      ...this.ubicaciones.pasillos(),
+      ...this.ubicacionesConocidas().map((u) => u.pasillo),
+    ]),
+  );
 
   protected readonly estantesDisponibles = computed(() => {
     const pasillo = this.pasilloSeleccionado();
     const base =
       pasillo === 'TODOS'
-        ? this.ejemplares()
-        : this.ejemplares().filter((item) => item.pasillo.trim() === pasillo);
-    const unicos = new Set(base.map((item) => item.estante.trim()).filter((e) => e.length > 0));
-    return [...unicos].sort((a, b) => a.localeCompare(b, 'es'));
+        ? this.ubicacionesConocidas()
+        : this.ubicacionesConocidas().filter((u) => u.pasillo.trim() === pasillo);
+    const delCatalogo =
+      pasillo === 'TODOS'
+        ? this.ubicaciones.estantes()
+        : (this.ubicaciones.catalogo()?.estantesPorPasillo[pasillo] ?? []);
+    return ordenarUnicos([...delCatalogo, ...base.map((u) => u.estante)]);
   });
 
   protected readonly nivelesDisponibles = computed(() => {
     const pasillo = this.pasilloSeleccionado();
     const estante = this.estanteSeleccionado();
-    const base = this.ejemplares().filter((item) => {
+    const base = this.ubicacionesConocidas().filter((item) => {
       if (pasillo !== 'TODOS' && item.pasillo.trim() !== pasillo) return false;
       if (estante !== 'TODOS' && item.estante.trim() !== estante) return false;
       return true;
@@ -364,8 +393,14 @@ export class EjemplaresSedesComponent implements OnInit {
     this.cargando.set(true);
     this.errorCarga.set(null);
 
+    // Catálogo de ubicaciones en una sola consulta: los filtros quedan listos sin
+    // esperar a recorrer los ejemplares de cada título.
+    void this.ubicaciones.cargar(true);
+
     try {
-      const libros = await this.obtenerTodosLosLibrosFisicos();
+      const libros = (await this.obtenerTodosLosLibrosFisicos()).filter(
+        (libro) => libro.totalCopies !== 0,
+      );
       const items: EjemplarGlobalItem[] = [];
       let fallosCopias = 0;
 
@@ -538,6 +573,7 @@ export class EjemplaresSedesComponent implements OnInit {
       );
 
       this.editandoEjemplar.set(null);
+      void this.ubicaciones.cargar(true);
       this.mensajes?.add({
         severity: 'success',
         summary: 'Ejemplar actualizado',

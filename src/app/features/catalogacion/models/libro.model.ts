@@ -36,19 +36,29 @@ export interface LibroMetadatosDTO {
   urlRecursoDigital?: string;
   extraidoDeApi: boolean;
   registradoPorId?: string;
+  /** Costo de reposición por libro (`libros.costo_estimado`), entre $0 y $50,000 MXN. */
+  costoEstimado?: number | null;
 }
+
+/** Ubicación física individual capturada para un ejemplar del lote. */
+export interface UbicacionEjemplarDTO {
+  pasillo: string;
+  estante: string;
+  nivelRepisa?: string | null;
+}
+
+export type ModoUbicacionLote = 'MISMA' | 'INDIVIDUAL';
 
 export interface EjemplarInduccionDTO {
   id?: string;
   libroId?: string;
-  codigoInventario: string;
+  codigoInventario?: string;
   signaturaTopografica: string;
   pasillo: string;
   estante: string;
-  nivelRepisa?: string;
+  nivelRepisa?: string | null;
   adquisicion: TipoAdquisicion;
   fechaAdquisicion?: string;
-  costoEstimado?: number;
   donadorOProveedor?: string;
   observacionesCondicion?: string;
   estado: EstadoEjemplar;

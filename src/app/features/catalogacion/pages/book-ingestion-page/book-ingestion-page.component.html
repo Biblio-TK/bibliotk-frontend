@@ -701,6 +701,53 @@
               }
             </select>
           </div>
+
+          <div>
+            <label
+              for="costoEstimado"
+              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
+            >
+              Costo por libro ($ MXN)
+            </label>
+            <input
+              id="costoEstimado"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              [attr.max]="costoMaximo"
+              step="0.01"
+              formControlName="costoEstimado"
+              placeholder="Ej. 450.00"
+              aria-describedby="costoEstimadoAyuda"
+              [attr.aria-invalid]="bookForm.get('costoEstimado')?.invalid"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-mono text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+              [class.border-rose-400]="bookForm.get('costoEstimado')?.invalid"
+            />
+            @if (bookForm.get('costoEstimado')?.hasError('costoFueraDeRango')) {
+              <p
+                id="costoEstimadoAyuda"
+                data-testid="error-costo"
+                class="text-[11px] text-rose-600 mt-1 dark:text-rose-400"
+              >
+                El costo debe estar entre $0.00 y $50,000.00 MXN.
+              </p>
+            } @else if (bookForm.get('costoEstimado')?.hasError('costoDecimales')) {
+              <p
+                id="costoEstimadoAyuda"
+                data-testid="error-costo"
+                class="text-[11px] text-rose-600 mt-1 dark:text-rose-400"
+              >
+                Usa como máximo 2 decimales (centavos).
+              </p>
+            } @else {
+              <p
+                id="costoEstimadoAyuda"
+                class="text-[11px] text-slate-400 mt-1 dark:text-slate-500"
+              >
+                Se registra una vez por título. De $0 a $50,000.
+              </p>
+            }
+          </div>
         </div>
 
         <!-- Sinopsis / Descripción -->
@@ -813,42 +860,29 @@
             <span
               class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800/70"
             >
-              Primera Copia para Inventario
+              {{ esLoteMultiple() ? 'Lote de ejemplares' : 'Un ejemplar' }}
             </span>
           </div>
           <p class="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
-            Parametrización de signatura Dewey, código de barras interno y ubicación en estantería
+            Signatura Dewey, modalidad de adquisición y ubicación en estantería
           </p>
         </div>
-
-        <button
-          type="button"
-          (click)="regenerateInventoryCode()"
-          class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200"
-        >
-          🔄 Generar Nuevo Código de Inventario
-        </button>
       </div>
 
       <div [formGroup]="bookForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div>
-          <label
-            for="codigoInventario"
-            class="block font-mono text-[11px] font-bold text-slate-700 uppercase mb-1 dark:text-slate-200"
+        <div
+          data-testid="aviso-codigo-inventario"
+          class="rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-2.5 dark:border-indigo-900/70 dark:bg-indigo-950/40"
+        >
+          <span
+            class="block font-mono text-[11px] font-bold text-indigo-800 uppercase mb-0.5 dark:text-indigo-300"
           >
-            Código de Inventario *
-          </label>
-          <input
-            id="codigoInventario"
-            type="text"
-            formControlName="codigoInventario"
-            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-100 font-mono text-sm font-bold text-indigo-900 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-indigo-300"
-          />
-          @if (
-            bookForm.get('codigoInventario')?.touched && bookForm.get('codigoInventario')?.invalid
-          ) {
-            <p class="text-[11px] text-rose-600 mt-1 dark:text-rose-400">Requerido.</p>
-          }
+            Código de inventario
+          </span>
+          <p class="text-[11px] leading-snug text-indigo-900/80 dark:text-indigo-200/80">
+            Se genera automáticamente al guardar, uno por ejemplar:
+            <span class="font-mono font-bold">BTK-YYYY-XXXXXX</span>
+          </p>
         </div>
 
         <div>
@@ -875,54 +909,6 @@
 
         <div>
           <label
-            for="pasillo"
-            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
-          >
-            Pasillo *
-          </label>
-          <input
-            id="pasillo"
-            type="text"
-            formControlName="pasillo"
-            placeholder="Ej. Pasillo A-02"
-            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
-          />
-        </div>
-
-        <div>
-          <label
-            for="estante"
-            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
-          >
-            Estante / Mueble *
-          </label>
-          <input
-            id="estante"
-            type="text"
-            formControlName="estante"
-            placeholder="Ej. Estante 04"
-            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
-          />
-        </div>
-
-        <div>
-          <label
-            for="nivelRepisa"
-            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
-          >
-            Nivel / Repisa
-          </label>
-          <input
-            id="nivelRepisa"
-            type="text"
-            formControlName="nivelRepisa"
-            placeholder="Ej. Repisa 3 (Superior)"
-            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
-          />
-        </div>
-
-        <div>
-          <label
             for="adquisicion"
             class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
           >
@@ -941,23 +927,6 @@
 
         <div>
           <label
-            for="costoEstimado"
-            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
-          >
-            Costo Estimado ($ MXN)
-          </label>
-          <input
-            id="costoEstimado"
-            type="number"
-            step="0.50"
-            formControlName="costoEstimado"
-            placeholder="Ej. 450.00"
-            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-mono text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
-          />
-        </div>
-
-        <div>
-          <label
             for="donadorOProveedor"
             class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
           >
@@ -971,6 +940,295 @@
             class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
           />
         </div>
+      </div>
+      <!-- Ubicación física del lote (misma para todos o individual por ejemplar) -->
+      <div
+        [formGroup]="bookForm"
+        data-testid="bloque-ubicacion"
+        class="space-y-4 border-t border-slate-100 pt-5 dark:border-slate-800"
+      >
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">
+              Ubicación en estantería *
+            </h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+              Elige una ubicación sugerida o escribe una nueva.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            @if (esLoteMultiple()) {
+              <div
+                role="group"
+                aria-label="Modo de ubicación del lote"
+                class="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+              >
+                <button
+                  type="button"
+                  data-testid="modo-misma"
+                  [attr.aria-pressed]="modoUbicacion() === 'MISMA'"
+                  (click)="setModoUbicacion('MISMA')"
+                  class="px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
+                  [class]="
+                    modoUbicacion() === 'MISMA'
+                      ? 'bg-white text-indigo-700 shadow-2xs dark:bg-slate-900 dark:text-indigo-300'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                  "
+                >
+                  Misma para todos
+                </button>
+                <button
+                  type="button"
+                  data-testid="modo-individual"
+                  [attr.aria-pressed]="modoUbicacion() === 'INDIVIDUAL'"
+                  (click)="setModoUbicacion('INDIVIDUAL')"
+                  class="px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
+                  [class]="
+                    modoUbicacion() === 'INDIVIDUAL'
+                      ? 'bg-white text-indigo-700 shadow-2xs dark:bg-slate-900 dark:text-indigo-300'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                  "
+                >
+                  Individual por ejemplar
+                </button>
+              </div>
+            }
+            <button
+              type="button"
+              data-testid="limpiar-ubicacion"
+              (click)="limpiarUbicacion()"
+              class="px-3 py-1.5 rounded-xl text-[11px] font-medium text-slate-500 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer dark:text-slate-400 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
+            >
+              Limpiar ubicación
+            </button>
+          </div>
+        </div>
+
+        @if (ubicaciones.recientes().length > 0 || ubicacionesFrecuentes().length > 0) {
+          <div class="space-y-2" data-testid="chips-ubicacion">
+            @if (ubicaciones.recientes().length > 0) {
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span
+                  class="font-mono text-[10px] font-bold uppercase text-slate-400 mr-1 dark:text-slate-500"
+                >
+                  Recientes
+                </span>
+                @for (u of ubicaciones.recientes(); track $index) {
+                  <button
+                    type="button"
+                    data-testid="chip-ubicacion-reciente"
+                    (click)="aplicarUbicacion(u)"
+                    class="px-2.5 py-1 rounded-full border border-indigo-200 bg-indigo-50 text-[11px] font-medium text-indigo-800 hover:bg-indigo-100 transition-colors cursor-pointer dark:border-indigo-800/70 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
+                  >
+                    {{ etiquetaUbicacion(u) }}
+                  </button>
+                }
+              </div>
+            }
+            @if (ubicacionesFrecuentes().length > 0) {
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span
+                  class="font-mono text-[10px] font-bold uppercase text-slate-400 mr-1 dark:text-slate-500"
+                >
+                  Más usadas
+                </span>
+                @for (u of ubicacionesFrecuentes(); track $index) {
+                  <button
+                    type="button"
+                    data-testid="chip-ubicacion-frecuente"
+                    (click)="aplicarUbicacion(u)"
+                    class="px-2.5 py-1 rounded-full border border-slate-200 bg-white text-[11px] font-medium text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-indigo-700 dark:hover:text-indigo-300"
+                  >
+                    {{ etiquetaUbicacion(u) }}
+                    <span class="ml-1 font-mono text-[10px] text-slate-400">{{
+                      u.totalEjemplares
+                    }}</span>
+                  </button>
+                }
+              </div>
+            }
+            @if (modoUbicacion() === 'INDIVIDUAL') {
+              <p class="text-[11px] text-slate-400 dark:text-slate-500">
+                Al elegir una sugerencia se aplica a todos los ejemplares del lote.
+              </p>
+            }
+          </div>
+        }
+
+        @if (modoUbicacion() === 'MISMA') {
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label
+                for="pasillo"
+                class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
+              >
+                Pasillo *
+              </label>
+              <input
+                id="pasillo"
+                type="text"
+                formControlName="pasillo"
+                list="sugerencias-pasillos"
+                autocomplete="off"
+                maxlength="30"
+                placeholder="Ej. Pasillo A-02"
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+              />
+              @if (bookForm.get('pasillo')?.touched && bookForm.get('pasillo')?.invalid) {
+                <p class="text-[11px] text-rose-600 mt-1 dark:text-rose-400">Requerido.</p>
+              }
+            </div>
+
+            <div>
+              <label
+                for="estante"
+                class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
+              >
+                Estante / Mueble *
+              </label>
+              <input
+                id="estante"
+                type="text"
+                formControlName="estante"
+                list="sugerencias-estantes"
+                autocomplete="off"
+                maxlength="30"
+                placeholder="Ej. Estante 04"
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+              />
+              @if (bookForm.get('estante')?.touched && bookForm.get('estante')?.invalid) {
+                <p class="text-[11px] text-rose-600 mt-1 dark:text-rose-400">Requerido.</p>
+              }
+            </div>
+
+            <div>
+              <label
+                for="nivelRepisa"
+                class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
+              >
+                Nivel / Repisa
+              </label>
+              <input
+                id="nivelRepisa"
+                type="text"
+                formControlName="nivelRepisa"
+                list="sugerencias-niveles"
+                autocomplete="off"
+                maxlength="30"
+                placeholder="Ej. Repisa 3 (Superior)"
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+              />
+            </div>
+          </div>
+        } @else {
+          <div formArrayName="ubicacionesEjemplares" class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">
+                {{ ubicacionesEjemplares.length }} ejemplares · una ubicación por copia
+              </span>
+              <button
+                type="button"
+                data-testid="copiar-primera"
+                (click)="copiarPrimeraATodos()"
+                class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-colors cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200"
+              >
+                Copiar ubicación del ejemplar 1 a todos
+              </button>
+            </div>
+
+            <div
+              class="max-h-96 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100 dark:border-slate-700 dark:divide-slate-800"
+            >
+              @for (fila of ubicacionesEjemplares.controls; track fila; let i = $index) {
+                <div
+                  [formGroupName]="i"
+                  data-testid="fila-ubicacion"
+                  class="grid grid-cols-[2.25rem_1fr_1fr] sm:grid-cols-[2.25rem_1fr_1fr_1fr_8rem] items-center gap-2 px-3 py-2"
+                >
+                  <span class="font-mono text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                    #{{ i + 1 }}
+                  </span>
+                  <input
+                    type="text"
+                    formControlName="pasillo"
+                    list="sugerencias-pasillos"
+                    autocomplete="off"
+                    maxlength="30"
+                    placeholder="Pasillo *"
+                    [attr.aria-label]="'Pasillo del ejemplar ' + (i + 1)"
+                    [attr.aria-invalid]="filaInvalida(i, 'pasillo')"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+                    [class.border-rose-400]="filaInvalida(i, 'pasillo')"
+                  />
+                  <input
+                    type="text"
+                    formControlName="estante"
+                    [attr.list]="'sugerencias-estantes-' + i"
+                    autocomplete="off"
+                    maxlength="30"
+                    placeholder="Estante *"
+                    [attr.aria-label]="'Estante del ejemplar ' + (i + 1)"
+                    [attr.aria-invalid]="filaInvalida(i, 'estante')"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+                    [class.border-rose-400]="filaInvalida(i, 'estante')"
+                  />
+                  <datalist [id]="'sugerencias-estantes-' + i">
+                    @for (estante of estantesDeFila(i); track estante) {
+                      <option [value]="estante"></option>
+                    }
+                  </datalist>
+                  <span class="sm:hidden"></span>
+                  <input
+                    type="text"
+                    formControlName="nivelRepisa"
+                    list="sugerencias-niveles"
+                    autocomplete="off"
+                    maxlength="30"
+                    placeholder="Nivel"
+                    [attr.aria-label]="'Nivel del ejemplar ' + (i + 1)"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+                  />
+                  @if (i > 0) {
+                    <button
+                      type="button"
+                      (click)="copiarDeAnterior(i)"
+                      [attr.aria-label]="
+                        'Copiar al ejemplar ' + (i + 1) + ' la ubicación del anterior'
+                      "
+                      class="px-2 py-1.5 rounded-lg text-[11px] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                    >
+                      ↑ Igual al anterior
+                    </button>
+                  } @else {
+                    <span></span>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <datalist id="sugerencias-pasillos">
+          @for (pasillo of ubicaciones.pasillos(); track pasillo) {
+            <option [value]="pasillo"></option>
+          }
+        </datalist>
+        <datalist id="sugerencias-estantes">
+          @for (estante of estantesSugeridos(); track estante) {
+            <option [value]="estante"></option>
+          }
+        </datalist>
+        <datalist id="sugerencias-niveles">
+          @for (nivel of ubicaciones.niveles(); track nivel) {
+            <option [value]="nivel"></option>
+          }
+        </datalist>
+
+        @if (ubicaciones.error()) {
+          <p class="text-[11px] text-amber-700 dark:text-amber-400">
+            No se pudieron cargar las ubicaciones registradas. Puedes escribir la ubicación a mano.
+          </p>
+        }
       </div>
     </section>
   </main>
