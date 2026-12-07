@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { Api } from '../../../../core/api/api';
 import { createBookInventoryBatch } from '../../../../core/api/fn/libros/create-book-inventory-batch';
 import { getBookLocations } from '../../../../core/api/fn/libros/get-book-locations';
@@ -125,6 +125,7 @@ describe('BookIngestionPageComponent (solo formato FISICO)', () => {
               rol: 'BIBLIOTECARIO',
             }),
             isAuthenticated: signal(true),
+            getRedirectUrlForRole: () => '/bibliotecario',
           },
         },
       ],
@@ -400,6 +401,112 @@ describe('BookIngestionPageComponent (solo formato FISICO)', () => {
       click('limpiar-ubicacion');
       expect(comp['bookForm'].getRawValue()).toEqual(
         expect.objectContaining({ pasillo: '', estante: '', nivelRepisa: '' }),
+      );
+    });
+  });
+
+  describe('diálogo de confirmación y etiquetas en español (#98)', () => {
+    const crear = async (embedded = false): Promise<BookIngestionPageComponent> => {
+      fixture = TestBed.createComponent(BookIngestionPageComponent);
+      fixture.componentRef.setInput('embedded', embedded);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return fixture.componentInstance;
+    };
+
+    const llenarMinimo = (comp: BookIngestionPageComponent): void => {
+      comp['bookForm'].patchValue({
+        titulo: 'Diseño de Sistemas',
+        signaturaTopografica: '600 KLE.D 2026',
+        pasillo: 'Pasillo A',
+        estante: 'Estante 2',
+        nivelRepisa: 'Nivel 1',
+      });
+      fixture.detectChanges();
+    };
+
+    it('abre el diálogo persistente tras guardar sin mostrar banner temporal ni "SUCCESS"', async () => {
+      const comp = await crear(false);
+      llenarMinimo(comp);
+
+      await comp['onSubmit']();
+      fixture.detectChanges();
+      await new Promise((resolve) => setTimeout(resolve));
+      fixture.detectChanges();
+
+      const tituloDialogo = document.body.querySelector('[data-testid="titulo-dialogo-alta"]');
+      expect(tituloDialogo?.textContent?.trim()).toBe('Registro completado');
+      expect(
+        document.body.querySelector('[data-testid="codigo-inventario-item"]')?.textContent?.trim(),
+      ).toBe('INV-2026-1234');
+      expect(
+        document.body.querySelector('[data-testid="ubicacion-ejemplar-item"]')?.textContent?.trim(),
+      ).toBe('Pasillo A · Estante 2 · Nivel 1');
+      expect(el().querySelector('[data-testid="toast-banner"]')).toBeNull();
+      expect(document.body.textContent).not.toContain('SUCCESS');
+
+      document.body.querySelector<HTMLButtonElement>('[data-testid="btn-registrar-otro"]')!.click();
+      fixture.detectChanges();
+
+      expect(document.body.querySelector('[data-testid="titulo-dialogo-alta"]')).toBeNull();
+      expect(comp['bookForm'].get('titulo')?.value).toBe('');
+    });
+
+    it('navega al inventario desde el diálogo según el modo embedded o standalone', async () => {
+      const router = TestBed.inject(Router);
+      const navegar = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+      const compStandalone = await crear(false);
+      llenarMinimo(compStandalone);
+      await compStandalone['onSubmit']();
+      fixture.detectChanges();
+      await new Promise((resolve) => setTimeout(resolve));
+      fixture.detectChanges();
+
+      document.body.querySelector<HTMLButtonElement>('[data-testid="btn-ir-inventario"]')!.click();
+      fixture.detectChanges();
+
+      expect(navegar).toHaveBeenCalledWith(['/bibliotecario']);
+      fixture.destroy();
+
+      const compEmbedded = await crear(true);
+      const emitReturn = vi.fn();
+      compEmbedded.returnToInventory.subscribe(emitReturn);
+      llenarMinimo(compEmbedded);
+      await compEmbedded['onSubmit']();
+      fixture.detectChanges();
+      await new Promise((resolve) => setTimeout(resolve));
+      fixture.detectChanges();
+
+      document.body.querySelector<HTMLButtonElement>('[data-testid="btn-ir-inventario"]')!.click();
+      fixture.detectChanges();
+
+      expect(emitReturn).toHaveBeenCalledTimes(1);
+    });
+
+    it('muestra etiquetas en español ("Aviso", "Error", "Éxito") en los banners de notificación', async () => {
+      const comp = await crear(false);
+
+      comp['showToast']('info', 'Mensaje informativo');
+      fixture.detectChanges();
+      expect(el().querySelector('[data-testid="toast-etiqueta"]')?.textContent?.trim()).toBe(
+        'Aviso',
+      );
+
+      comp['showToast']('error', 'Mensaje de error');
+      fixture.detectChanges();
+      expect(el().querySelector('[data-testid="toast-etiqueta"]')?.textContent?.trim()).toBe(
+        'Error',
+      );
+
+      comp['showToast']('success', 'Operación correcta');
+      fixture.detectChanges();
+      expect(el().querySelector('[data-testid="toast-etiqueta"]')?.textContent?.trim()).toBe(
+        'Éxito',
+      );
+      expect(el().querySelector('[data-testid="toast-banner"]')?.textContent).not.toContain(
+        'SUCCESS',
       );
     });
   });

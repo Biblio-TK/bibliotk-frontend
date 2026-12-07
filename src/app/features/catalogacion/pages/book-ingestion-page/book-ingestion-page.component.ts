@@ -28,10 +28,12 @@ import { Ripple } from 'primeng/ripple';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CopyLocationItemDto } from '../../../../core/api/models/copy-location-item-dto';
 import { CreateBookInventoryDto } from '../../../../core/api/models/create-book-inventory-dto';
+import type { CreatedBookBatchResponseDto } from '../../../../core/api/models/created-book-batch-response-dto';
 import { BookCatalogService as InventoryCatalogService } from '../../../../core/services/book-catalog.service';
 import { ThemeToggleComponent } from '../../../../shared/components/theme-toggle/theme-toggle.component';
 import { ArchivoUrlPipe } from '../../../../shared/pipes/archivo-url.pipe';
 import { BarcodeScannerModalComponent } from '../../components/barcode-scanner-modal/barcode-scanner-modal.component';
+import { IngestionSuccessDialogComponent } from '../../components/ingestion-success-dialog/ingestion-success-dialog.component';
 import {
   type CoverModalMode,
   WebcamCoverModalComponent,
@@ -56,6 +58,12 @@ import { MostradorCirculacionService } from '../../../circulacion/services/mostr
 const MAX_COPIAS_LOTE = 100;
 const MAX_TEXTO_UBICACION = 30;
 const PATRON_CENTAVOS = /^\d+(?:\.\d{1,2})?$/;
+
+const ETIQUETAS_TOAST: Record<'success' | 'info' | 'error', string> = {
+  success: 'Éxito',
+  info: 'Aviso',
+  error: 'Error',
+};
 
 /** Costo por libro opcional: de $0 a $50,000 MXN con máximo 2 decimales. */
 export function validarCostoLibro(control: AbstractControl): ValidationErrors | null {
@@ -87,6 +95,7 @@ function cantidadValida(valor: unknown): number {
     Ripple,
     BarcodeScannerModalComponent,
     WebcamCoverModalComponent,
+    IngestionSuccessDialogComponent,
     ThemeToggleComponent,
     ArchivoUrlPipe,
   ],
@@ -115,6 +124,7 @@ export class BookIngestionPageComponent implements OnInit {
   constructor() {
     // Autofoco accesible (sin atributo autofocus) para pistolas lectoras HID.
     afterNextRender(() => this.isbnField()?.nativeElement.focus());
+    this.destroyRef.onDestroy(() => this.clearToast());
   }
 
   // User session context
@@ -137,8 +147,10 @@ export class BookIngestionPageComponent implements OnInit {
   protected readonly showOpticalScannerModal = signal<boolean>(false);
   protected readonly showCoverModal = signal<boolean>(false);
   protected readonly coverModalMode = signal<CoverModalMode>('URL');
+  protected readonly lastCreatedBatch = signal<CreatedBookBatchResponseDto | null>(null);
 
   // Notification banners
+  protected readonly etiquetasToast = ETIQUETAS_TOAST;
   protected readonly toastMessage = signal<{
     type: 'success' | 'info' | 'error';
     text: string;
@@ -255,6 +267,9 @@ export class BookIngestionPageComponent implements OnInit {
 
   // Keyboard Shortcuts (F3, F7, F9, Ctrl+S)
   protected handleKeyboardShortcuts(event: KeyboardEvent): void {
+    if (this.lastCreatedBatch() !== null) {
+      return;
+    }
     if (event.key === 'F7') {
       event.preventDefault();
       this.openOpticalScanner();
@@ -722,21 +737,16 @@ export class BookIngestionPageComponent implements OnInit {
         });
       }
 
-      const codigos = codigosLista.join(', ');
       this.ubicaciones.registrarUso(ubicacionesLote);
       void this.ubicaciones.cargar(true);
       this.metadataService.clearDraft();
-      this.showToast(
-        'success',
-        `¡Material "${response.book.titulo}" registrado en el inventario! Código(s): ${codigos}`,
-      );
+      this.clearToast();
       this.resetForm(true);
+      this.lastCreatedBatch.set(response);
 
       // Refresca el inventario compartido para que el nuevo título aparezca de inmediato.
       this.inventoryCatalog.setPage(1);
       await this.inventoryCatalog.loadFromApi();
-
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       this.isSaving.set(false);
     }
@@ -758,6 +768,16 @@ export class BookIngestionPageComponent implements OnInit {
     this.showCoverModal.set(true);
   }
 
+  protected onCerrarDialogoExito(): void {
+    this.lastCreatedBatch.set(null);
+    this.isbnField()?.nativeElement.focus();
+  }
+
+  protected onIrAlInventarioDesdeDialogo(): void {
+    this.lastCreatedBatch.set(null);
+    this.navigateBack();
+  }
+
   protected navigateBack(): void {
     if (this.embedded()) {
       this.returnToInventory.emit();
@@ -768,13 +788,19 @@ export class BookIngestionPageComponent implements OnInit {
   }
 
   protected showToast(type: 'success' | 'info' | 'error', text: string): void {
-    if (this.toastTimer !== null) {
-      clearTimeout(this.toastTimer);
-    }
+    this.clearToast();
     this.toastMessage.set({ type, text });
     this.toastTimer = setTimeout(() => {
       this.toastMessage.set(null);
       this.toastTimer = null;
     }, 6000);
+  }
+
+  private clearToast(): void {
+    if (this.toastTimer !== null) {
+      clearTimeout(this.toastTimer);
+      this.toastTimer = null;
+    }
+    this.toastMessage.set(null);
   }
 }
