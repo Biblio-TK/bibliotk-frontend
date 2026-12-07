@@ -364,4 +364,113 @@ describe('BibliotecarioDashboardComponent: paginación y métricas reales', () =
     fixture.detectChanges();
     expect(fixture.componentInstance['menuMovilAbierto']()).toBe(false);
   });
+
+  it('navega a INVENTARIO al buscar desde el header en otra pestaña y soporta Ctrl+K y botón limpiar', async () => {
+    const comp = fixture.componentInstance;
+    comp['activeSection'].set('MOSTRADOR');
+    fixture.detectChanges();
+
+    const inputSuperior = el().querySelector<HTMLInputElement>(
+      '[data-testid="input-buscador-superior"]',
+    );
+    expect(inputSuperior).not.toBeNull();
+
+    const focusSpy = vi.spyOn(inputSuperior!, 'focus');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+    expect(focusSpy).toHaveBeenCalled();
+
+    invoke.mockClear();
+    inputSuperior!.value = 'BTK-2026-0001';
+    inputSuperior!.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    el().querySelector<HTMLButtonElement>('[data-testid="btn-buscar-superior"]')?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(comp['activeSection']()).toBe('INVENTARIO');
+    expect(invoke).toHaveBeenCalledWith(
+      getBooksInventory,
+      expect.objectContaining({ search: 'BTK-2026-0001' }),
+    );
+
+    const btnLimpiar = el().querySelector<HTMLButtonElement>(
+      '[data-testid="btn-limpiar-buscador-superior"]',
+    );
+    expect(btnLimpiar).not.toBeNull();
+    btnLimpiar?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(comp['searchInput']()).toBe('');
+    expect(invoke).toHaveBeenLastCalledWith(
+      getBooksInventory,
+      expect.objectContaining({ search: undefined }),
+    );
+  });
+
+  it('abre y cierra el panel de filtros en Inventario, aplica Categoría, Estado, Adquisición y Orden, y limpia todo', async () => {
+    const comp = fixture.componentInstance;
+    expect(el().querySelector('[data-testid="panel-filtros-inventario"]')).toBeNull();
+
+    const btnFiltrar = el().querySelector<HTMLButtonElement>(
+      '[data-testid="btn-toggle-filtros-inventario"]',
+    );
+    btnFiltrar?.click();
+    fixture.detectChanges();
+
+    expect(btnFiltrar?.getAttribute('aria-expanded')).toBe('true');
+    expect(el().querySelector('[data-testid="panel-filtros-inventario"]')).not.toBeNull();
+
+    invoke.mockClear();
+
+    const selCategoria = el().querySelector<HTMLSelectElement>('[data-testid="filtro-categoria"]');
+    selCategoria!.value = 'Arquitectura';
+    selCategoria!.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const selEstado = el().querySelector<HTMLSelectElement>('[data-testid="filtro-estado"]');
+    selEstado!.value = 'SOLO_SALA';
+    selEstado!.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const selAdquisicion = el().querySelector<HTMLSelectElement>(
+      '[data-testid="filtro-adquisicion"]',
+    );
+    selAdquisicion!.value = 'COMPRA';
+    selAdquisicion!.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    const selOrden = el().querySelector<HTMLSelectElement>('[data-testid="filtro-orden"]');
+    selOrden!.value = 'title';
+    selOrden!.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(el().querySelector('[data-testid="badge-filtros-activos"]')?.textContent?.trim()).toBe(
+      '4',
+    );
+    expect(invoke).toHaveBeenLastCalledWith(
+      getBooksInventory,
+      expect.objectContaining({
+        categoria: 'Arquitectura',
+        estado: 'SOLO_SALA',
+        adquisicion: 'COMPRA',
+      }),
+    );
+    expect(comp['catalogService'].sortBy()).toBe('title');
+
+    el()
+      .querySelector<HTMLButtonElement>('[data-testid="btn-limpiar-filtros-inventario"]')
+      ?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(el().querySelector('[data-testid="badge-filtros-activos"]')).toBeNull();
+    expect(comp['catalogService'].selectedCategory()).toBeNull();
+    expect(comp['catalogService'].selectedAvailability()).toBeNull();
+    expect(comp['catalogService'].selectedAcquisition()).toBeNull();
+    expect(comp['catalogService'].sortBy()).toBe('relevance');
+  });
 });

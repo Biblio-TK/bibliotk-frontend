@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Api } from '../api/api';
 import { createBookInventoryBatch } from '../api/fn/libros/create-book-inventory-batch';
+import { getBooksInventory } from '../api/fn/libros/get-books-inventory';
 import type { InventoryBookItemDto } from '../api/models/inventory-book-item-dto';
 import { BookCatalogService } from './book-catalog.service';
 
@@ -83,5 +84,81 @@ describe('BookCatalogService: sin datos inventados', () => {
     expect(nuevo?.ubicacionNivel).toBeUndefined();
     expect(nuevo?.dewey).toBeUndefined();
     expect(almacen.setItem).not.toHaveBeenCalled();
+  });
+
+  it('envía categoria, estado (incluyendo SOLO_SALA y EN_REPARACION) y adquisicion a GET /libros/inventario, ordena y limpia filtros', async () => {
+    invoke.mockImplementation((fn: unknown) =>
+      fn === getBooksInventory
+        ? Promise.resolve({
+            data: [
+              libro({ id: 'b1', titulo: 'Zebra', anioPublicacion: 2015, availableCopies: 1 }),
+              libro({ id: 'b2', titulo: 'Alpha', anioPublicacion: 2024, availableCopies: 4 }),
+            ],
+            meta: { totalItems: 2 },
+          })
+        : Promise.resolve({ data: [], meta: { totalItems: 0 } }),
+    );
+
+    const service = TestBed.inject(BookCatalogService);
+    await Promise.resolve();
+    invoke.mockClear();
+
+    service.setCategory('Ingeniería de Software');
+    expect(invoke).toHaveBeenLastCalledWith(
+      getBooksInventory,
+      expect.objectContaining({
+        page: 1,
+        categoria: 'Ingeniería de Software',
+      }),
+    );
+
+    service.setAvailability('SOLO_SALA');
+    expect(invoke).toHaveBeenLastCalledWith(
+      getBooksInventory,
+      expect.objectContaining({
+        estado: 'SOLO_SALA',
+      }),
+    );
+
+    service.setAvailability('EN_REPARACION');
+    expect(invoke).toHaveBeenLastCalledWith(
+      getBooksInventory,
+      expect.objectContaining({
+        estado: 'EN_REPARACION',
+      }),
+    );
+
+    service.setAcquisition('DONACION');
+    expect(invoke).toHaveBeenLastCalledWith(
+      getBooksInventory,
+      expect.objectContaining({
+        adquisicion: 'DONACION',
+      }),
+    );
+
+    service.setSortBy('title');
+    expect(service.filteredBooks().map((b) => b.titulo)).toEqual(['Alpha', 'Zebra']);
+
+    service.setSortBy('year');
+    expect(service.filteredBooks().map((b) => b.anioPublicacion)).toEqual([2024, 2015]);
+
+    service.setSortBy('availability');
+    expect(service.filteredBooks().map((b) => b.availableCopies)).toEqual([4, 1]);
+
+    service.clearFilters();
+    expect(service.selectedCategory()).toBeNull();
+    expect(service.selectedAvailability()).toBeNull();
+    expect(service.selectedAcquisition()).toBeNull();
+    expect(service.sortBy()).toBe('relevance');
+    expect(invoke).toHaveBeenLastCalledWith(
+      getBooksInventory,
+      expect.objectContaining({
+        page: 1,
+        search: undefined,
+        categoria: undefined,
+        estado: undefined,
+        adquisicion: undefined,
+      }),
+    );
   });
 });

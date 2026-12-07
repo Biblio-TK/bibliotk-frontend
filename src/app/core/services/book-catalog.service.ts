@@ -2,7 +2,10 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Api } from '../api/api';
 import { obtenerDetalleLibroCatalogo } from '../api/fn/catalogo/obtener-detalle-libro-catalogo';
 import { createBookInventoryBatch } from '../api/fn/libros/create-book-inventory-batch';
-import { getBooksInventory } from '../api/fn/libros/get-books-inventory';
+import {
+  type GetBooksInventory$Params,
+  getBooksInventory,
+} from '../api/fn/libros/get-books-inventory';
 import { lookupBookByIsbn } from '../api/fn/libros/lookup-book-by-isbn';
 import { updateBookCopyStatus } from '../api/fn/libros/update-book-copy-status';
 import { CreateBookInventoryDto } from '../api/models/create-book-inventory-dto';
@@ -27,6 +30,8 @@ export interface BookExtendedItem extends InventoryBookItemDto {
 }
 
 export type CatalogSortOption = 'relevance' | 'year' | 'title' | 'availability';
+export type CatalogEstadoParam = NonNullable<GetBooksInventory$Params['estado']>;
+export type CatalogAdquisicionParam = NonNullable<GetBooksInventory$Params['adquisicion']>;
 
 export interface CatalogStats {
   totalTitulos: number;
@@ -59,6 +64,7 @@ export class BookCatalogService {
   readonly onlyAvailable = signal<boolean>(false);
   readonly knownCategories = signal<string[]>([]);
   readonly selectedFormat = signal<'TODOS' | 'FISICO' | 'DIGITAL'>('TODOS');
+  readonly selectedAcquisition = signal<CatalogAdquisicionParam | null>(null);
   readonly selectedAisle = signal<string | null>(null);
   readonly sortBy = signal<CatalogSortOption>('relevance');
 
@@ -139,6 +145,7 @@ export class BookCatalogService {
       categoria: null,
       estado: undefined,
       formato: undefined,
+      adquisicion: undefined,
       silent: true,
     });
 
@@ -163,8 +170,9 @@ export class BookCatalogService {
     limit?: number;
     search?: string;
     categoria?: string | null;
-    estado?: 'DISPONIBLE' | 'PRESTADO' | undefined;
+    estado?: CatalogEstadoParam | undefined;
     formato?: 'FISICO' | 'DIGITAL' | undefined;
+    adquisicion?: CatalogAdquisicionParam | undefined;
     silent?: boolean;
   }): Promise<BookExtendedItem[]> {
     const silent = overrides?.silent ?? false;
@@ -185,6 +193,10 @@ export class BookCatalogService {
           : this.selectedCategory() || undefined,
       estado: overrides?.estado !== undefined ? overrides.estado : this.resolverEstadoParam(),
       formato: overrides?.formato !== undefined ? overrides.formato : this.resolverFormatoParam(),
+      adquisicion:
+        overrides?.adquisicion !== undefined
+          ? overrides.adquisicion
+          : (this.selectedAcquisition() ?? undefined),
     };
 
     try {
@@ -216,17 +228,24 @@ export class BookCatalogService {
     }
   }
 
-  private resolverEstadoParam(): 'DISPONIBLE' | 'PRESTADO' | undefined {
+  private resolverEstadoParam(): CatalogEstadoParam | undefined {
     if (this.onlyAvailable()) {
       return 'DISPONIBLE';
     }
 
     const avail = this.selectedAvailability();
-    if (avail === 'DISPONIBLE') {
-      return 'DISPONIBLE';
-    }
     if (avail === 'PRESTAMO') {
       return 'PRESTADO';
+    }
+    if (
+      avail === 'DISPONIBLE' ||
+      avail === 'PRESTADO' ||
+      avail === 'SOLO_SALA' ||
+      avail === 'EN_REPARACION' ||
+      avail === 'EXTRAVIADO' ||
+      avail === 'BAJA'
+    ) {
+      return avail;
     }
 
     return undefined;
@@ -346,7 +365,7 @@ export class BookCatalogService {
   }
 
   setCategory(cat: string | null): void {
-    this.selectedCategory.set(cat === null ? null : this.selectedCategory() === cat ? null : cat);
+    this.selectedCategory.set(cat?.trim() || null);
     this.currentPage.set(1);
     void this.loadFromApi();
   }
@@ -358,7 +377,13 @@ export class BookCatalogService {
   }
 
   setAvailability(avail: string | null): void {
-    this.selectedAvailability.set(this.selectedAvailability() === avail ? null : avail);
+    this.selectedAvailability.set(avail?.trim() || null);
+    this.currentPage.set(1);
+    void this.loadFromApi();
+  }
+
+  setAcquisition(adq: CatalogAdquisicionParam | null): void {
+    this.selectedAcquisition.set(adq);
     this.currentPage.set(1);
     void this.loadFromApi();
   }
@@ -393,6 +418,7 @@ export class BookCatalogService {
     this.selectedAvailability.set(null);
     this.onlyAvailable.set(false);
     this.selectedFormat.set('TODOS');
+    this.selectedAcquisition.set(null);
     this.selectedAisle.set(null);
     this.sortBy.set('relevance');
     this.currentPage.set(1);
