@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
+import { Subject } from 'rxjs';
 import { Api } from '../../core/api/api';
 import { mfaEstado } from '../../core/api/fn/auth-mfa/mfa-estado';
 import { obtenerDetalleLibroCatalogo } from '../../core/api/fn/catalogo/obtener-detalle-libro-catalogo';
@@ -13,11 +14,18 @@ import { listarMultas } from '../../core/api/fn/multas/listar-multas';
 import { obtenerKpisCirculacion } from '../../core/api/fn/prestamos/obtener-kpis-circulacion';
 import { listarUsuarios } from '../../core/api/fn/usuarios/listar-usuarios';
 import { AuthService } from '../../core/auth/auth.service';
+import {
+  ConnectivityObserverService,
+  type EstadoConectividad,
+} from '../../core/services/connectivity-observer.service';
 import { BibliotecarioDashboardComponent } from './bibliotecario-dashboard.component';
 
 describe('BibliotecarioDashboardComponent: paginación y métricas reales', () => {
   let fixture: ComponentFixture<BibliotecarioDashboardComponent>;
   const invoke = vi.fn();
+  const isOnline = signal(true);
+  const connectionStatus = signal<EstadoConectividad>('ONLINE');
+  const isSyncing = signal(false);
   const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
 
   const inventarioResponse = {
@@ -64,6 +72,9 @@ describe('BibliotecarioDashboardComponent: paginación y métricas reales', () =
   ];
 
   beforeEach(async () => {
+    isOnline.set(true);
+    connectionStatus.set('ONLINE');
+    isSyncing.set(false);
     ejemplaresMock = [
       {
         id: 'copy-1',
@@ -145,6 +156,18 @@ describe('BibliotecarioDashboardComponent: paginación y métricas reales', () =
             }),
             isAuthenticated: signal(true),
             logout: vi.fn(),
+          },
+        },
+        {
+          provide: ConnectivityObserverService,
+          useValue: {
+            isOnline,
+            connectionStatus,
+            isSyncing,
+            latencyMs: signal(12),
+            lastChecked: signal(new Date()),
+            onReconnected$: new Subject<void>().asObservable(),
+            verificarSaludInmediata: vi.fn().mockResolvedValue(true),
           },
         },
       ],
@@ -472,5 +495,48 @@ describe('BibliotecarioDashboardComponent: paginación y métricas reales', () =
     expect(comp['catalogService'].selectedAvailability()).toBeNull();
     expect(comp['catalogService'].selectedAcquisition()).toBeNull();
     expect(comp['catalogService'].sortBy()).toBe('relevance');
+  });
+
+  it('refleja el estado real de conectividad en el footer de la sidebar', () => {
+    const footer = el().querySelector<HTMLElement>('[data-testid="footer-estado-conectividad"]');
+    expect(footer?.textContent).toContain('Sistema en línea');
+
+    connectionStatus.set('DEGRADED');
+    fixture.detectChanges();
+    expect(footer?.textContent).toContain('Conexión lenta');
+
+    isOnline.set(false);
+    connectionStatus.set('OFFLINE');
+    fixture.detectChanges();
+    expect(footer?.textContent).toContain('Sin conexión (Offline)');
+  });
+
+  it('fija la sidebar en escritorio, mantiene contraste al hover en botón activo, ubica Catálogo Público en Catálogo y permite volver con la marca', () => {
+    const sidebar = el().querySelector<HTMLElement>('[data-testid="sidebar-bibliotecario"]');
+    const nav = sidebar?.querySelector('nav');
+    expect(sidebar?.classList.contains('md:sticky')).toBe(true);
+    expect(sidebar?.classList.contains('md:h-screen')).toBe(true);
+    expect(nav?.classList.contains('overflow-y-auto')).toBe(true);
+
+    const seccionCatalogo = sidebar?.querySelector('[data-testid="seccion-catalogo-sidebar"]');
+    expect(seccionCatalogo?.querySelector('a[href="/catalogo"]')?.textContent).toContain(
+      'Ver Catálogo Público',
+    );
+
+    const btnInventario = [...(sidebar?.querySelectorAll('nav button') ?? [])].find((b) =>
+      b.textContent?.includes('Inventario General'),
+    );
+    expect(btnInventario?.getAttribute('aria-current')).toBe('page');
+    expect(btnInventario?.classList.contains('bg-indigo-600')).toBe(true);
+    expect(btnInventario?.classList.contains('hover:bg-indigo-500')).toBe(true);
+    expect(btnInventario?.classList.contains('hover:bg-slate-800/80')).toBe(false);
+
+    fixture.componentInstance['seleccionarSeccion']('CONFIG');
+    fixture.detectChanges();
+    expect(fixture.componentInstance['activeSection']()).toBe('CONFIG');
+
+    el().querySelector<HTMLButtonElement>('[data-testid="btn-marca-bibliotecario"]')?.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance['activeSection']()).toBe('INVENTARIO');
   });
 });
