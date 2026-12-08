@@ -194,14 +194,17 @@ describe('AdminDashboardComponent', () => {
     expect(texto('[data-testid="kpi-solicitudes"]')).toContain('6');
   });
 
-  it('integra MfaSeguridadCardComponent y oculta "Reiniciar MFA" para el propio administrador', () => {
+  it('integra MfaSeguridadCardComponent y PersonalAdminComponent ocultando acciones sobre la propia cuenta', () => {
     expect(el().querySelector('app-mfa-seguridad-card')).not.toBeNull();
+    expect(el().querySelector('app-personal-admin')).not.toBeNull();
+    expect(el().querySelector('[data-testid="btn-nuevo-personal"]')).not.toBeNull();
     expect(el().textContent).toContain('Autenticación en dos pasos (MFA)');
 
     const filasPersonal = el().querySelectorAll('[data-testid="personal-admin-item"]');
     expect(filasPersonal).toHaveLength(2);
     expect(filasPersonal[0].textContent).toContain('Tu cuenta');
     expect(filasPersonal[0].textContent).not.toContain('Reiniciar MFA');
+    expect(filasPersonal[0].querySelector('[data-testid="btn-editar-personal"]')).toBeNull();
     expect(filasPersonal[1].textContent).toContain('Laura Mendoza');
     expect(filasPersonal[1].textContent).toContain('Reiniciar MFA');
   });
