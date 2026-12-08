@@ -1,14 +1,10 @@
-# CODEOWNERS - BiblioTK Frontend
-# Define los responsables de revisión automática para Pull Requests
+# =============================================================================
+# CODEOWNERS - Biblio-TK
+# =============================================================================
+# El ruleset de la rama por defecto y de `main` exige 1 aprobación de un code
+# owner. Los revisores son el Product Owner (@EGuereca) y el Scrum Master
+# (@LGSUSDLR): basta la aprobación de uno de los dos. Si el autor del PR es uno
+# de ellos, aprueba el otro.
+# Política completa: bibliotk-docs/Unidad3/07-git-y-politicas-pr.md
 
-# Regla global por defecto
-* @enrique
-
-# Configuración crítica de arquitectura, compilación y CI/CD
-/angular.json @enrique
-/package.json @enrique
-/tsconfig*.json @enrique
-/ng-openapi-gen.json @enrique
-/AGENTS.md @enrique
-/.github/ @enrique
-/src/app/core/ @enrique
+* @EGuereca @LGSUSDLR
