@@ -82,7 +82,14 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "runnerConfig": "vitest.config.ts"
+            "runnerConfig": "vitest.config.ts",
+            "coverageInclude": ["src/app/**/*.ts"],
+            "coverageExclude": [
+              "src/app/core/api/**",
+              "src/app/core/auth/testing/**",
+              "**/*.spec.ts"
+            ],
+            "coverageReporters": ["text", "text-summary", "json-summary", "html"]
           }
         },
         "lint": {

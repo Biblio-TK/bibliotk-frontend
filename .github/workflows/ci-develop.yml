@@ -36,8 +36,17 @@ jobs:
       - name: Build production
         run: npm run build -- --configuration production
 
-      - name: Run unit tests
-        run: npx ng test --watch=false --browsers=ChromeHeadless
+      - name: Run unit tests with coverage
+        run: npm run test:cov
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: coverage/
+          if-no-files-found: warn
+          retention-days: 14
 
   build-and-deploy:
     name: Build & Push GHCR + Deploy VPS
