@@ -16,6 +16,7 @@ export type { CancelarSolicitudAutoprestamoDto } from './models/cancelar-solicit
 export type { CategoriaCatalogoDto } from './models/categoria-catalogo-dto';
 export type { CategoriaResumenLibroDto } from './models/categoria-resumen-libro-dto';
 export type { CondonarMultaDto } from './models/condonar-multa-dto';
+export type { ConfigurarPreguntaSeguridadDto } from './models/configurar-pregunta-seguridad-dto';
 export type { CopyLocationItemDto } from './models/copy-location-item-dto';
 export type { CrearAlumnoAdminDto } from './models/crear-alumno-admin-dto';
 export type { CrearMultaMaterialDto } from './models/crear-multa-material-dto';
@@ -51,6 +52,10 @@ export type { MetadatosPaginacionCatalogoDto } from './models/metadatos-paginaci
 export type { MetadatosPaginacionMultasDto } from './models/metadatos-paginacion-multas-dto';
 export type { MetadatosPaginacionPrestamosDto } from './models/metadatos-paginacion-prestamos-dto';
 export type { MetadatosPaginacionUsuariosDto } from './models/metadatos-paginacion-usuarios-dto';
+export type { MetricasBaseDeDatosDto } from './models/metricas-base-de-datos-dto';
+export type { MetricasLatenciaDto } from './models/metricas-latencia-dto';
+export type { MetricasPeticionesDto } from './models/metricas-peticiones-dto';
+export type { MetricasServidorDto } from './models/metricas-servidor-dto';
 export type { MfaActivarDto } from './models/mfa-activar-dto';
 export type { MfaActivarResponseDto } from './models/mfa-activar-response-dto';
 export type { MfaCodigosRespaldoResponseDto } from './models/mfa-codigos-respaldo-response-dto';
@@ -66,6 +71,7 @@ export type { MultaGeneradaResumenDto } from './models/multa-generada-resumen-dt
 export type { MultaLectorPublicoDto } from './models/multa-lector-publico-dto';
 export type { MultaMaterialResumenDto } from './models/multa-material-resumen-dto';
 export type { MultaPrestamoResumenDto } from './models/multa-prestamo-resumen-dto';
+export type { ObtenerPreguntaRecuperacionDto } from './models/obtener-pregunta-recuperacion-dto';
 export type { OperadorAuditoriaResumenDto } from './models/operador-auditoria-resumen-dto';
 export type { PagarMultaEfectivoDto } from './models/pagar-multa-efectivo-dto';
 export type { PaginatedCatalogoLibrosDto } from './models/paginated-catalogo-libros-dto';
@@ -82,6 +88,8 @@ export type { ParametroConfiguracionDto } from './models/parametro-configuracion
 export type { PasswordResetMessageResponseDto } from './models/password-reset-message-response-dto';
 export type { PersonalConMfaDto } from './models/personal-con-mfa-dto';
 export type { PhysicalLocationItemDto } from './models/physical-location-item-dto';
+export type { PreguntaRecuperacionResponseDto } from './models/pregunta-recuperacion-response-dto';
+export type { PreguntaSeguridadEstadoDto } from './models/pregunta-seguridad-estado-dto';
 export type { PrestamoDetalladoDto } from './models/prestamo-detallado-dto';
 export type { PrestamoEjemplarResumenDto } from './models/prestamo-ejemplar-resumen-dto';
 export type { PrestamoLectorResumenDto } from './models/prestamo-lector-resumen-dto';
@@ -97,6 +105,8 @@ export type { ResultadoDevolucionDto } from './models/resultado-devolucion-dto';
 export type { ResultadoSincronizacionRetrasosDto } from './models/resultado-sincronizacion-retrasos-dto';
 export type { ResumenAdeudosUsuarioDto } from './models/resumen-adeudos-usuario-dto';
 export type { RetireBookResponseDto } from './models/retire-book-response-dto';
+export type { SesionActivaDto } from './models/sesion-activa-dto';
+export type { SesionesRevocadasResponseDto } from './models/sesiones-revocadas-response-dto';
 export type { SolicitarRecuperacionPasswordDto } from './models/solicitar-recuperacion-password-dto';
 export type { SolicitudAutoprestamoDetalladaDto } from './models/solicitud-autoprestamo-detallada-dto';
 export type { SyncBatchDto } from './models/sync-batch-dto';
@@ -107,6 +117,7 @@ export type { SyncOperacionPayloadDto } from './models/sync-operacion-payload-dt
 export type { SyncOperacionResultadoDto } from './models/sync-operacion-resultado-dto';
 export type { SyncPaginationMetaDto } from './models/sync-pagination-meta-dto';
 export type { TarjetaLibroCatalogoDto } from './models/tarjeta-libro-catalogo-dto';
+export type { TokenRecuperacionResponseDto } from './models/token-recuperacion-response-dto';
 export type { UbicacionTopograficaPublicaDto } from './models/ubicacion-topografica-publica-dto';
 export type { UpdateBookDto } from './models/update-book-dto';
 export type { UpdateCopyStatusDto } from './models/update-copy-status-dto';
@@ -116,3 +127,4 @@ export type { UsuarioConCredencialDto } from './models/usuario-con-credencial-dt
 export type { UsuarioCredencialLectorDto } from './models/usuario-credencial-lector-dto';
 export type { UsuarioPublicoDto } from './models/usuario-publico-dto';
 export type { ValidacionQrMostradorDto } from './models/validacion-qr-mostrador-dto';
+export type { VerificarPreguntaRecuperacionDto } from './models/verificar-pregunta-recuperacion-dto';

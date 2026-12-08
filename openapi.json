@@ -46,6 +46,38 @@
         "tags": ["Salud"]
       }
     },
+    "/health/metrics": {
+      "get": {
+        "description": "Devuelve uptime, peticiones por código de estado, latencia p50/p95 de las últimas 1000 peticiones y el estado de PostgreSQL. Los contadores viven en memoria y se reinician con cada despliegue.",
+        "operationId": "obtenerMetricasServidor",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Métricas actuales del proceso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricasServidorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente o inválido."
+          },
+          "403": {
+            "description": "El usuario no es ADMIN."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Métricas del servidor (solo ADMIN)",
+        "tags": ["Salud"]
+      }
+    },
     "/uploads/{folder}/{filename}": {
       "get": {
         "description": "Recupera y transmite un archivo público almacenado en el object storage (MinIO/S3) bajo /uploads/:folder/:filename.",
@@ -272,6 +304,171 @@
         "tags": ["Auth"]
       }
     },
+    "/auth/password/pregunta": {
+      "post": {
+        "description": "Si la cuenta existe, está ACTIVA y tiene pregunta, la devuelve. Si no, responde con una pregunta señuelo estable con la misma forma, para no revelar qué cuentas existen.",
+        "operationId": "obtenerPreguntaRecuperacion",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObtenerPreguntaRecuperacionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pregunta a responder.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreguntaRecuperacionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Falta el identificador."
+          },
+          "429": {
+            "description": "Demasiadas consultas. Intente nuevamente en unos minutos."
+          }
+        },
+        "summary": "Obtener la pregunta de seguridad de una cuenta",
+        "tags": ["Auth"]
+      }
+    },
+    "/auth/password/pregunta/verificar": {
+      "post": {
+        "description": "Si la respuesta es correcta devuelve un token de un solo uso (10 min) para `POST /auth/password/restablecer`. El personal con MFA debe enviar además `codigo` (TOTP) o `codigoRespaldo`. Cinco respuestas incorrectas bloquean el método 30 minutos.",
+        "operationId": "verificarPreguntaRecuperacion",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerificarPreguntaRecuperacionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Respuesta correcta; token de recuperación emitido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenRecuperacionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Respuesta incorrecta, cuenta inexistente o sin pregunta, o método bloqueado. El mensaje es el mismo en todos los casos."
+          },
+          "401": {
+            "description": "Código MFA inválido (solo personal con MFA)."
+          },
+          "403": {
+            "description": "Falta el código MFA (code MFA_REQUIRED) o la verificación MFA está bloqueada (code MFA_LOCKED)."
+          },
+          "429": {
+            "description": "Demasiados intentos. Intente nuevamente en unos minutos."
+          }
+        },
+        "summary": "Verificar la respuesta de seguridad",
+        "tags": ["Auth"]
+      }
+    },
+    "/auth/pregunta-seguridad": {
+      "get": {
+        "description": "Devuelve si hay pregunta configurada, cuál es y el catálogo de preguntas permitidas. Nunca devuelve la respuesta.",
+        "operationId": "obtenerPreguntaSeguridad",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Estado de la pregunta de seguridad.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreguntaSeguridadEstadoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token JWT ausente, inválido o expirado."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consultar la pregunta de seguridad propia",
+        "tags": ["Auth"]
+      },
+      "put": {
+        "description": "Exige la contraseña actual. Guarda la respuesta normalizada (minúsculas, sin acentos ni espacios extremos) solo como hash bcrypt y reinicia los intentos fallidos. El personal con MFA debe enviar una prueba step-up (`X-MFA-Proof`).",
+        "operationId": "configurarPreguntaSeguridad",
+        "parameters": [
+          {
+            "name": "X-MFA-Proof",
+            "in": "header",
+            "description": "Prueba MFA de un solo uso para la acción PREGUNTA_SEGURIDAD_CONFIGURAR. Obligatoria para personal con MFA.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigurarPreguntaSeguridadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pregunta guardada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreguntaSeguridadEstadoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Contraseña actual incorrecta, pregunta fuera del catálogo o respuesta con longitud inválida."
+          },
+          "401": {
+            "description": "Token JWT ausente, inválido o expirado."
+          },
+          "403": {
+            "description": "Sin privilegios, o falta/es inválida la prueba MFA (code MFA_REQUIRED)."
+          },
+          "429": {
+            "description": "Demasiados intentos. Intente nuevamente en unos minutos."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Configurar la pregunta de seguridad",
+        "tags": ["Auth"]
+      }
+    },
     "/auth/me": {
       "get": {
         "operationId": "getProfile",
@@ -297,6 +494,154 @@
           }
         ],
         "summary": "Obtener perfil del usuario autenticado",
+        "tags": ["Auth"]
+      }
+    },
+    "/auth/sesiones": {
+      "get": {
+        "description": "Devuelve las sesiones no cerradas ni expiradas, ordenadas por última actividad. La sesión del token actual lleva `actual: true`.",
+        "operationId": "listarSesiones",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Sesiones vigentes del usuario.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SesionActivaDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token JWT ausente, inválido, expirado o de una sesión cerrada."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar sesiones activas del usuario",
+        "tags": ["Auth"]
+      }
+    },
+    "/auth/sesiones/cerrar-otras": {
+      "post": {
+        "description": "Revoca todas las sesiones vigentes salvo la del token actual. El personal con MFA debe enviar una prueba step-up (`X-MFA-Proof`).",
+        "operationId": "cerrarOtrasSesiones",
+        "parameters": [
+          {
+            "name": "X-MFA-Proof",
+            "in": "header",
+            "description": "Prueba MFA de un solo uso para la acción SESION_REVOCAR. Obligatoria para personal con MFA.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sesiones cerradas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SesionesRevocadasResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token JWT ausente, inválido, expirado o de una sesión cerrada."
+          },
+          "403": {
+            "description": "Sin privilegios, o falta/es inválida la prueba MFA (code MFA_REQUIRED)."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cerrar las demás sesiones",
+        "tags": ["Auth"]
+      }
+    },
+    "/auth/sesiones/{id}": {
+      "delete": {
+        "description": "Revoca la sesión indicada si pertenece al usuario; su token deja de funcionar en la siguiente petición. El personal con MFA debe enviar una prueba step-up (`X-MFA-Proof`).",
+        "operationId": "cerrarSesion",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Identificador de la sesión a cerrar.",
+            "schema": {
+              "format": "uuid",
+              "example": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-MFA-Proof",
+            "in": "header",
+            "description": "Prueba MFA de un solo uso para la acción SESION_REVOCAR. Obligatoria para personal con MFA.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Sesión cerrada."
+          },
+          "400": {
+            "description": "El identificador de sesión no es un UUID válido."
+          },
+          "401": {
+            "description": "Token JWT ausente, inválido, expirado o de una sesión cerrada."
+          },
+          "403": {
+            "description": "Sin privilegios, o falta/es inválida la prueba MFA (code MFA_REQUIRED)."
+          },
+          "404": {
+            "description": "La sesión no existe, ya está cerrada o es de otro usuario."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cerrar una sesión propia",
+        "tags": ["Auth"]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "description": "Revoca la sesión del token enviado; el token deja de ser válido aunque no haya expirado.",
+        "operationId": "logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Sesión cerrada."
+          },
+          "401": {
+            "description": "Token JWT ausente, inválido, expirado o de una sesión cerrada."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cerrar la sesión actual",
         "tags": ["Auth"]
       }
     },
@@ -2281,6 +2626,62 @@
         "tags": ["Usuarios"]
       }
     },
+    "/usuarios/{id}/sesiones": {
+      "delete": {
+        "description": "Revoca todas las sesiones vigentes del usuario indicado (p. ej. ante sospecha de robo de cuenta) y lo registra en auditoría. Requiere prueba step-up MFA.",
+        "operationId": "revocarSesionesUsuario",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Identificador único UUID v4 del usuario en `public.usuarios`.",
+            "schema": {
+              "format": "uuid",
+              "example": "550e8400-e29b-41d4-a716-446655440000",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-MFA-Proof",
+            "in": "header",
+            "description": "Prueba MFA de un solo uso para la acción USUARIO_SESIONES_REVOCAR. Obligatoria para personal con MFA.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sesiones cerradas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SesionesRevocadasResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión no válida o expirada."
+          },
+          "403": {
+            "description": "Solo un administrador puede cerrar sesiones de otros usuarios.\n\nSin privilegios, o falta/es inválida la prueba MFA (code MFA_REQUIRED)."
+          },
+          "404": {
+            "description": "Usuario no encontrado."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Forzar cierre de todas las sesiones de un usuario",
+        "tags": ["Usuarios"]
+      }
+    },
     "/usuarios/mi-credencial": {
       "get": {
         "description": "Devuelve la identidad del lector autenticado, su llave digital activa y el resumen de circulación con los ejemplares en posesión.",
@@ -4039,6 +4440,106 @@
         },
         "required": ["status", "database", "timestamp"]
       },
+      "MetricasPeticionesDto": {
+        "type": "object",
+        "properties": {
+          "porStatus": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Peticiones agrupadas por código de estado HTTP.",
+            "example": {
+              "200": 1200,
+              "401": 60,
+              "429": 4
+            }
+          },
+          "porClase": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Peticiones agrupadas por clase de estado (2xx, 4xx, 5xx).",
+            "example": {
+              "2xx": 1200,
+              "4xx": 64
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Peticiones HTTP atendidas desde el arranque del proceso.",
+            "example": 1284
+          }
+        },
+        "required": ["porStatus", "porClase", "total"]
+      },
+      "MetricasLatenciaDto": {
+        "type": "object",
+        "properties": {
+          "p50": {
+            "type": "number",
+            "nullable": true,
+            "description": "Percentil 50 de latencia en milisegundos (null si aún no hay muestras).",
+            "example": 12.4
+          },
+          "p95": {
+            "type": "number",
+            "nullable": true,
+            "description": "Percentil 95 de latencia en milisegundos (null si aún no hay muestras).",
+            "example": 85.1
+          },
+          "muestras": {
+            "type": "number",
+            "description": "Cantidad de peticiones recientes usadas para calcular los percentiles (máximo 1000).",
+            "example": 1000
+          }
+        },
+        "required": ["p50", "p95", "muestras"]
+      },
+      "MetricasBaseDeDatosDto": {
+        "type": "object",
+        "properties": {
+          "estado": {
+            "description": "Estado de la conexión con PostgreSQL.",
+            "example": "up",
+            "enum": ["up", "down"],
+            "type": "string"
+          },
+          "latenciaMs": {
+            "type": "number",
+            "nullable": true,
+            "description": "Tiempo de respuesta de `SELECT 1` en milisegundos (null si está caída).",
+            "example": 1.8
+          }
+        },
+        "required": ["estado", "latenciaMs"]
+      },
+      "MetricasServidorDto": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "description": "Fecha y hora de la consulta en formato ISO 8601.",
+            "example": "2026-12-08T16:00:00.000Z"
+          },
+          "uptimeSegundos": {
+            "type": "number",
+            "description": "Segundos transcurridos desde que arrancó el proceso.",
+            "example": 86400
+          },
+          "peticiones": {
+            "$ref": "#/components/schemas/MetricasPeticionesDto"
+          },
+          "latenciaMs": {
+            "$ref": "#/components/schemas/MetricasLatenciaDto"
+          },
+          "baseDeDatos": {
+            "$ref": "#/components/schemas/MetricasBaseDeDatosDto"
+          }
+        },
+        "required": ["timestamp", "uptimeSegundos", "peticiones", "latenciaMs", "baseDeDatos"]
+      },
       "UploadArchivoResponseDto": {
         "type": "object",
         "properties": {
@@ -4259,6 +4760,206 @@
         },
         "required": ["token", "nuevaPassword"]
       },
+      "ObtenerPreguntaRecuperacionDto": {
+        "type": "object",
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "description": "Correo electrónico o matrícula/identificador de la cuenta a recuperar.",
+            "example": "20260001",
+            "maxLength": 150
+          }
+        },
+        "required": ["identifier"]
+      },
+      "PreguntaRecuperacionResponseDto": {
+        "type": "object",
+        "properties": {
+          "pregunta": {
+            "type": "string",
+            "description": "Pregunta que se debe responder. Para identificadores sin pregunta se\ndevuelve una pregunta señuelo indistinguible de una real.",
+            "example": "¿Cómo se llamaba tu primera mascota?"
+          }
+        },
+        "required": ["pregunta"]
+      },
+      "VerificarPreguntaRecuperacionDto": {
+        "type": "object",
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "description": "Correo electrónico o matrícula/identificador de la cuenta a recuperar.",
+            "example": "20260001",
+            "maxLength": 150
+          },
+          "respuesta": {
+            "type": "string",
+            "description": "Respuesta a la pregunta de seguridad.",
+            "example": "firulais",
+            "maxLength": 100
+          },
+          "codigo": {
+            "type": "string",
+            "description": "Código TOTP de 6 dígitos. Obligatorio (o `codigoRespaldo`) para personal\ncon MFA habilitado.",
+            "example": "123456",
+            "pattern": "^\\d{6}$"
+          },
+          "codigoRespaldo": {
+            "type": "string",
+            "description": "Código de respaldo MFA de un solo uso, como alternativa al TOTP.",
+            "example": "ABCDE-12345",
+            "maxLength": 20
+          }
+        },
+        "required": ["identifier", "respuesta"]
+      },
+      "TokenRecuperacionResponseDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Token de un solo uso para `POST /auth/password/restablecer`.",
+            "example": "9b2c1a0f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b6a5f4e3d2c1b"
+          },
+          "expiresIn": {
+            "type": "number",
+            "description": "Segundos de vigencia del token.",
+            "example": 600
+          }
+        },
+        "required": ["token", "expiresIn"]
+      },
+      "PreguntaSeguridadEstadoDto": {
+        "type": "object",
+        "properties": {
+          "configurada": {
+            "type": "boolean",
+            "description": "`true` si el usuario ya tiene una pregunta de seguridad guardada.",
+            "example": true
+          },
+          "pregunta": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pregunta configurada; `null` si aún no hay ninguna. La respuesta nunca se\ndevuelve.",
+            "example": "¿Cómo se llamaba tu primera mascota?"
+          },
+          "catalogo": {
+            "description": "Preguntas permitidas para configurar.",
+            "example": [
+              "¿Cómo se llamaba tu primera mascota?",
+              "¿Cuál fue el primer libro que leíste por gusto?"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["configurada", "pregunta", "catalogo"]
+      },
+      "ConfigurarPreguntaSeguridadDto": {
+        "type": "object",
+        "properties": {
+          "pregunta": {
+            "type": "string",
+            "description": "Pregunta elegida; debe ser una del catálogo.",
+            "example": "¿Cómo se llamaba tu primera mascota?",
+            "enum": [
+              "¿Cómo se llamaba tu primera mascota?",
+              "¿Cuál fue el primer libro que leíste por gusto?",
+              "¿Cómo se llamaba tu maestra o maestro favorito de la primaria?",
+              "¿Cuál era el apodo de tu mejor amigo de la infancia?",
+              "¿En qué calle vivías cuando tenías diez años?",
+              "¿Cuál fue el primer concierto o evento al que asististe?",
+              "¿Cuál es el segundo nombre de tu hermano o hermana mayor?",
+              "¿Cuál era tu platillo favorito cuando eras niño o niña?"
+            ]
+          },
+          "respuesta": {
+            "type": "string",
+            "description": "Respuesta secreta. Se guarda solo como hash, sin distinguir mayúsculas,\nacentos ni espacios extremos.",
+            "example": "Firulais",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "passwordActual": {
+            "type": "string",
+            "description": "Contraseña actual del usuario, para confirmar que es el titular.",
+            "example": "BiblioTk#2026",
+            "maxLength": 128
+          }
+        },
+        "required": ["pregunta", "respuesta", "passwordActual"]
+      },
+      "SesionActivaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identificador de la sesión; se usa para cerrarla de forma remota.",
+            "example": "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+          },
+          "dispositivo": {
+            "type": "string",
+            "nullable": true,
+            "description": "Navegador y sistema operativo en forma legible.",
+            "example": "Chrome en Windows"
+          },
+          "userAgent": {
+            "type": "string",
+            "nullable": true,
+            "description": "User-Agent original del cliente.",
+            "example": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+          },
+          "ip": {
+            "type": "string",
+            "nullable": true,
+            "description": "Dirección IP desde la que se inició la sesión.",
+            "example": "192.168.1.10"
+          },
+          "creadaEn": {
+            "type": "string",
+            "description": "Fecha y hora de inicio de la sesión (ISO 8601).",
+            "example": "2026-12-08T15:30:00.000Z"
+          },
+          "ultimaActividadEn": {
+            "type": "string",
+            "description": "Última petición autenticada de la sesión (ISO 8601, precisión de un minuto).",
+            "example": "2026-12-08T16:05:00.000Z"
+          },
+          "expiraEn": {
+            "type": "string",
+            "description": "Fecha y hora en que expira el token de la sesión (ISO 8601).",
+            "example": "2026-12-08T23:30:00.000Z"
+          },
+          "actual": {
+            "type": "boolean",
+            "description": "Indica si es la sesión del token con el que se hace la consulta.",
+            "example": true
+          }
+        },
+        "required": [
+          "id",
+          "dispositivo",
+          "userAgent",
+          "ip",
+          "creadaEn",
+          "ultimaActividadEn",
+          "expiraEn",
+          "actual"
+        ]
+      },
+      "SesionesRevocadasResponseDto": {
+        "type": "object",
+        "properties": {
+          "revocadas": {
+            "type": "number",
+            "description": "Número de sesiones cerradas por la operación.",
+            "example": 2
+          }
+        },
+        "required": ["revocadas"]
+      },
       "MfaEstadoResponseDto": {
         "type": "object",
         "properties": {
@@ -4427,7 +5128,10 @@
               "PERSONAL_EDITAR",
               "PERSONAL_BAJA",
               "MFA_RESET_USUARIO",
-              "MFA_CODIGOS_RESPALDO"
+              "MFA_CODIGOS_RESPALDO",
+              "SESION_REVOCAR",
+              "USUARIO_SESIONES_REVOCAR",
+              "PREGUNTA_SEGURIDAD_CONFIGURAR"
             ]
           },
           "recursoId": {

@@ -19,7 +19,10 @@ export interface MfaStepUpDto {
     | 'PERSONAL_EDITAR'
     | 'PERSONAL_BAJA'
     | 'MFA_RESET_USUARIO'
-    | 'MFA_CODIGOS_RESPALDO';
+    | 'MFA_CODIGOS_RESPALDO'
+    | 'SESION_REVOCAR'
+    | 'USUARIO_SESIONES_REVOCAR'
+    | 'PREGUNTA_SEGURIDAD_CONFIGURAR';
 
   /**
    * Código TOTP de 6 dígitos. Obligatorio si no se envía `codigoRespaldo`.
