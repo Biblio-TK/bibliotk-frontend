@@ -50,6 +50,7 @@ import { EjemplaresSedesComponent } from './components/ejemplares-sedes/ejemplar
 import { NotificacionesCirculacionComponent } from './components/notificaciones-circulacion/notificaciones-circulacion.component';
 import { ConfiguracionTarifasComponent } from '../multas/configuracion-tarifas.component';
 import { MfaSeguridadCardComponent } from '../auth/components/mfa-seguridad-card/mfa-seguridad-card.component';
+import { PreguntaSeguridadCardComponent } from '../auth/components/pregunta-seguridad-card/pregunta-seguridad-card.component';
 import { SesionesActivasComponent } from '../auth/components/sesiones-activas/sesiones-activas.component';
 import { MultasPanelComponent } from '../multas/multas-panel.component';
 import { PadronPageComponent } from '../usuarios/pages/padron-page/padron-page.component';
@@ -101,6 +102,7 @@ function requiresConditionObservation(control: AbstractControl): ValidationError
     ValidarAutoprestamoComponent,
     ConfiguracionTarifasComponent,
     MfaSeguridadCardComponent,
+    PreguntaSeguridadCardComponent,
     SesionesActivasComponent,
     EjemplaresSedesComponent,
     NotificacionesCirculacionComponent,
