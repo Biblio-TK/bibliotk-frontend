@@ -28,9 +28,48 @@ interface MetaParametro {
   clasesIcono: string;
 }
 
-const DECIMALES = new Set(['MONTO_MULTA_DIARIA']);
-/** Claves que no admiten 0 (un préstamo de 0 días no tiene sentido). */
-const POSITIVOS = new Set(['DIAS_PRESTAMO_DEFAULT']);
+export interface LimiteParametroConfiguracion {
+  min: number;
+  max: number | null;
+  entero: boolean;
+  maxDecimales: number;
+}
+
+/**
+ * Topes operativos alineados con `Biblio-TK/bibliotk-backend#79` (`BE-05`).
+ */
+export const LIMITES_CONFIGURACION: Readonly<Record<string, LimiteParametroConfiguracion>> = {
+  DIAS_PRESTAMO_DEFAULT: {
+    min: 1,
+    max: 31,
+    entero: true,
+    maxDecimales: 0,
+  },
+  MONTO_MULTA_DIARIA: {
+    min: 0,
+    max: 100,
+    entero: false,
+    maxDecimales: 2,
+  },
+  MAX_LIBROS_DEFAULT: {
+    min: 0,
+    max: null,
+    entero: true,
+    maxDecimales: 0,
+  },
+  LIMITE_LIBROS_DEFAULT: {
+    min: 0,
+    max: null,
+    entero: true,
+    maxDecimales: 0,
+  },
+  MAX_RENOVACIONES: {
+    min: 0,
+    max: null,
+    entero: true,
+    maxDecimales: 0,
+  },
+};
 
 const META_LIBROS_SIMULTANEOS: MetaParametro = {
   titulo: 'Límite de libros simultáneos',
@@ -46,14 +85,14 @@ const META_PARAMETROS: Record<string, MetaParametro> = {
     icono: 'pi pi-dollar',
     prefijo: '$',
     unidad: 'MXN / día',
-    ayuda: 'Monto mayor o igual a 0 con hasta 2 decimales (ej. 15.00).',
+    ayuda: 'Monto entre $0.00 y $100.00 MXN con hasta 2 decimales (ej. 15.00).',
     clasesIcono: 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-300',
   },
   DIAS_PRESTAMO_DEFAULT: {
     titulo: 'Plazo estándar de préstamo',
     icono: 'pi pi-calendar',
     unidad: 'días',
-    ayuda: 'Número entero mayor a 0 (ej. 14).',
+    ayuda: 'Número entero entre 1 y 31 días (ej. 14).',
     clasesIcono: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300',
   },
   MAX_LIBROS_DEFAULT: META_LIBROS_SIMULTANEOS,
@@ -103,10 +142,26 @@ export class ConfiguracionTarifasComponent implements OnInit {
     if (parametro?.tipoDato !== 'NUMBER') {
       return valor.length <= 255;
     }
-    if (DECIMALES.has(clave)) {
-      return /^\d+(\.\d{1,2})?$/.test(valor);
+    const limite = LIMITES_CONFIGURACION[clave];
+    if (!limite) {
+      return /^\d+$/.test(valor);
     }
-    return POSITIVOS.has(clave) ? /^[1-9]\d*$/.test(valor) : /^\d+$/.test(valor);
+    const parsed = Number(valor);
+    if (limite.entero) {
+      return (
+        /^\d+$/.test(valor) &&
+        Number.isSafeInteger(parsed) &&
+        parsed >= limite.min &&
+        (limite.max === null || parsed <= limite.max)
+      );
+    }
+    const patronDecimal = new RegExp(`^\\d+(?:\\.\\d{1,${limite.maxDecimales}})?$`);
+    return (
+      patronDecimal.test(valor) &&
+      Number.isFinite(parsed) &&
+      parsed >= limite.min &&
+      (limite.max === null || parsed <= limite.max)
+    );
   });
 
   protected readonly mensajeErrorBorrador = computed<string | null>(() => {
@@ -122,11 +177,17 @@ export class ConfiguracionTarifasComponent implements OnInit {
     if (parametro?.tipoDato !== 'NUMBER') {
       return 'El valor no puede superar 255 caracteres.';
     }
-    if (DECIMALES.has(clave)) {
-      return 'Ingresa un monto válido mayor o igual a 0 con hasta 2 decimales (ej. 15.00).';
+    if (clave === 'DIAS_PRESTAMO_DEFAULT') {
+      if (/^\d+$/.test(valor) && Number(valor) > 31) {
+        return 'Máximo 31 días.';
+      }
+      return 'Ingresa un número entero mayor a 0 (entre 1 y 31 días, sin decimales).';
     }
-    if (POSITIVOS.has(clave)) {
-      return 'Ingresa un número entero mayor a 0 (sin decimales).';
+    if (clave === 'MONTO_MULTA_DIARIA') {
+      if (/^\d+(?:\.\d{1,2})?$/.test(valor) && Number(valor) > 100) {
+        return 'La multa diaria no puede superar $100.00 MXN.';
+      }
+      return 'Ingresa un monto válido entre $0.00 y $100.00 MXN con hasta 2 decimales (ej. 15.00).';
     }
     return 'Ingresa un número entero mayor o igual a 0 (sin decimales).';
   });
@@ -156,7 +217,7 @@ export class ConfiguracionTarifasComponent implements OnInit {
   }
 
   protected esDecimal(clave: string): boolean {
-    return DECIMALES.has(clave);
+    return !(LIMITES_CONFIGURACION[clave]?.entero ?? true);
   }
 
   protected formatearFecha(iso: string): string {

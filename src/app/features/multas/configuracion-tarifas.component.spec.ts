@@ -218,4 +218,95 @@ describe('ConfiguracionTarifasComponent', () => {
     ).toBeNull();
     expect(invoke).not.toHaveBeenCalledWith(actualizarConfiguracionMultas, expect.anything());
   });
+
+  it('muestra el rango permitido como ayuda y bloquea días > 31 guardando 31 correctamente', async () => {
+    await montar('ADMIN');
+
+    el()
+      .querySelector<HTMLButtonElement>('button[aria-label="Editar DIAS_PRESTAMO_DEFAULT"]')
+      ?.click();
+    await estabilizar();
+
+    expect(el().textContent).toContain('entre 1 y 31 días');
+
+    const campo = el().querySelector<HTMLInputElement>(
+      'input[aria-label="Nuevo valor de DIAS_PRESTAMO_DEFAULT"]',
+    );
+    if (!campo) {
+      throw new Error('No existe el campo de edición');
+    }
+
+    campo.value = '32';
+    campo.dispatchEvent(new Event('input'));
+    await estabilizar();
+
+    expect(boton('Guardar').disabled).toBe(true);
+    expect(el().querySelector('[data-testid="error-parametro"]')?.textContent).toContain(
+      'Máximo 31 días.',
+    );
+
+    campo.value = '31';
+    campo.dispatchEvent(new Event('input'));
+    await estabilizar();
+
+    expect(boton('Guardar').disabled).toBe(false);
+    expect(el().querySelector('[data-testid="error-parametro"]')).toBeNull();
+
+    invoke.mockResolvedValueOnce(parametro('DIAS_PRESTAMO_DEFAULT', '31'));
+    boton('Guardar').click();
+    await estabilizar();
+
+    expect(invoke).toHaveBeenCalledWith(actualizarConfiguracionMultas, {
+      clave: 'DIAS_PRESTAMO_DEFAULT',
+      body: { valor: '31' },
+    });
+  });
+
+  it('bloquea multa diaria > $100.00 o con más de 2 decimales y guarda $100 correctamente', async () => {
+    await montar('ADMIN');
+
+    el()
+      .querySelector<HTMLButtonElement>('button[aria-label="Editar MONTO_MULTA_DIARIA"]')
+      ?.click();
+    await estabilizar();
+
+    expect(el().textContent).toContain('$0.00 y $100.00 MXN');
+
+    const campo = el().querySelector<HTMLInputElement>(
+      'input[aria-label="Nuevo valor de MONTO_MULTA_DIARIA"]',
+    );
+    if (!campo) {
+      throw new Error('No existe el campo de edición');
+    }
+
+    campo.value = '100.01';
+    campo.dispatchEvent(new Event('input'));
+    await estabilizar();
+
+    expect(boton('Guardar').disabled).toBe(true);
+    expect(el().querySelector('[data-testid="error-parametro"]')?.textContent).toContain(
+      'La multa diaria no puede superar $100.00 MXN.',
+    );
+
+    campo.value = '100.001';
+    campo.dispatchEvent(new Event('input'));
+    await estabilizar();
+    expect(boton('Guardar').disabled).toBe(true);
+
+    campo.value = '100';
+    campo.dispatchEvent(new Event('input'));
+    await estabilizar();
+
+    expect(boton('Guardar').disabled).toBe(false);
+    expect(el().querySelector('[data-testid="error-parametro"]')).toBeNull();
+
+    invoke.mockResolvedValueOnce(parametro('MONTO_MULTA_DIARIA', '100'));
+    boton('Guardar').click();
+    await estabilizar();
+
+    expect(invoke).toHaveBeenCalledWith(actualizarConfiguracionMultas, {
+      clave: 'MONTO_MULTA_DIARIA',
+      body: { valor: '100' },
+    });
+  });
 });
