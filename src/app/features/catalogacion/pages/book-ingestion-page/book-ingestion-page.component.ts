@@ -31,6 +31,10 @@ import { CreateBookInventoryDto } from '../../../../core/api/models/create-book-
 import type { CreatedBookBatchResponseDto } from '../../../../core/api/models/created-book-batch-response-dto';
 import { BookCatalogService as InventoryCatalogService } from '../../../../core/services/book-catalog.service';
 import { ThemeToggleComponent } from '../../../../shared/components/theme-toggle/theme-toggle.component';
+import {
+  OFFICIAL_BOOK_COVER_PLACEHOLDER,
+  esPlaceholderPortadaLibro,
+} from '../../../../shared/directives/book-cover-fallback.directive';
 import { ArchivoUrlPipe } from '../../../../shared/pipes/archivo-url.pipe';
 import { BarcodeScannerModalComponent } from '../../components/barcode-scanner-modal/barcode-scanner-modal.component';
 import { IngestionSuccessDialogComponent } from '../../components/ingestion-success-dialog/ingestion-success-dialog.component';
@@ -141,6 +145,14 @@ export class BookIngestionPageComponent implements OnInit {
     error?: string;
   } | null>(null);
   protected readonly coverPreview = signal<string | null>(null);
+  protected readonly coverPreviewFailed = signal<boolean>(false);
+  protected readonly coverPreviewSrc = computed<string | null>(() => {
+    const cover = this.coverPreview();
+    if (!cover) {
+      return null;
+    }
+    return this.coverPreviewFailed() ? OFFICIAL_BOOK_COVER_PLACEHOLDER : cover;
+  });
   protected readonly authorsList = signal<AutorDTO[]>([]);
 
   // Modals state
@@ -243,7 +255,12 @@ export class BookIngestionPageComponent implements OnInit {
       if (draft.libro) {
         this.bookForm.patchValue(draft.libro);
         this.bookForm.patchValue({ formato: 'FISICO', urlRecursoDigital: '' });
-        if (draft.libro.portadaUrl) this.coverPreview.set(draft.libro.portadaUrl);
+        if (draft.libro.portadaUrl) {
+          this.setCoverPreview(draft.libro.portadaUrl);
+          if (!this.coverPreview()) {
+            this.bookForm.patchValue({ portadaUrl: '' });
+          }
+        }
         if (draft.libro.autores) this.authorsList.set(draft.libro.autores);
       }
       if (draft.ejemplar) {
@@ -331,8 +348,9 @@ export class BookIngestionPageComponent implements OnInit {
           this.bookForm.patchValue({ costoEstimado: result.data.costoEstimado });
         }
 
-        if (result.data.portadaUrl) {
-          this.coverPreview.set(result.data.portadaUrl);
+        this.setCoverPreview(result.data.portadaUrl || null);
+        if (!this.coverPreview()) {
+          this.bookForm.patchValue({ portadaUrl: '' });
         }
         if (result.data.autores && result.data.autores.length > 0) {
           this.authorsList.set(result.data.autores);
@@ -545,10 +563,40 @@ export class BookIngestionPageComponent implements OnInit {
 
   // Covers Handling
   protected onCoverSelected(url: string): void {
+    this.coverPreviewFailed.set(false);
     this.coverPreview.set(url);
     this.bookForm.patchValue({ portadaUrl: url });
     this.showCoverModal.set(false);
     this.showToast('success', 'Portada de libro asignada correctamente.');
+  }
+
+  protected onCoverPreviewError(): void {
+    if (this.coverPreviewFailed()) {
+      return;
+    }
+    this.coverPreviewFailed.set(true);
+    this.bookForm.patchValue({ portadaUrl: '' });
+  }
+
+  protected onCoverPreviewLoad(event: Event): void {
+    if (this.coverPreviewFailed()) {
+      return;
+    }
+    const img = event.target as HTMLImageElement | null;
+    if (img && img.naturalWidth <= 1) {
+      this.onCoverPreviewError();
+    }
+  }
+
+  protected removeCover(): void {
+    this.coverPreview.set(null);
+    this.coverPreviewFailed.set(false);
+    this.bookForm.patchValue({ portadaUrl: '' });
+  }
+
+  private setCoverPreview(url: string | null): void {
+    this.coverPreviewFailed.set(false);
+    this.coverPreview.set(url && !esPlaceholderPortadaLibro(url) ? url : null);
   }
 
   protected onScannedIsbn(isbn: string): void {
@@ -598,6 +646,7 @@ export class BookIngestionPageComponent implements OnInit {
       donadorOProveedor: '',
     });
     this.coverPreview.set(null);
+    this.coverPreviewFailed.set(false);
     this.authorsList.set([]);
     this.isManualMode.set(false);
     this.apiStatus.set(null);
@@ -619,7 +668,7 @@ export class BookIngestionPageComponent implements OnInit {
         idioma: rawVal.idioma,
         numeroPaginas: rawVal.numeroPaginas,
         descripcion: rawVal.descripcion,
-        portadaUrl: this.coverPreview() || '',
+        portadaUrl: this.coverPreviewFailed() ? '' : this.coverPreview() || '',
         categoriaId: rawVal.categoriaId,
         formato: 'FISICO' as FormatoMaterial,
         urlRecursoDigital: '',
@@ -704,7 +753,7 @@ export class BookIngestionPageComponent implements OnInit {
       idioma: val.idioma || 'Español',
       numeroPaginas: val.numeroPaginas || null,
       descripcion: val.descripcion || null,
-      portadaUrl: this.coverPreview() || null,
+      portadaUrl: this.coverPreviewFailed() ? null : this.coverPreview() || null,
       categoria,
       formato: 'FISICO' as FormatoMaterial,
       urlRecursoDigital: null,
