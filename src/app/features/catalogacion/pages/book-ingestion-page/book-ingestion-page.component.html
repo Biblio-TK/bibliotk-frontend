@@ -346,10 +346,13 @@
           <div
             class="relative w-48 h-68 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-300 overflow-hidden flex flex-col items-center justify-center shadow-md group transition-all hover:border-indigo-400 dark:bg-slate-800 dark:border-slate-700 dark:hover:border-indigo-500"
           >
-            @if (coverPreview(); as cover) {
+            @if (coverPreviewSrc(); as cover) {
               <img
                 [src]="cover | archivoUrl"
                 alt="Portada del libro"
+                referrerpolicy="no-referrer"
+                (error)="onCoverPreviewError()"
+                (load)="onCoverPreviewLoad($event)"
                 class="w-full h-full object-cover transition-transform group-hover:scale-105"
               />
               <div
@@ -364,7 +367,7 @@
                 </button>
                 <button
                   type="button"
-                  (click)="coverPreview.set(null); bookForm.patchValue({ portadaUrl: '' })"
+                  (click)="removeCover()"
                   class="p-2 rounded-xl bg-rose-600 text-white text-xs font-semibold shadow-lg hover:bg-rose-700 cursor-pointer"
                 >
                   Eliminar
@@ -392,6 +395,16 @@
               </div>
             }
           </div>
+
+          @if (coverPreviewFailed()) {
+            <p
+              role="status"
+              data-testid="cover-preview-error-notice"
+              class="mt-3 w-full rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-center text-[11px] font-medium text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+              No se pudo cargar la portada del proveedor; puedes subir o capturar una.
+            </p>
+          }
 
           <!-- Botones de Acción de Portada -->
           <div class="w-full grid grid-cols-2 gap-2.5 mt-5">

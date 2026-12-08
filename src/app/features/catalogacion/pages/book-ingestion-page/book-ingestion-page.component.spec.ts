@@ -510,4 +510,164 @@ describe('BookIngestionPageComponent (solo formato FISICO)', () => {
       );
     });
   });
+
+  describe('vista previa de portada externa y respaldo ante error (#121)', () => {
+    const urlPortadaExterna =
+      'https://covers.openlibrary.org/b/isbn/9781449373320-L.jpg?default=false';
+
+    const crearConPortada = async (
+      portadaUrl: string | null = urlPortadaExterna,
+    ): Promise<BookIngestionPageComponent> => {
+      invoke.mockImplementation((fn: unknown) => {
+        if (fn === lookupBookByIsbn) {
+          return Promise.resolve({
+            found: true,
+            source: 'OPEN_LIBRARY',
+            metadata: {
+              isbn: '9781449373320',
+              titulo: 'Diseño de Sistemas',
+              autor: 'Martín Kleppmann',
+              subtitulo: null,
+              editorial: null,
+              anioPublicacion: 2017,
+              idioma: 'es',
+              numeroPaginas: null,
+              descripcion: null,
+              portadaUrl,
+              categoria: null,
+              costoEstimado: null,
+            },
+          });
+        }
+        if (fn === createBookInventoryBatch) {
+          return Promise.resolve({
+            book: {
+              id: 'book-new-1',
+              titulo: 'Diseño de Sistemas',
+              autor: 'Martín Kleppmann',
+              isbn: '9781449373320',
+              editorial: null,
+              anioPublicacion: 2017,
+              categoria: '600 - Technology & Applied Sciences (Engineering, Software)',
+              categoriaId: 7,
+              formato: 'FISICO',
+              portadaUrl: '/images/book-placeholder.svg',
+              urlRecursoDigital: null,
+              extraidoDeApi: true,
+              registradoPorId: 'bib-1',
+              createdAt: '2026-12-08',
+              updatedAt: '2026-12-08',
+            },
+            copies: [],
+            reusedExistingBook: false,
+          });
+        }
+        if (fn === getBookLocations) {
+          return Promise.resolve(catalogoUbicaciones);
+        }
+        return Promise.resolve({
+          data: [],
+          meta: { page: 1, limit: 12, totalItems: 0, totalPages: 1 },
+        });
+      });
+
+      fixture = TestBed.createComponent(BookIngestionPageComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return fixture.componentInstance;
+    };
+
+    const llenarRequeridos = (comp: BookIngestionPageComponent): void => {
+      comp['bookForm'].patchValue({
+        titulo: 'Diseño de Sistemas',
+        signaturaTopografica: '600 KLE.D 2026',
+        pasillo: 'Pasillo A',
+        estante: 'Estante 2',
+      });
+      fixture.detectChanges();
+    };
+
+    it('incluye referrerpolicy="no-referrer" y conserva una portada externa válida al enviar', async () => {
+      const comp = await crearConPortada();
+      comp['isbnInput'].set('9781449373320');
+      comp['consultarIsbn']();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const img = el().querySelector<HTMLImageElement>('img[alt="Portada del libro"]')!;
+      expect(img).not.toBeNull();
+      expect(img.getAttribute('referrerpolicy')).toBe('no-referrer');
+      expect(img.getAttribute('src')).toBe(urlPortadaExterna);
+
+      Object.defineProperty(img, 'naturalWidth', { configurable: true, value: 220 });
+      img.dispatchEvent(new Event('load'));
+      fixture.detectChanges();
+
+      expect(el().querySelector('[data-testid="cover-preview-error-notice"]')).toBeNull();
+      expect(img.getAttribute('src')).toBe(urlPortadaExterna);
+
+      llenarRequeridos(comp);
+      await comp['onSubmit']();
+
+      const llamada = invoke.mock.calls.find(([fn]) => fn === createBookInventoryBatch);
+      const body = (llamada?.[1] as { body: CreateBookInventoryDto }).body;
+      expect(body.portadaUrl).toBe(urlPortadaExterna);
+    });
+
+    it('muestra placeholder y aviso ante error de carga, y omite la URL rota en envío y borrador', async () => {
+      const comp = await crearConPortada();
+      comp['isbnInput'].set('9781449373320');
+      comp['consultarIsbn']();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const img = el().querySelector<HTMLImageElement>('img[alt="Portada del libro"]')!;
+      img.dispatchEvent(new Event('error'));
+      fixture.detectChanges();
+
+      expect(img.getAttribute('src')).toBe('/images/book-placeholder.svg');
+      expect(
+        el().querySelector('[data-testid="cover-preview-error-notice"]')?.textContent?.trim(),
+      ).toBe('No se pudo cargar la portada del proveedor; puedes subir o capturar una.');
+
+      comp['saveDraft']();
+      const draft = JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY) ?? '{}') as {
+        libro?: { portadaUrl?: string };
+      };
+      expect(draft.libro?.portadaUrl).toBe('');
+
+      llenarRequeridos(comp);
+      await comp['onSubmit']();
+
+      const llamada = invoke.mock.calls.find(([fn]) => fn === createBookInventoryBatch);
+      const body = (llamada?.[1] as { body: CreateBookInventoryDto }).body;
+      expect(body.portadaUrl).toBeNull();
+    });
+
+    it('detecta una imagen 1x1 en load como portada fallida y aplica placeholder', async () => {
+      const comp = await crearConPortada();
+      comp['isbnInput'].set('9781449373320');
+      comp['consultarIsbn']();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const img = el().querySelector<HTMLImageElement>('img[alt="Portada del libro"]')!;
+      Object.defineProperty(img, 'naturalWidth', { configurable: true, value: 1 });
+      img.dispatchEvent(new Event('load'));
+      fixture.detectChanges();
+
+      expect(img.getAttribute('src')).toBe('/images/book-placeholder.svg');
+      expect(
+        el().querySelector('[data-testid="cover-preview-error-notice"]')?.textContent?.trim(),
+      ).toBe('No se pudo cargar la portada del proveedor; puedes subir o capturar una.');
+
+      llenarRequeridos(comp);
+      await comp['onSubmit']();
+
+      const llamada = invoke.mock.calls.find(([fn]) => fn === createBookInventoryBatch);
+      const body = (llamada?.[1] as { body: CreateBookInventoryDto }).body;
+      expect(body.portadaUrl).toBeNull();
+    });
+  });
 });

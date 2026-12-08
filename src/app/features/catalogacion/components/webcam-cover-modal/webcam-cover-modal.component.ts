@@ -194,7 +194,9 @@ export function esUrlPortadaValida(raw: string): boolean {
                 <img
                   [src]="imageUrl().trim() | archivoUrl"
                   alt="Vista previa URL"
+                  referrerpolicy="no-referrer"
                   class="mx-auto h-40 w-28 rounded-lg border border-slate-200 object-cover shadow-md dark:border-slate-700"
+                  (load)="onImageLoad($event)"
                   (error)="onImageError()"
                 />
                 @if (urlPreviewError()) {
@@ -545,6 +547,13 @@ export class WebcamCoverModalComponent implements OnInit, OnDestroy {
     input.value = '';
     if (file) {
       void this.subirArchivoPortada(file);
+    }
+  }
+
+  protected onImageLoad(event: Event): void {
+    const img = event.target as HTMLImageElement | null;
+    if (img && (img.naturalWidth <= 1 || img.naturalHeight <= 1)) {
+      this.urlPreviewError.set(true);
     }
   }
 
