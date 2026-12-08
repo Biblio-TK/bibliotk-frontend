@@ -115,4 +115,40 @@ describe('BookCoverFallbackDirective', () => {
     const img = fixture.nativeElement.querySelector('img') as HTMLImageElement;
     expect(img.getAttribute('src')).toBe(resolverUrlArchivo('/uploads/portadas/portada-1.jpg'));
   });
+
+  it('incluye referrerpolicy="no-referrer" en la imagen', () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.detectChanges();
+
+    const img = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+    expect(img.getAttribute('referrerpolicy')).toBe('no-referrer');
+  });
+
+  it('sustituye por el placeholder cuando load detecta un pixel vacío (1x1)', () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.detectChanges();
+
+    const img = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+    Object.defineProperty(img, 'naturalWidth', { configurable: true, value: 1 });
+    Object.defineProperty(img, 'naturalHeight', { configurable: true, value: 1 });
+    img.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+
+    expect(img.getAttribute('src')).toBe(OFFICIAL_BOOK_COVER_PLACEHOLDER);
+    expect(img.dataset['fallbackApplied']).toBe('true');
+  });
+
+  it('conserva la portada cuando load reporta dimensiones válidas', () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.detectChanges();
+
+    const img = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+    Object.defineProperty(img, 'naturalWidth', { configurable: true, value: 200 });
+    Object.defineProperty(img, 'naturalHeight', { configurable: true, value: 300 });
+    img.dispatchEvent(new Event('load'));
+    fixture.detectChanges();
+
+    expect(img.getAttribute('src')).toBe('https://example.com/portada.jpg');
+    expect(img.dataset['fallbackApplied']).toBeUndefined();
+  });
 });

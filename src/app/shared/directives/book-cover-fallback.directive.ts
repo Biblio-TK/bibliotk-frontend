@@ -40,7 +40,9 @@ export function esPlaceholderPortadaLibro(url: string | null | undefined): boole
   selector: 'img[appBookCoverFallback]',
   standalone: true,
   host: {
+    referrerpolicy: 'no-referrer',
     '(error)': 'onImageError()',
+    '(load)': 'onImageLoad()',
   },
 })
 export class BookCoverFallbackDirective {
@@ -77,6 +79,17 @@ export class BookCoverFallbackDirective {
 
       img.src = candidateSrc;
     });
+  }
+
+  protected onImageLoad(): void {
+    if (this.fallbackApplied) {
+      return;
+    }
+
+    const img = this.elementRef.nativeElement;
+    if (img.naturalWidth <= 1 || img.naturalHeight <= 1) {
+      this.applyFallback(img, this.resolveFallbackUrl());
+    }
   }
 
   protected onImageError(): void {
