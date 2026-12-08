@@ -8,6 +8,7 @@ import { crearPrestamo } from '../../../lector/testing/prestamos.fixture';
 import {
   type EjemplarEnTallerMostrador,
   type FiltroEstadoAuditoria,
+  type LectorValidadoMostrador,
   MostradorCirculacionService,
 } from '../../services/mostrador-circulacion.service';
 import { MostradorPageComponent } from './mostrador-page.component';
@@ -129,6 +130,52 @@ describe('MostradorPageComponent (renovación en mostrador)', () => {
       ],
     });
     vi.spyOn(TestBed.inject(MessageService), 'add').mockImplementation(addToast);
+  });
+
+  it('marca al lector aceptado sin red como pendiente de validación', async () => {
+    const lectorPendiente: LectorValidadoMostrador = {
+      id: '20260001',
+      matriculaOIdentificador: '20260001',
+      nombre: 'Lector',
+      apellidos: 'pendiente de validación',
+      nombreCompleto: 'Lector pendiente de validación',
+      iniciales: 'PV',
+      email: '',
+      carreraOArea: 'Se validará al sincronizar',
+      fotografiaUrl: null,
+      rol: 'LECTOR',
+      estado: 'ACTIVO',
+      limiteLibros: 3,
+      diasPrestamo: 14,
+      conMora: false,
+      montoMora: 0,
+      credencialActiva: true,
+      identificadorOriginal: '20260001',
+      prestamosVigentes: [],
+      historialDevueltos: [],
+      pendienteValidacion: true,
+    };
+    const mostrador = TestBed.inject(MostradorCirculacionService);
+    vi.mocked(mostrador.validarLectorMostrador).mockResolvedValue(lectorPendiente);
+    fixture = TestBed.createComponent(MostradorPageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const input = el().querySelector<HTMLInputElement>('input[placeholder^="Ej. 20260001"]');
+    input!.value = '20260001';
+    input!.dispatchEvent(new Event('input'));
+    botonPorTexto('Validar').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(el().textContent).toContain('PENDIENTE DE VALIDACIÓN');
+    expect(el().textContent).not.toContain('ACTIVO / SOLVENTE');
+    expect(addToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        severity: 'warn',
+        detail: expect.stringContaining('al sincronizar'),
+      }),
+    );
   });
 
   it('deshabilita Renovar Plazo fuera de ventana y muestra la fecha de habilitación', async () => {

@@ -24,7 +24,12 @@ export class ConnectivityObserverService {
   public readonly isSyncing = signal<boolean>(false);
 
   private readonly reconexionEvent$ = new Subject<void>();
+  /**
+   * Emite al confirmar la conexión con el servidor: la primera vez tras arrancar la app (para
+   * enviar la cola que quedó de una sesión anterior) y cada vez que se pasa de OFFLINE a ONLINE.
+   */
   public readonly onReconnected$ = this.reconexionEvent$.asObservable();
+  private conexionConfirmada = false;
 
   constructor() {
     this.iniciarMonitoreo();
@@ -88,7 +93,8 @@ export class ConnectivityObserverService {
       this.isOnline.set(true);
       this.connectionStatus.set(latencia > LATENCIA_DEGRADADA_MS ? 'DEGRADED' : 'ONLINE');
 
-      if (estadoAnterior === 'OFFLINE') {
+      if (estadoAnterior === 'OFFLINE' || !this.conexionConfirmada) {
+        this.conexionConfirmada = true;
         this.reconexionEvent$.next();
       }
 

@@ -33,6 +33,7 @@
       "resources": {
         "files": [
           "/fonts/**",
+          "/media/**",
           "/icons/**",
           "/logo.png",
           "/logo-bibliotk.png",
@@ -51,6 +52,16 @@
     }
   ],
   "dataGroups": [
+    {
+      "name": "runtime-config",
+      "urls": ["/env-config.js"],
+      "cacheConfig": {
+        "strategy": "freshness",
+        "maxSize": 1,
+        "maxAge": "30d",
+        "timeout": "3s"
+      }
+    },
     {
       "name": "api-catalogo",
       "urls": ["/api/catalogo/**", "/api/libros/**"],
