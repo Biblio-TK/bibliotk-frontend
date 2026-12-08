@@ -13,6 +13,7 @@ import { ToastModule } from 'primeng/toast';
 import type { MultaDetalladaDto } from '../../core/api/models/multa-detallada-dto';
 import type { PrestamoDetalladoDto } from '../../core/api/models/prestamo-detallado-dto';
 import { AuthService } from '../../core/auth/auth.service';
+import { PreguntaSeguridadCardComponent } from '../auth/components/pregunta-seguridad-card/pregunta-seguridad-card.component';
 import { SesionesActivasComponent } from '../auth/components/sesiones-activas/sesiones-activas.component';
 import { BookCoverFallbackDirective } from '../../shared/directives/book-cover-fallback.directive';
 import { CarnetPdfService } from '../usuarios/services/carnet-pdf.service';
@@ -97,6 +98,7 @@ function normalizar(texto: string): string {
     DialogModule,
     ToastModule,
     BookCoverFallbackDirective,
+    PreguntaSeguridadCardComponent,
     SesionesActivasComponent,
   ],
   templateUrl: './lector-dashboard.component.html',

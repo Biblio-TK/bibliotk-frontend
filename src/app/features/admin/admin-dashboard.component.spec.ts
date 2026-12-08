@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { Api } from '../../core/api/api';
 import { listarSesiones } from '../../core/api/fn/auth/listar-sesiones';
+import { obtenerPreguntaSeguridad } from '../../core/api/fn/auth/obtener-pregunta-seguridad';
 import { mfaEstado } from '../../core/api/fn/auth-mfa/mfa-estado';
 import { mfaResetUsuario } from '../../core/api/fn/auth-mfa/mfa-reset-usuario';
 import { getBooksInventory } from '../../core/api/fn/libros/get-books-inventory';
@@ -120,6 +121,9 @@ describe('AdminDashboardComponent', () => {
       }
       if (fn === listarSesiones) {
         return Promise.resolve([]);
+      }
+      if (fn === obtenerPreguntaSeguridad) {
+        return Promise.resolve({ configurada: false, pregunta: null, catalogo: [] });
       }
       if (fn === getBooksInventory) {
         return Promise.resolve({

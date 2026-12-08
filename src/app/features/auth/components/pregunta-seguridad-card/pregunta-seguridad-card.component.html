@@ -1,0 +1,324 @@
+<section
+  aria-label="Pregunta secreta de recuperación"
+  class="rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900/90"
+>
+  <div
+    class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800"
+  >
+    <div class="flex items-start gap-3">
+      <span
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300"
+      >
+        <i class="pi pi-key" aria-hidden="true"></i>
+      </span>
+      <div>
+        <h2 class="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          Pregunta secreta
+        </h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          Método alternativo para recuperar tu contraseña sin correo
+        </p>
+      </div>
+    </div>
+
+    @if (estado(); as st) {
+      <span
+        data-testid="badge-estado-pregunta"
+        class="rounded-full border px-2.5 py-1 font-mono text-[11px] font-semibold"
+        [class]="
+          st.configurada
+            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+            : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+        "
+      >
+        {{ st.configurada ? 'Configurada' : 'Sin configurar' }}
+      </span>
+    }
+  </div>
+
+  @if (cargando()) {
+    <div
+      role="status"
+      class="flex items-center justify-center gap-2.5 py-8 text-xs text-slate-500 dark:text-slate-400"
+    >
+      <i class="pi pi-spin pi-spinner text-indigo-600 dark:text-indigo-400" aria-hidden="true"></i>
+      <span>Consultando pregunta secreta…</span>
+    </div>
+  } @else if (errorCarga()) {
+    <div
+      role="alert"
+      data-testid="pregunta-error-carga"
+      class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+    >
+      <span>{{ errorCarga() }}</span>
+      <button type="button" (click)="cargarEstado()" class="cursor-pointer font-semibold underline">
+        Reintentar
+      </button>
+    </div>
+  } @else if (estado(); as st) {
+    <div class="mt-4 space-y-4">
+      @if (exitoMensaje(); as ok) {
+        <div
+          role="status"
+          data-testid="pregunta-exito"
+          class="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+        >
+          <i class="pi pi-check-circle mt-0.5 shrink-0" aria-hidden="true"></i>
+          <span>{{ ok }}</span>
+        </div>
+      }
+
+      @if (errorAccion(); as err) {
+        <div
+          role="alert"
+          data-testid="pregunta-error-accion"
+          class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+        >
+          {{ err }}
+        </div>
+      }
+
+      @if (st.configurada && !editando()) {
+        <div
+          data-testid="pregunta-configurada-resumen"
+          class="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-700/80 dark:bg-slate-800/60"
+        >
+          <p
+            class="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+          >
+            Pregunta actual
+          </p>
+          <p class="mt-1 text-xs font-semibold text-slate-900 dark:text-slate-100">
+            {{ st.pregunta }}
+          </p>
+          <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+            Tu respuesta se guarda cifrada y nunca se vuelve a mostrar.
+          </p>
+        </div>
+
+        <div class="flex justify-end">
+          <button
+            type="button"
+            data-testid="btn-editar-pregunta"
+            (click)="abrirEdicion()"
+            class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <i class="pi pi-pencil text-xs" aria-hidden="true"></i>
+            <span>Cambiar pregunta o respuesta</span>
+          </button>
+        </div>
+      } @else {
+        <form
+          [formGroup]="form"
+          (ngSubmit)="guardar()"
+          novalidate
+          data-testid="form-pregunta-seguridad"
+          class="space-y-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-700/80 dark:bg-slate-800/60"
+        >
+          <div>
+            <label
+              for="pregunta-seguridad-select"
+              class="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
+              Elige una pregunta del catálogo
+            </label>
+            <select
+              id="pregunta-seguridad-select"
+              formControlName="pregunta"
+              [attr.aria-invalid]="
+                (intentoGuardar() || form.controls.pregunta.touched) &&
+                form.controls.pregunta.invalid
+                  ? 'true'
+                  : null
+              "
+              class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-900 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-indigo-400"
+            >
+              <option value="" disabled>Selecciona una pregunta…</option>
+              @for (opcion of st.catalogo; track opcion) {
+                <option [value]="opcion">{{ opcion }}</option>
+              }
+            </select>
+            @if (
+              (intentoGuardar() || form.controls.pregunta.touched) && form.controls.pregunta.errors
+            ) {
+              <p
+                data-error="pregunta"
+                role="alert"
+                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-300"
+              >
+                Selecciona una pregunta del catálogo.
+              </p>
+            }
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <label
+                  for="pregunta-respuesta-input"
+                  class="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                >
+                  Respuesta secreta
+                </label>
+                <button
+                  type="button"
+                  (click)="mostrarRespuesta.set(!mostrarRespuesta())"
+                  class="cursor-pointer text-[11px] font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                >
+                  {{ mostrarRespuesta() ? 'Ocultar' : 'Mostrar' }}
+                </button>
+              </div>
+              <input
+                id="pregunta-respuesta-input"
+                [type]="mostrarRespuesta() ? 'text' : 'password'"
+                formControlName="respuesta"
+                autocomplete="off"
+                placeholder="Tu respuesta secreta"
+                [attr.maxlength]="maxRespuesta"
+                [attr.aria-invalid]="
+                  (intentoGuardar() || form.controls.respuesta.touched) &&
+                  form.controls.respuesta.invalid
+                    ? 'true'
+                    : null
+                "
+                class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400"
+              />
+              @if (
+                (intentoGuardar() || form.controls.respuesta.touched) &&
+                form.controls.respuesta.errors
+              ) {
+                <p
+                  data-error="respuesta"
+                  role="alert"
+                  class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-300"
+                >
+                  @if (form.controls.respuesta.errors['required']) {
+                    Ingresa tu respuesta secreta.
+                  } @else if (form.controls.respuesta.errors['minlength']) {
+                    La respuesta debe tener al menos {{ minRespuesta }} caracteres.
+                  } @else if (form.controls.respuesta.errors['maxlength']) {
+                    La respuesta no puede superar los {{ maxRespuesta }} caracteres.
+                  }
+                </p>
+              }
+            </div>
+
+            <div>
+              <label
+                for="pregunta-confirmar-input"
+                class="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Confirmar respuesta
+              </label>
+              <input
+                id="pregunta-confirmar-input"
+                [type]="mostrarRespuesta() ? 'text' : 'password'"
+                formControlName="confirmarRespuesta"
+                autocomplete="off"
+                placeholder="Repite tu respuesta"
+                [attr.maxlength]="maxRespuesta"
+                [attr.aria-invalid]="
+                  (intentoGuardar() || form.controls.confirmarRespuesta.touched) &&
+                  (form.controls.confirmarRespuesta.invalid ||
+                    form.errors?.['respuestasNoCoinciden'])
+                    ? 'true'
+                    : null
+                "
+                class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400"
+              />
+              @if (
+                (intentoGuardar() || form.controls.confirmarRespuesta.touched) &&
+                (form.controls.confirmarRespuesta.errors || form.errors?.['respuestasNoCoinciden'])
+              ) {
+                <p
+                  data-error="confirmarRespuesta"
+                  role="alert"
+                  class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-300"
+                >
+                  @if (form.controls.confirmarRespuesta.errors?.['required']) {
+                    Confirma tu respuesta secreta.
+                  } @else if (form.errors?.['respuestasNoCoinciden']) {
+                    Las respuestas no coinciden.
+                  }
+                </p>
+              }
+            </div>
+          </div>
+
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">
+            Al recuperar tu cuenta no se distinguirán mayúsculas ni acentos.
+          </p>
+
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <label
+                for="pregunta-password-actual"
+                class="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Contraseña actual
+              </label>
+              <button
+                type="button"
+                (click)="mostrarPasswordActual.set(!mostrarPasswordActual())"
+                class="cursor-pointer text-[11px] font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+              >
+                {{ mostrarPasswordActual() ? 'Ocultar' : 'Mostrar' }}
+              </button>
+            </div>
+            <input
+              id="pregunta-password-actual"
+              [type]="mostrarPasswordActual() ? 'text' : 'password'"
+              formControlName="passwordActual"
+              autocomplete="current-password"
+              placeholder="Confirma tu contraseña actual"
+              class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400"
+            />
+            @if (
+              (intentoGuardar() || form.controls.passwordActual.touched) &&
+              form.controls.passwordActual.errors
+            ) {
+              <p
+                data-error="passwordActual"
+                role="alert"
+                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-300"
+              >
+                Ingresa tu contraseña actual para confirmar los cambios.
+              </p>
+            }
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+            @if (st.configurada) {
+              <button
+                type="button"
+                data-testid="btn-cancelar-pregunta"
+                (click)="cancelarEdicion()"
+                [disabled]="guardando()"
+                class="cursor-pointer rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                Cancelar
+              </button>
+            }
+
+            <button
+              type="submit"
+              data-testid="btn-guardar-pregunta"
+              [disabled]="guardando()"
+              class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              @if (guardando()) {
+                <i class="pi pi-spin pi-spinner text-xs" aria-hidden="true"></i>
+                <span>Guardando…</span>
+              } @else {
+                <i class="pi pi-check text-xs" aria-hidden="true"></i>
+                <span>{{
+                  st.configurada ? 'Actualizar pregunta' : 'Guardar pregunta secreta'
+                }}</span>
+              }
+            </button>
+          </div>
+        </form>
+      }
+    </div>
+  }
+</section>

@@ -5,6 +5,7 @@ import { MessageService } from 'primeng/api';
 import { Subject } from 'rxjs';
 import { Api } from '../../core/api/api';
 import { listarSesiones } from '../../core/api/fn/auth/listar-sesiones';
+import { obtenerPreguntaSeguridad } from '../../core/api/fn/auth/obtener-pregunta-seguridad';
 import { mfaEstado } from '../../core/api/fn/auth-mfa/mfa-estado';
 import { obtenerDetalleLibroCatalogo } from '../../core/api/fn/catalogo/obtener-detalle-libro-catalogo';
 import { getBookCopiesAdmin } from '../../core/api/fn/libros/get-book-copies-admin';
@@ -111,6 +112,9 @@ describe('BibliotecarioDashboardComponent: paginación y métricas reales', () =
       }
       if (fn === listarSesiones) {
         return Promise.resolve([]);
+      }
+      if (fn === obtenerPreguntaSeguridad) {
+        return Promise.resolve({ configurada: false, pregunta: null, catalogo: [] });
       }
       if (fn === obtenerKpisCirculacion) {
         return Promise.resolve({
