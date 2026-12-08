@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { Api } from '../../core/api/api';
+import { listarSesiones } from '../../core/api/fn/auth/listar-sesiones';
 import { obtenerAdeudosPorUsuario } from '../../core/api/fn/multas/obtener-adeudos-por-usuario';
 import { obtenerMisPrestamos } from '../../core/api/fn/prestamos/obtener-mis-prestamos';
 import { renovarPrestamo } from '../../core/api/fn/prestamos/renovar-prestamo';
@@ -44,6 +45,9 @@ describe('LectorDashboardComponent', () => {
       }
       if (fn === renovarPrestamo) {
         return Promise.resolve(crearPrestamo());
+      }
+      if (fn === listarSesiones) {
+        return Promise.resolve([]);
       }
       return Promise.reject({ status: 404 });
     });

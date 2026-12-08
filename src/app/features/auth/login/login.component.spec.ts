@@ -512,6 +512,14 @@ describe('LoginComponent: sesión cerrada por el sistema', () => {
     expect(aviso?.textContent).toContain('Tu sesión expiró. Inicia sesión nuevamente.');
   });
 
+  it('avisa cuando la sesión fue cerrada desde otro dispositivo', () => {
+    const raiz = crear({ sesion: 'revocada', returnUrl: '/lector' });
+
+    const aviso = raiz.querySelector('[data-testid="login-sesion-banner"]');
+    expect(aviso?.getAttribute('role')).toBe('status');
+    expect(aviso?.textContent).toContain('Tu sesión se cerró desde otro dispositivo.');
+  });
+
   it('avisa cuando la cuenta dejó de estar activa', () => {
     const raiz = crear({ sesion: 'cuenta-inactiva' });
 

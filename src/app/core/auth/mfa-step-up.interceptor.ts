@@ -13,7 +13,7 @@ export const MFA_PROOF_HEADER = 'X-MFA-Proof';
 export const MFA_STEP_UP_RETRIED = new HttpContextToken<boolean>(() => false);
 
 interface ReglaRutaMfa {
-  method: 'POST' | 'PATCH' | 'DELETE';
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   pattern: RegExp;
   accion: AccionMfaStepUp;
   decodeRecursoId?: boolean;
@@ -78,6 +78,11 @@ const REGLAS_MFA: readonly ReglaRutaMfa[] = [
   },
   {
     method: 'DELETE',
+    pattern: /\/usuarios\/([^/]+)\/sesiones$/,
+    accion: 'USUARIO_SESIONES_REVOCAR',
+  },
+  {
+    method: 'DELETE',
     pattern: /\/usuarios\/(?!personal$)([^/]+)$/,
     accion: 'USUARIO_BAJA',
   },
@@ -90,6 +95,21 @@ const REGLAS_MFA: readonly ReglaRutaMfa[] = [
     method: 'POST',
     pattern: /\/auth\/mfa\/codigos-respaldo\/regenerar$/,
     accion: 'MFA_CODIGOS_RESPALDO',
+  },
+  {
+    method: 'POST',
+    pattern: /\/auth\/sesiones\/cerrar-otras$/,
+    accion: 'SESION_REVOCAR',
+  },
+  {
+    method: 'DELETE',
+    pattern: /\/auth\/sesiones\/([^/]+)$/,
+    accion: 'SESION_REVOCAR',
+  },
+  {
+    method: 'PUT',
+    pattern: /\/auth\/pregunta-seguridad$/,
+    accion: 'PREGUNTA_SEGURIDAD_CONFIGURAR',
   },
 ];
 

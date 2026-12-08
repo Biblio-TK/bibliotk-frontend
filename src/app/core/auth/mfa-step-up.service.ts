@@ -42,6 +42,9 @@ const ETIQUETAS_ACCION: Record<AccionMfaStepUp, string> = {
   PERSONAL_BAJA: 'Dar de baja miembro del personal',
   MFA_RESET_USUARIO: 'Reiniciar MFA de otro usuario',
   MFA_CODIGOS_RESPALDO: 'Regenerar códigos de respaldo MFA',
+  SESION_REVOCAR: 'Cerrar sesión remota',
+  USUARIO_SESIONES_REVOCAR: 'Forzar cierre de sesiones de usuario',
+  PREGUNTA_SEGURIDAD_CONFIGURAR: 'Configurar pregunta de seguridad',
 };
 
 export function etiquetaParaAccionMfa(accion: AccionMfaStepUp): string {

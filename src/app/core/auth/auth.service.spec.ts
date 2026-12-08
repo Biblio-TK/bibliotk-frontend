@@ -1,7 +1,10 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Api } from '../api/api';
 import { login } from '../api/fn/auth/login';
+import { logout as logoutEnServidor } from '../api/fn/auth/logout';
 import { mfaActivate } from '../api/fn/auth-mfa/mfa-activate';
 import { mfaLogin } from '../api/fn/auth-mfa/mfa-login';
 import { mfaSetup } from '../api/fn/auth-mfa/mfa-setup';
@@ -9,6 +12,7 @@ import { getProfile } from '../api/fn/auth/get-profile';
 import { LoginResponseDto } from '../api/models/login-response-dto';
 import { MfaActivarResponseDto } from '../api/models/mfa-activar-response-dto';
 import { UserProfileDto } from '../api/models/user-profile-dto';
+import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
 import { crearJwtDePrueba } from './testing/jwt.fixture';
 
@@ -44,17 +48,44 @@ function crearUsuario(rol: UserProfileDto['rol'] = 'BIBLIOTECARIO'): UserProfile
   };
 }
 
+function crearStorageEnMemoria(): Storage {
+  const store = new Map<string, string>();
+  return {
+    get length(): number {
+      return store.size;
+    },
+    key: (index: number): string | null => Array.from(store.keys())[index] ?? null,
+    getItem: (key: string): string | null => store.get(key) ?? null,
+    setItem: (key: string, value: string): void => {
+      store.set(key, value);
+    },
+    removeItem: (key: string): void => {
+      store.delete(key);
+    },
+    clear: (): void => {
+      store.clear();
+    },
+  };
+}
+
 describe('AuthService', () => {
   const invoke = vi.fn();
 
   beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
+    vi.stubGlobal('localStorage', crearStorageEnMemoria());
+    vi.stubGlobal('sessionStorage', crearStorageEnMemoria());
     invoke.mockReset();
 
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: Api, useValue: { invoke } }],
+      providers: [
+        provideRouter([{ path: 'login', children: [] }]),
+        { provide: Api, useValue: { invoke } },
+      ],
     });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('persiste la sesión directa en localStorage cuando rememberMe=true y en sessionStorage cuando rememberMe=false', async () => {
@@ -341,5 +372,65 @@ describe('AuthService', () => {
 
       expect(invoke).not.toHaveBeenCalled();
     });
+
+    it('distingue sesión revocada de sesión expirada cuando /auth/me responde 401 por cierre remoto', async () => {
+      guardarSesion(jwtVigente());
+      const service = TestBed.inject(AuthService);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      invoke.mockRejectedValueOnce({
+        status: 401,
+        error: { message: 'La sesión fue cerrada. Inicia sesión nuevamente.' },
+      });
+
+      await service.revalidarSesion();
+
+      expect(service.token()).toBeNull();
+      expect(navigate).toHaveBeenCalledWith(['/login'], {
+        queryParams: expect.objectContaining({ sesion: 'revocada' }),
+      });
+      expect(invoke).not.toHaveBeenCalledWith(logoutEnServidor);
+    });
+
+    it('logout revoca la sesión en el servidor con POST /auth/logout sin bloquear si no hay red', async () => {
+      guardarSesion(jwtVigente());
+      const service = TestBed.inject(AuthService);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      invoke.mockRejectedValueOnce(new Error('Failed to fetch'));
+
+      service.logout();
+
+      expect(invoke).toHaveBeenCalledWith(logoutEnServidor);
+      expect(service.token()).toBeNull();
+      expect(localStorage.getItem('bibliotk_token')).toBeNull();
+      expect(navigate).toHaveBeenCalledWith(['/login'], {});
+
+      await Promise.resolve();
+    });
+  });
+
+  it('envía Authorization Bearer en POST /auth/logout antes de limpiar el token local', () => {
+    TestBed.resetTestingModule();
+    const jwt = jwtVigente('LECTOR');
+    localStorage.setItem('bibliotk_token', jwt);
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'login', children: [] }]),
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    });
+
+    const service = TestBed.inject(AuthService);
+    const httpMock = TestBed.inject(HttpTestingController);
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    service.logout();
+
+    expect(service.token()).toBeNull();
+    const req = httpMock.expectOne((r) => r.url.endsWith('/auth/logout') && r.method === 'POST');
+    expect(req.request.headers.get('Authorization')).toBe(`Bearer ${jwt}`);
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    httpMock.verify();
   });
 });

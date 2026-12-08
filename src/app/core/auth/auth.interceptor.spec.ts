@@ -148,12 +148,30 @@ describe('authInterceptor', () => {
       await responder401('/api/prestamos');
 
       expect(cerrarSesionExpirada).toHaveBeenCalledTimes(1);
+      expect(cerrarSesionExpirada).toHaveBeenCalledWith(expect.any(String), 'expirada');
     });
 
-    it('no interviene en login, MFA ni recuperación de contraseña', async () => {
+    it('marca motivo revocada cuando el backend informa que la sesión fue cerrada', async () => {
+      token.set('jwt-access');
+
+      const promesa = firstValueFrom(http.get('/api/prestamos'));
+      httpMock
+        .expectOne('/api/prestamos')
+        .flush(
+          { statusCode: 401, message: 'La sesión fue cerrada. Inicia sesión nuevamente.' },
+          { status: 401, statusText: 'Unauthorized' },
+        );
+      await expect(promesa).rejects.toMatchObject({ status: 401 });
+
+      expect(cerrarSesionExpirada).toHaveBeenCalledTimes(1);
+      expect(cerrarSesionExpirada).toHaveBeenCalledWith(expect.any(String), 'revocada');
+    });
+
+    it('no interviene en login, logout, MFA ni recuperación de contraseña', async () => {
       token.set('jwt-access');
 
       await responder401('/api/auth/login', 'POST');
+      await responder401('/api/auth/logout', 'POST');
       await responder401('/api/auth/mfa/step-up', 'POST');
       await responder401('/api/auth/password/solicitar', 'POST');
 
