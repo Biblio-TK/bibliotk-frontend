@@ -1,0 +1,428 @@
+@if (!embedded()) {
+  <p-toast position="top-right" />
+  <div class="liquid-glass-vignette pointer-events-none fixed inset-0" aria-hidden="true"></div>
+  <app-site-navbar activa="CATALOGO" [returnUrl]="returnUrl()" />
+}
+
+<div
+  [class]="
+    embedded()
+      ? 'text-ink'
+      : 'relative min-h-screen overflow-x-hidden bg-brand-bg pb-20 font-sans text-ink selection:bg-brand-navy selection:text-white transition-colors duration-500'
+  "
+>
+  @if (!embedded()) {
+    <div
+      class="pointer-events-none absolute inset-x-0 top-0 z-0 h-[480px] overflow-hidden"
+      aria-hidden="true"
+    >
+      <div
+        class="animate-orb-1 absolute -top-[28%] left-1/2 h-[420px] w-[820px] -translate-x-1/2 rounded-full opacity-30 blur-[140px]"
+        style="
+          background: radial-gradient(
+            circle,
+            rgba(99, 102, 241, 0.22) 0%,
+            rgba(59, 130, 246, 0.14) 48%,
+            transparent 75%
+          );
+        "
+      ></div>
+    </div>
+  }
+
+  <main [class]="embedded() ? 'space-y-8' : 'relative z-10 stage-90 space-y-8 pt-28 sm:pt-32'">
+    <button
+      type="button"
+      data-volver
+      (click)="volver()"
+      [class]="
+        embedded()
+          ? 'inline-flex cursor-pointer items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-xs font-semibold text-ink transition-colors hover:border-brand-indigo'
+          : 'liquid-glass-pill inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-ink select-none'
+      "
+    >
+      <i class="pi pi-arrow-left text-xs text-brand-indigo" aria-hidden="true"></i>
+      {{ textoVolver() }}
+    </button>
+
+    @if (detalle.cargando()) {
+      <div
+        class="grid animate-pulse grid-cols-1 gap-8 rounded-3xl p-6 sm:p-8 lg:grid-cols-12"
+        [class.liquid-glass-modal]="!embedded()"
+        [class.border]="embedded()"
+        [class.border-line]="embedded()"
+        [class.bg-surface]="embedded()"
+        aria-hidden="true"
+      >
+        <div class="mx-auto aspect-3/4 w-full max-w-64 rounded-2xl bg-line lg:col-span-4"></div>
+        <div class="space-y-4 lg:col-span-8">
+          <div class="h-6 w-32 rounded-full bg-line"></div>
+          <div class="h-9 w-2/3 rounded bg-line"></div>
+          <div class="h-4 w-1/3 rounded bg-line"></div>
+          <div class="h-44 rounded-2xl bg-line"></div>
+        </div>
+      </div>
+    } @else if (detalle.error(); as error) {
+      <div
+        class="rounded-3xl border border-rose-500/30 bg-rose-500/10 p-8 text-center text-sm text-rose-700 dark:border-rose-500/40 dark:bg-rose-950/40 dark:text-rose-300"
+        role="alert"
+      >
+        {{ error }}
+      </div>
+    } @else if (detalle.noEncontrado()) {
+      <div
+        class="rounded-3xl p-12 text-center"
+        [class.liquid-glass-modal]="!embedded()"
+        [class.border]="embedded()"
+        [class.border-dashed]="embedded()"
+        [class.border-line]="embedded()"
+        [class.bg-surface]="embedded()"
+      >
+        <div
+          class="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-line bg-brand-bg/75 text-ink-muted"
+        >
+          <i class="pi pi-search text-lg" aria-hidden="true"></i>
+        </div>
+        <h1 class="mt-4 text-xl font-normal tracking-tight text-ink" data-font="display">
+          No encontramos este libro
+        </h1>
+        <p class="mt-1 text-sm text-ink-secondary">Puede que se haya dado de baja del acervo.</p>
+      </div>
+    } @else if (detalle.ficha(); as libro) {
+      <article
+        class="rounded-3xl p-6 sm:p-8 lg:p-10"
+        [class.liquid-glass-modal]="!embedded()"
+        [class.border]="embedded()"
+        [class.border-line]="embedded()"
+        [class.bg-surface]="embedded()"
+      >
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
+          <!-- Portada -->
+          <div class="flex flex-col items-center gap-4 lg:col-span-4">
+            <div
+              class="flex w-full max-w-72 items-center justify-center rounded-3xl border border-line/70 bg-brand-bg/55 p-5"
+            >
+              <div
+                class="relative aspect-3/4 w-full max-w-60 overflow-hidden rounded-2xl border border-line bg-surface shadow-xl"
+              >
+                <img
+                  [src]="portada()"
+                  appBookCoverFallback
+                  [alt]="'Portada de ' + libro.titulo"
+                  class="h-full w-full object-cover"
+                />
+                <div
+                  class="pointer-events-none absolute inset-y-0 left-0 w-3 bg-linear-to-r from-black/35 via-black/10 to-transparent"
+                ></div>
+              </div>
+            </div>
+            @if (libro.isbn) {
+              <button
+                type="button"
+                (click)="copiarIsbn(libro.isbn)"
+                [class]="
+                  embedded()
+                    ? 'inline-flex cursor-pointer items-center gap-2 rounded-full border border-line bg-brand-bg/60 px-4 py-2 text-xs font-semibold text-ink-secondary transition-colors hover:border-brand-indigo hover:text-ink'
+                    : 'liquid-glass-pill inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-ink-secondary hover:text-ink'
+                "
+              >
+                <i class="pi pi-copy text-xs text-brand-indigo" aria-hidden="true"></i>
+                Copiar ISBN
+              </button>
+            }
+          </div>
+
+          <!-- Datos, disponibilidad y ubicación -->
+          <div class="space-y-6 lg:col-span-8">
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center gap-2">
+                @if (libro.categoria) {
+                  <span
+                    class="inline-flex items-center gap-1.5 rounded-full border border-line bg-brand-bg/75 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-ink-secondary"
+                  >
+                    <i class="pi pi-book text-[10px] text-brand-indigo" aria-hidden="true"></i>
+                    {{ libro.categoria.nombre }}
+                  </span>
+                }
+                <app-availability-badge
+                  [availableCopies]="libro.disponibilidad.copiasDisponibles"
+                  [loanedCopies]="libro.disponibilidad.copiasPrestadas"
+                  [totalCopies]="libro.disponibilidad.copiasTotales"
+                  [formato]="libro.formato"
+                  [etiqueta]="libro.disponibilidad.etiquetaDisponibilidad"
+                  size="md"
+                />
+              </div>
+              <h1
+                class="text-2xl font-normal leading-tight tracking-tight text-ink sm:text-3xl lg:text-4xl"
+                data-font="display"
+              >
+                {{ libro.titulo }}
+              </h1>
+              @if (libro.subtitulo) {
+                <p class="text-sm font-medium text-ink-secondary sm:text-base">
+                  {{ libro.subtitulo }}
+                </p>
+              }
+              <p class="text-sm text-ink-secondary">
+                Por <strong class="font-semibold text-ink">{{ autores() }}</strong>
+              </p>
+            </div>
+
+            <!-- Disponibilidad y ubicación -->
+            <section
+              aria-labelledby="titulo-ubicacion"
+              class="space-y-4 rounded-2xl border border-line bg-brand-bg/65 p-5 sm:p-6"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="titulo-ubicacion" class="text-sm font-bold text-ink">
+                  <i class="pi pi-map-marker mr-1.5 text-brand-indigo" aria-hidden="true"></i>
+                  Disponibilidad y ubicación
+                </h2>
+                @if (libro.formato === 'FISICO') {
+                  <p
+                    class="rounded-full border border-line bg-surface/80 px-3 py-0.5 font-mono text-xs text-ink-secondary"
+                  >
+                    {{ libro.disponibilidad.copiasDisponibles }} de
+                    {{ libro.disponibilidad.copiasTotales }} ejemplares disponibles
+                  </p>
+                }
+              </div>
+
+              @if (libro.formato === 'DIGITAL') {
+                <p class="text-sm text-ink-secondary">
+                  Recurso digital, no requiere ejemplar físico.
+                </p>
+                @if (libro.urlRecursoDigital) {
+                  <a
+                    [href]="libro.urlRecursoDigital"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn-solid-brand inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold"
+                  >
+                    <i class="pi pi-external-link text-xs" aria-hidden="true"></i>
+                    Abrir recurso digital
+                  </a>
+                }
+              } @else {
+                @if (ubicacionPrincipal(); as ubicacion) {
+                  <dl class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                    <div class="rounded-xl border border-line bg-surface/90 p-3.5">
+                      <dt class="font-mono text-[10px] font-bold uppercase text-ink-muted">
+                        Pasillo
+                      </dt>
+                      <dd class="mt-0.5 font-mono text-sm font-bold text-ink">
+                        {{ ubicacion.pasillo }}
+                      </dd>
+                    </div>
+                    <div class="rounded-xl border border-line bg-surface/90 p-3.5">
+                      <dt class="font-mono text-[10px] font-bold uppercase text-ink-muted">
+                        Estante
+                      </dt>
+                      <dd class="mt-0.5 font-mono text-sm font-bold text-ink">
+                        {{ ubicacion.estante }}
+                      </dd>
+                    </div>
+                    <div class="rounded-xl border border-line bg-surface/90 p-3.5">
+                      <dt class="font-mono text-[10px] font-bold uppercase text-ink-muted">
+                        Nivel
+                      </dt>
+                      <dd class="mt-0.5 font-mono text-sm font-bold text-ink">
+                        {{ ubicacion.nivelRepisa ?? '—' }}
+                      </dd>
+                    </div>
+                    <div class="rounded-xl border border-line bg-surface/90 p-3.5">
+                      <dt class="font-mono text-[10px] font-bold uppercase text-ink-muted">
+                        Signatura
+                      </dt>
+                      <dd class="mt-0.5 truncate font-mono text-sm font-bold text-ink">
+                        {{ ubicacion.signaturaTopografica || '—' }}
+                      </dd>
+                    </div>
+                  </dl>
+                } @else if (libro.ejemplares.length === 0) {
+                  <p class="text-sm text-ink-secondary">
+                    <i class="pi pi-map-marker mr-1 text-xs" aria-hidden="true"></i>
+                    Sin ubicación registrada.
+                  </p>
+                } @else {
+                  <p class="text-sm text-ink-secondary">
+                    Ahora no hay ejemplares en estantería. Revisa abajo dónde está cada uno.
+                  </p>
+                }
+
+                @if (libro.ejemplares.length > 0) {
+                  <div class="overflow-hidden rounded-2xl border border-line bg-surface/85">
+                    <div class="overflow-x-auto">
+                      <table class="w-full min-w-136 text-left text-xs">
+                        <caption class="sr-only">
+                          Ejemplares del libro
+                        </caption>
+                        <thead
+                          class="border-b border-line bg-brand-bg/50 font-mono text-[10px] uppercase text-ink-muted"
+                        >
+                          <tr>
+                            <th scope="col" class="px-3.5 py-2.5">Código</th>
+                            <th scope="col" class="px-3.5 py-2.5">Pasillo</th>
+                            <th scope="col" class="px-3.5 py-2.5">Estante</th>
+                            <th scope="col" class="px-3.5 py-2.5">Nivel</th>
+                            <th scope="col" class="px-3.5 py-2.5">Signatura</th>
+                            <th scope="col" class="px-3.5 py-2.5">Estado</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-line">
+                          @for (ejemplar of ejemplaresVisibles(); track ejemplar.id) {
+                            <tr data-ejemplar class="transition-colors hover:bg-brand-bg/55">
+                              <td class="px-3.5 py-2.5 font-mono font-semibold text-ink">
+                                {{ ejemplar.codigoInventario }}
+                              </td>
+                              <td class="px-3.5 py-2.5 font-mono text-ink-secondary">
+                                {{ ejemplar.pasillo || '—' }}
+                              </td>
+                              <td class="px-3.5 py-2.5 font-mono text-ink-secondary">
+                                {{ ejemplar.estante || '—' }}
+                              </td>
+                              <td class="px-3.5 py-2.5 font-mono text-ink-secondary">
+                                {{ ejemplar.nivelRepisa ?? '—' }}
+                              </td>
+                              <td class="px-3.5 py-2.5 font-mono text-ink-secondary">
+                                {{ ejemplar.signaturaTopografica || '—' }}
+                              </td>
+                              <td class="px-3.5 py-2.5">
+                                <span
+                                  class="inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                                  [class]="estadoEjemplar(ejemplar.estado).clase"
+                                >
+                                  {{ estadoEjemplar(ejemplar.estado).texto }}
+                                </span>
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                    <div
+                      class="flex flex-wrap items-center justify-between gap-2.5 border-t border-line bg-brand-bg/35 px-3.5 py-2.5"
+                    >
+                      <p data-ejemplares-conteo class="font-mono text-[11px] text-ink-muted">
+                        Mostrando {{ ejemplaresVisibles().length }} de {{ libro.ejemplares.length }}
+                        {{ libro.ejemplares.length === 1 ? 'ejemplar' : 'ejemplares' }}
+                      </p>
+                      @if (tieneMasEjemplares()) {
+                        <button
+                          type="button"
+                          data-toggle-ejemplares
+                          (click)="alternarEjemplares()"
+                          [attr.aria-expanded]="mostrarTodosEjemplares()"
+                          class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-brand-indigo transition-colors hover:border-brand-indigo/40 hover:bg-brand-indigo/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-indigo"
+                        >
+                          @if (mostrarTodosEjemplares()) {
+                            <span>Mostrar menos</span>
+                            <i class="pi pi-chevron-up text-[10px]" aria-hidden="true"></i>
+                          } @else {
+                            <span>Ver todos los ejemplares ({{ libro.ejemplares.length }})</span>
+                            <i class="pi pi-chevron-down text-[10px]" aria-hidden="true"></i>
+                          }
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+              }
+            </section>
+
+            @if (libro.descripcion) {
+              <section aria-labelledby="titulo-descripcion" class="space-y-2">
+                <h2
+                  id="titulo-descripcion"
+                  class="font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-ink-muted"
+                >
+                  Descripción
+                </h2>
+                <p class="text-sm leading-relaxed text-ink-secondary">{{ libro.descripcion }}</p>
+              </section>
+            }
+
+            <section aria-labelledby="titulo-ficha" class="border-t border-line pt-5">
+              <h2
+                id="titulo-ficha"
+                class="mb-3 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-ink-muted"
+              >
+                Ficha bibliográfica
+              </h2>
+              <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div class="rounded-xl border border-line/80 bg-brand-bg/45 px-3.5 py-2.5">
+                  <dt class="font-mono text-[10px] font-bold uppercase text-ink-muted">ISBN</dt>
+                  <dd class="mt-0.5 font-mono text-xs font-medium text-ink">
+                    {{ libro.isbn ?? 'No registrado' }}
+                  </dd>
+                </div>
+                <div class="rounded-xl border border-line/80 bg-brand-bg/45 px-3.5 py-2.5">
+                  <dt class="font-mono text-[10px] font-bold uppercase text-ink-muted">
+                    Editorial
+                  </dt>
+                  <dd class="mt-0.5 text-xs font-medium text-ink">
+                    {{ libro.editorial ?? 'No registrada' }}
+                  </dd>
+                </div>
+                <div class="rounded-xl border border-line/80 bg-brand-bg/45 px-3.5 py-2.5">
+                  <dt class="font-mono text-[10px] font-bold uppercase text-ink-muted">Año</dt>
+                  <dd class="mt-0.5 font-mono text-xs font-medium text-ink">
+                    {{ libro.anioPublicacion ?? 'No registrado' }}
+                  </dd>
+                </div>
+                <div class="rounded-xl border border-line/80 bg-brand-bg/45 px-3.5 py-2.5">
+                  <dt class="font-mono text-[10px] font-bold uppercase text-ink-muted">Edición</dt>
+                  <dd class="mt-0.5 text-xs font-medium text-ink">
+                    {{ libro.edicion ?? 'No registrada' }}
+                  </dd>
+                </div>
+                <div class="rounded-xl border border-line/80 bg-brand-bg/45 px-3.5 py-2.5">
+                  <dt class="font-mono text-[10px] font-bold uppercase text-ink-muted">Idioma</dt>
+                  <dd class="mt-0.5 text-xs font-medium text-ink">
+                    {{ libro.idioma ?? 'No registrado' }}
+                  </dd>
+                </div>
+                <div class="rounded-xl border border-line/80 bg-brand-bg/45 px-3.5 py-2.5">
+                  <dt class="font-mono text-[10px] font-bold uppercase text-ink-muted">Páginas</dt>
+                  <dd class="mt-0.5 font-mono text-xs font-medium text-ink">
+                    {{ libro.numeroPaginas ?? 'No registrado' }}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+          </div>
+        </div>
+      </article>
+
+      @if (detalle.recomendaciones().length > 0) {
+        <section aria-labelledby="titulo-recomendaciones" class="space-y-5">
+          <div>
+            <p
+              class="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-brand-indigo"
+            >
+              Afinidad temática
+            </p>
+            <h2
+              id="titulo-recomendaciones"
+              class="mt-1 text-2xl font-normal tracking-tight text-ink"
+              data-font="display"
+            >
+              También te puede interesar
+            </h2>
+          </div>
+          <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            @for (rec of detalle.recomendaciones(); track rec.id) {
+              <app-book-card
+                [book]="rec"
+                [recommendationReason]="rec.motivo"
+                [showFavoriteButton]="false"
+                (selected)="abrirRecomendacion(rec)"
+              />
+            }
+          </div>
+        </section>
+      }
+    }
+  </main>
+</div>

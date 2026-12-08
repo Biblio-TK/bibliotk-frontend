@@ -1,13 +1,30 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="utf-8" />
-    <title>BibliotkFrontend</title>
+    <title>Biblio-TK — Sistema Bibliotecario Institucional</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <meta
+      name="description"
+      content="Portal bibliotecario institucional Biblio-TK: catálogo de libros, credencial digital QR y circulación offline-first."
+    />
+    <meta name="theme-color" content="#1e3a8a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Biblio-TK" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="icons/icon-192x192.png" />
+    <link rel="apple-touch-icon" href="icons/icon-192x192.png" />
+    <script src="env-config.js"></script>
+    <script src="theme-init.js"></script>
   </head>
-  <body>
+
+  <body class="bg-brand-bg text-slate-800 antialiased selection:bg-brand-navy selection:text-white">
     <app-root></app-root>
+    <noscript>
+      Por favor habilita JavaScript en tu navegador para utilizar el sistema Biblio-TK.
+    </noscript>
   </body>
 </html>

@@ -1,3 +1,383 @@
-/* You can add global styles to this file, and also import other style files */
-
 @import 'tailwindcss';
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+@import 'primeicons/primeicons.css';
+
+/* Sistema de diseño: edita colores/fuentes/vidrio en styles/tokens.css */
+@import './styles/fonts.css';
+@import './styles/tokens.css';
+@import './styles/glass.css';
+
+html,
+body {
+  background-color: var(--color-brand-bg);
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  margin: 0;
+  padding: 0;
+  scroll-behavior: smooth;
+}
+
+.font-sans,
+button,
+input,
+optgroup,
+select,
+textarea,
+.p-component,
+.p-inputtext,
+.p-button,
+.p-dialog,
+.p-toast {
+  font-family: var(--font-sans) !important;
+}
+
+.font-mono {
+  font-family: var(--font-mono) !important;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display,
+.font-serif,
+[data-font='display'] {
+  font-family: var(--font-display) !important;
+  letter-spacing: -0.01em;
+}
+
+/* ========================================================================= */
+/* ANIMACIONES DE FONDO (orbes)                                              */
+/* ========================================================================= */
+
+@keyframes float-orb-1 {
+  0%,
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  50% {
+    transform: translate(25px, -30px) scale(1.08);
+  }
+}
+
+@keyframes float-orb-2 {
+  0%,
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  50% {
+    transform: translate(-30px, 25px) scale(1.1);
+  }
+}
+
+@keyframes float-orb-3 {
+  0%,
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  50% {
+    transform: translate(20px, 35px) scale(0.95);
+  }
+}
+
+@keyframes liquid-sheen {
+  0% {
+    transform: translateX(-100%) rotate(25deg);
+  }
+  100% {
+    transform: translateX(200%) rotate(25deg);
+  }
+}
+
+.animate-orb-1 {
+  animation: float-orb-1 16s ease-in-out infinite;
+}
+
+.animate-orb-2 {
+  animation: float-orb-2 20s ease-in-out infinite;
+}
+
+.animate-orb-3 {
+  animation: float-orb-3 18s ease-in-out infinite;
+}
+
+/* ========================================================================= */
+/* VIBRANT & ORGANIC MICRO-ANIMATIONS (Hero Floating, Shimmers & Auras)      */
+/* ========================================================================= */
+
+@keyframes float-hero-btn-primary {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes float-hero-btn-secondary {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes float-hero-robot {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes nudge-arrow {
+  0%,
+  100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes pulse-glow-aura {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes play-icon-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 1;
+  }
+}
+
+@keyframes glass-shimmer-sweep {
+  0% {
+    transform: translateX(-160%) skewX(-20deg);
+  }
+  30%,
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+@keyframes stars-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 1px rgba(245, 158, 11, 0.2));
+  }
+  50% {
+    filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.6));
+  }
+}
+
+/* Classes to apply */
+.animate-float-primary {
+  animation: float-hero-btn-primary 4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-float-primary:hover {
+  animation-play-state: paused;
+  transform: translateY(-3px) scale(1.02);
+}
+
+.animate-float-secondary {
+  animation: float-hero-btn-secondary 4.6s ease-in-out infinite 0.6s;
+  will-change: transform;
+}
+
+.animate-float-secondary:hover {
+  animation-play-state: paused;
+  transform: translateY(-3px) scale(1.02);
+}
+
+.animate-float-robot {
+  animation: float-hero-robot 6.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-nudge-arrow {
+  animation: nudge-arrow 2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-pulse-aura {
+  animation: pulse-glow-aura 5s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+.animate-play-breathe {
+  animation: play-icon-breathe 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-stars-glow {
+  animation: stars-glow 3s ease-in-out infinite;
+}
+
+.liquid-shimmer-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.liquid-shimmer-sweep::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.32) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+  animation: glass-shimmer-sweep 6.5s ease-in-out infinite;
+}
+
+/* ========================================================================= */
+/* SUPERFICIES DEL NAVEGADOR (scrollbar, foco) tematizadas con la paleta      */
+/* ========================================================================= */
+html {
+  scrollbar-color: rgba(30, 58, 138, 0.35) transparent;
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(30, 58, 138, 0.28);
+  border-radius: 9999px;
+  border: 3px solid var(--color-brand-bg);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(30, 58, 138, 0.5);
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--color-brand-indigo);
+  outline-offset: 3px;
+}
+
+/* ========================================================================= */
+/* MOVIMIENTO REDUCIDO: se detienen flotaciones y loops decorativos           */
+/* ========================================================================= */
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body {
+    scroll-behavior: auto;
+  }
+
+  .animate-orb-1,
+  .animate-orb-2,
+  .animate-orb-3,
+  .animate-float-primary,
+  .animate-float-secondary,
+  .animate-float-robot,
+  .animate-nudge-arrow,
+  .animate-pulse-aura,
+  .animate-play-breathe,
+  .animate-stars-glow,
+  .liquid-shimmer-sweep::after {
+    animation: none !important;
+  }
+
+  .liquid-glass-card:hover {
+    transform: none;
+  }
+}
+
+/* Títulos con la fuente display institucional (Inter local) */
+[data-font='display'] {
+  font-family: var(--font-display);
+}
+
+/* ========================================================================= */
+/* IMPRESIÓN: solo la credencial digital                                     */
+/* ========================================================================= */
+@media print {
+  body:has(#credencial-impresion) {
+    page: credencial;
+  }
+
+  body:has(#credencial-impresion) * {
+    visibility: hidden !important;
+  }
+
+  body #credencial-impresion,
+  body #credencial-impresion * {
+    visibility: visible !important;
+  }
+
+  #credencial-page-root,
+  #credencial-main {
+    position: static !important;
+  }
+
+  #credencial-impresion {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+
+  #credencial-card-print {
+    box-shadow: none !important;
+  }
+
+  @page credencial {
+    size: landscape;
+    margin: 12mm;
+  }
+}
+
+/* ========================================================================= */
+/* MODO OSCURO GLOBAL: controles nativos y scrollbars                        */
+/* ========================================================================= */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-color: #020617;
+}
+
+[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.48);
+}

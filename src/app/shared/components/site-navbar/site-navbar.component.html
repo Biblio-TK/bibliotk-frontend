@@ -1,0 +1,176 @@
+<header class="fixed top-4 left-0 right-0 z-50 pointer-events-none">
+  <div class="stage-90 pointer-events-auto relative">
+    <nav
+      (pointerenter)="onNavDropletTouch($event, 'hover')"
+      (pointerdown)="onNavDropletTouch($event, 'click')"
+      class="nav-dock liquid-droplet-dock w-full rounded-full px-2.5 sm:px-5 md:px-7 flex items-center justify-between gap-1.5 sm:gap-3"
+      [class.is-condensed]="isScrolled()"
+    >
+      <!-- Logo Oficial -->
+      <a
+        routerLink="/"
+        class="flex items-center gap-1.5 sm:gap-2.5 shrink-0 group select-none relative z-10"
+      >
+        <img
+          src="/logo.png"
+          alt="Biblio-TK Logo Oficial"
+          class="w-7 h-7 sm:w-8.5 sm:h-8.5 rounded-lg object-contain transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-rotate-6 group-hover:scale-105"
+        />
+        <div class="flex items-baseline whitespace-nowrap">
+          <span
+            class="text-ink text-base sm:text-xl font-normal tracking-tight"
+            data-font="display"
+          >
+            Biblio
+          </span>
+          <span
+            class="font-mono text-[10px] sm:text-xs font-bold text-brand-indigo uppercase ml-1 px-1 sm:px-1.5 py-0.5 rounded bg-blue-500/10 border border-blue-400/20"
+          >
+            -TK
+          </span>
+        </div>
+      </a>
+
+      <!-- Enlaces de Navegación Centrales -->
+      <div class="hidden md:flex items-center gap-1.5 text-sm font-medium relative z-10">
+        <a
+          routerLink="/"
+          class="nav-link"
+          [class.is-active]="activa() === 'INICIO'"
+          [attr.aria-current]="activa() === 'INICIO' ? 'page' : null"
+          >Inicio</a
+        >
+        <a
+          routerLink="/catalogo"
+          class="nav-link"
+          [class.is-active]="activa() === 'CATALOGO'"
+          [attr.aria-current]="activa() === 'CATALOGO' ? 'page' : null"
+          >Catálogo</a
+        >
+        @if (activa() === 'INICIO') {
+          <a href="#servicios" class="nav-link">Servicios</a>
+          <a href="#narrative" class="nav-link">Investigación</a>
+        } @else {
+          <a routerLink="/" fragment="servicios" class="nav-link">Servicios</a>
+          <a routerLink="/" fragment="narrative" class="nav-link">Investigación</a>
+        }
+      </div>
+
+      <!-- Acciones Derecha: Selector Día / Noche + Botón Sólido + Menú Móvil -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0 relative z-10">
+        <button
+          type="button"
+          pRipple
+          (click)="themeService.toggleTheme()"
+          class="liquid-glass-pill px-2.5 sm:px-3.5 py-2 rounded-full inline-flex items-center justify-center gap-1.5 sm:gap-2 text-xs font-mono font-semibold text-ink cursor-pointer select-none shrink-0 whitespace-nowrap"
+          [attr.aria-label]="themeService.isDark() ? 'Cambiar a modo Día' : 'Cambiar a modo Noche'"
+          [title]="themeService.isDark() ? 'Cambiar a modo Día' : 'Cambiar a modo Noche'"
+        >
+          @if (themeService.isDark()) {
+            <i class="pi pi-sun text-amber-300 text-xs" aria-hidden="true"></i>
+            <span class="hidden sm:inline">Día</span>
+          } @else {
+            <i class="pi pi-moon text-brand-navy text-xs" aria-hidden="true"></i>
+            <span class="hidden sm:inline">Noche</span>
+          }
+        </button>
+
+        @if (rutaPanel(); as panel) {
+          <a
+            [routerLink]="panel"
+            pRipple
+            class="group/login px-2.5 sm:px-5 py-2 sm:py-2.5 rounded-full btn-solid-brand text-[11px] sm:text-sm font-semibold tracking-tight inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer select-none whitespace-nowrap shrink-0"
+          >
+            <span>Mi panel</span>
+            <svg
+              class="hidden sm:block w-3.5 h-3.5 transition-transform duration-300 group-hover/login:translate-x-0.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+        } @else {
+          <a
+            routerLink="/login"
+            [queryParams]="returnUrl() ? { returnUrl: returnUrl() } : null"
+            pRipple
+            class="group/login px-2.5 sm:px-5 py-2 sm:py-2.5 rounded-full btn-solid-brand text-[11px] sm:text-sm font-semibold tracking-tight inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer select-none whitespace-nowrap shrink-0"
+          >
+            <span>Iniciar Sesión</span>
+            <svg
+              class="hidden sm:block w-3.5 h-3.5 transition-transform duration-300 group-hover/login:translate-x-0.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+        }
+
+        <button
+          type="button"
+          pRipple
+          data-testid="btn-menu-movil"
+          (click)="toggleMenu()"
+          [attr.aria-expanded]="menuAbierto()"
+          aria-controls="site-navbar-mobile-menu"
+          [attr.aria-label]="
+            menuAbierto() ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'
+          "
+          class="md:hidden liquid-glass-pill w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center text-ink cursor-pointer select-none shrink-0"
+        >
+          <i
+            class="pi text-xs sm:text-sm"
+            [class]="menuAbierto() ? 'pi-times' : 'pi-bars'"
+            aria-hidden="true"
+          ></i>
+        </button>
+      </div>
+    </nav>
+
+    @if (menuAbierto()) {
+      <div
+        id="site-navbar-mobile-menu"
+        data-testid="menu-movil"
+        role="navigation"
+        aria-label="Navegación móvil"
+        class="mobile-nav-panel liquid-glass-modal md:hidden mt-2.5 rounded-3xl p-2.5 flex flex-col gap-1"
+      >
+        <a
+          routerLink="/"
+          (click)="cerrarMenu()"
+          class="mobile-nav-link"
+          [class.is-active]="activa() === 'INICIO'"
+          [attr.aria-current]="activa() === 'INICIO' ? 'page' : null"
+          >Inicio</a
+        >
+        <a
+          routerLink="/catalogo"
+          (click)="cerrarMenu()"
+          class="mobile-nav-link"
+          [class.is-active]="activa() === 'CATALOGO'"
+          [attr.aria-current]="activa() === 'CATALOGO' ? 'page' : null"
+          >Catálogo</a
+        >
+        @if (activa() === 'INICIO') {
+          <a href="#servicios" (click)="cerrarMenu()" class="mobile-nav-link">Servicios</a>
+          <a href="#narrative" (click)="cerrarMenu()" class="mobile-nav-link">Investigación</a>
+        } @else {
+          <a routerLink="/" fragment="servicios" (click)="cerrarMenu()" class="mobile-nav-link"
+            >Servicios</a
+          >
+          <a routerLink="/" fragment="narrative" (click)="cerrarMenu()" class="mobile-nav-link"
+            >Investigación</a
+          >
+        }
+      </div>
+    }
+  </div>
+</header>

@@ -1,0 +1,651 @@
+<!-- --------------------------------------------------------------------- -->
+<!-- 1. TEXTURA DE GRANO DE PAPEL IMPRESO (Filtro SVG feTurbulence)        -->
+<!-- --------------------------------------------------------------------- -->
+<div
+  class="fixed inset-0 pointer-events-none opacity-[0.02] z-50 overflow-hidden"
+  aria-hidden="true"
+>
+  <svg class="w-full h-full">
+    <filter id="mesh-paper-grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="4" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#mesh-paper-grain)" />
+  </svg>
+</div>
+
+<!-- --------------------------------------------------------------------- -->
+<!-- 1.5. CAPA GLOBAL SUPERIOR: VIGNETTE LIQUID GLASS (Bordes difuminados) -->
+<!--      (90% centro rectangular abierto arriba y a los lados,            -->
+<!--       5% y 5% suaves en las orillas).                                 -->
+<!-- --------------------------------------------------------------------- -->
+<div class="liquid-glass-vignette pointer-events-none fixed inset-0" aria-hidden="true"></div>
+
+<!-- --------------------------------------------------------------------- -->
+<!-- 3. NAVBAR FLOTANTE CON LIQUID GLASS (Más transparente, sin Spotlight) -->
+<!-- --------------------------------------------------------------------- -->
+<app-site-navbar activa="INICIO" />
+
+<div
+  class="min-h-screen bg-brand-bg text-ink font-sans relative overflow-x-hidden selection:bg-brand-navy selection:text-white flex flex-col justify-between transition-colors duration-500"
+>
+  <main class="relative z-10">
+    <!-- ===================================================================== -->
+    <!-- FONDO CONJUNTO LIMPIO: HERO (#4) + NARRATIVA (#6) (Sin vectores)      -->
+    <!-- ===================================================================== -->
+    <div class="relative overflow-hidden bg-brand-bg transition-colors duration-500">
+      <!-- Atmósfera sutil azulada-índigo compartida entre Hero y Narrativa -->
+      <div
+        class="absolute inset-0 pointer-events-none overflow-hidden z-0 mesh-gradient-mask"
+        aria-hidden="true"
+      >
+        <div
+          class="absolute -top-[12%] left-1/2 -translate-x-1/2 w-[980px] h-[520px] rounded-full blur-[140px] opacity-40 animate-orb-1"
+          style="
+            background: radial-gradient(
+              circle,
+              rgba(99, 102, 241, 0.24) 0%,
+              rgba(59, 130, 246, 0.14) 48%,
+              transparent 75%
+            );
+          "
+        ></div>
+        <div
+          class="absolute top-[28%] -right-[8%] w-[640px] h-[460px] rounded-full blur-[140px] opacity-35 animate-orb-2"
+          style="background: radial-gradient(circle, rgba(147, 197, 253, 0.22) 0%, transparent 72%)"
+        ></div>
+      </div>
+
+      <!-- ------------------------------------------------------------------- -->
+      <!-- 4. HERO SECTION (2 COLUMNAS) con luz violetita-azul que sigue cursor-->
+      <!--    (Única sección con SpotlightDirective)                           -->
+      <!-- ------------------------------------------------------------------- -->
+      <section
+        #heroSection
+        appSpotlight
+        class="hero-stage relative stage-90 pt-24 sm:pt-32 lg:pt-36 pb-12 sm:pb-20"
+      >
+        <!-- Luz violetita-azul suave que sigue al puntero -->
+        <div class="hero-cursor-light" aria-hidden="true"></div>
+
+        <div
+          class="relative grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-14 xl:gap-16 items-center"
+        >
+          <!-- COLUMNA IZQUIERDA (6 cols): Copy Editorial bien distribuido en el 90% -->
+          <div class="relative z-10 lg:col-span-6 flex flex-col items-start text-left">
+            <h1
+              class="text-liquid-glass text-3xl sm:text-5xl lg:text-6xl xl:text-[4.5rem] font-normal tracking-tight leading-[1.06] sm:leading-[1.04] text-balance select-none"
+              data-font="display"
+            >
+              @for (word of headline; track $index) {
+                <span
+                  class="headline-word"
+                  [class.is-accent]="word.tone === 'accent'"
+                  [class.is-muted]="word.tone === 'muted'"
+                  [style.--i]="$index"
+                  >{{ word.text }}</span
+                >{{ ' ' }}
+              }
+            </h1>
+
+            <!-- Contenedor del Subtítulo más transparente -->
+            <div
+              class="hero-fade liquid-glass-dark rounded-2xl p-4 sm:p-6 mt-5 sm:mt-6 w-full max-w-xl relative isolate"
+              style="--d: 600ms"
+            >
+              <p
+                class="font-sans text-sm sm:text-lg text-ink-secondary leading-relaxed font-normal relative z-10"
+              >
+                Acceso unificado al acervo bibliográfico institucional, disponibilidad en tiempo
+                real por pasillo y estante, credencial digital QR y control de préstamos en
+                mostrador.
+              </p>
+            </div>
+
+            <!-- Botones de Acción (Botón con color sólido SIN Liquid Glass) -->
+            <div
+              class="hero-fade mt-6 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 w-full sm:w-auto relative"
+              style="--d: 760ms"
+            >
+              <a
+                routerLink="/catalogo"
+                pRipple
+                class="w-full sm:w-auto justify-center px-6 sm:px-8 py-3.5 sm:py-4 rounded-full btn-solid-brand font-sans text-sm font-semibold tracking-tight inline-flex items-center gap-2.5 cursor-pointer select-none whitespace-nowrap"
+              >
+                <span>Explorar Catálogo</span>
+                <svg
+                  class="w-4 h-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  aria-hidden="true"
+                >
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </a>
+
+              <a
+                href="#servicios"
+                pRipple
+                class="liquid-glass-pill w-full sm:w-auto justify-center px-6 sm:px-7 py-3.5 sm:py-4 rounded-full text-ink font-sans text-sm font-semibold tracking-tight inline-flex items-center gap-2.5 cursor-pointer select-none whitespace-nowrap"
+              >
+                <span class="play-orb" aria-hidden="true">
+                  <svg
+                    class="w-3 h-3 text-brand-indigo translate-x-[1px]"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
+                    <polygon points="6 4 20 12 6 20 6 4" />
+                  </svg>
+                </span>
+                <span>Ver cómo funciona</span>
+              </a>
+            </div>
+
+            <!-- Prueba Social -->
+            <div
+              data-count-up="hero"
+              class="hero-fade mt-8 pt-5 border-t border-line w-full max-w-xl flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-muted font-sans"
+              style="--d: 900ms"
+            >
+              <div class="flex gap-0.5 text-amber-500" role="img" aria-label="5 de 5 estrellas">
+                @for (s of [0, 1, 2, 3, 4]; track s) {
+                  <svg
+                    class="w-3.5 h-3.5 star-pop"
+                    [style.--i]="s"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M12 2.5l2.94 6.08 6.56.95-4.75 4.63 1.12 6.53L12 17.6l-5.87 3.09 1.12-6.53L2.5 9.53l6.56-.95L12 2.5z"
+                    />
+                  </svg>
+                }
+              </div>
+              <span class="font-bold text-ink">4.9 / 5.0</span>
+              <span class="text-ink-muted/60" aria-hidden="true">·</span>
+              <span>
+                <span class="font-semibold text-brand-indigo tabular-nums"
+                  >+{{ readersLabel() }}</span
+                >
+                alumnos y académicos activos este ciclo
+              </span>
+            </div>
+          </div>
+
+          <!-- COLUMNA DERECHA (6 cols): Animación Día / Noche fundida al 100% con el fondo limpio -->
+          <div
+            class="hero-media-blend lg:col-span-6 relative w-full flex items-center justify-center transition-opacity duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] delay-150"
+            [class.is-day]="!themeService.isDark()"
+            [class.is-night]="themeService.isDark()"
+            [class.opacity-100]="isMounted()"
+            [class.opacity-0]="!isMounted()"
+          >
+            <div class="animate-float-robot w-full max-w-[640px]">
+              <div #tiltFrame class="tilt-frame">
+                <div class="hero-integrated-media">
+                  <video
+                    #heroVideo
+                    [src]="heroVideoSrc()"
+                    autoplay
+                    loop
+                    muted
+                    playsinline
+                    [muted]="true"
+                    preload="auto"
+                    class="w-full h-full object-cover select-none"
+                  ></video>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------------------- -->
+      <!-- 6. NARRATIVA: Texto Acuoso Especular + Iluminación por Scroll       -->
+      <!--    (Fondo conjunto y continuo con el Hero)                          -->
+      <!-- ------------------------------------------------------------------- -->
+      <section
+        #narrativeSection
+        id="narrative"
+        class="relative z-10 stage-90 py-14 sm:py-24 lg:py-28 text-center scroll-mt-28"
+      >
+        <h2
+          class="text-liquid-glass text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-normal tracking-tight leading-[1.15] text-balance max-w-5xl mx-auto select-none"
+          data-font="display"
+          [style.--mx]="narrativeBeamX()"
+          [style.--my]="narrativeBeamY()"
+        >
+          @for (word of narrativeWords; track $index) {
+            <span
+              class="narrative-word"
+              [class.is-lit]="$index < litWords()"
+              [class.is-accent]="word.tone === 'accent'"
+              [class.is-muted]="word.tone === 'muted'"
+              >{{ word.text }}</span
+            >{{ ' ' }}
+          }
+        </h2>
+
+        <p
+          class="mt-6 sm:mt-8 font-mono text-[11px] sm:text-sm uppercase tracking-[0.16em] sm:tracking-[0.25em] text-ink-muted font-semibold transition-opacity duration-700"
+          [class.opacity-100]="litWords() >= narrativeWords.length - 2"
+          [class.opacity-35]="litWords() < narrativeWords.length - 2"
+        >
+          Infraestructura académica diseñada para la excelencia
+        </p>
+      </section>
+    </div>
+
+    <!-- --------------------------------------------------------------------- -->
+    <!-- 6.5 VENTANA PARALLAX: 90% visibilidad, cristal más transparente,      -->
+    <!--     sin luz al cursor y tonos azules / cristal limpio (cero violeta)  -->
+    <!-- --------------------------------------------------------------------- -->
+    <section class="parallax-window" aria-label="Espacios de la biblioteca">
+      <div class="parallax-liquid-vignette" aria-hidden="true"></div>
+
+      <div class="relative z-10 stage-90 py-14 sm:py-24 lg:py-36">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-10 items-end">
+          <!-- Contenedor Principal: Cristal transparente ligeramente opaco -->
+          <div
+            class="lg:col-span-7 clear-crystal-glass rounded-3xl sm:rounded-[var(--radius-glass)] p-5 sm:p-10 lg:p-12"
+            data-reveal
+          >
+            <p
+              class="font-mono text-xs uppercase tracking-[0.22em] sm:tracking-[0.25em] text-sky-200 font-semibold"
+            >
+              Espacios que inspiran
+            </p>
+
+            <h2
+              class="mt-3 sm:mt-4 text-3xl sm:text-4xl lg:text-5xl text-white tracking-tight leading-[1.08]"
+              data-font="display"
+            >
+              Un lugar para leer, investigar y crear.
+            </h2>
+
+            <p class="mt-4 sm:mt-5 text-sm sm:text-lg text-white/85 leading-relaxed max-w-xl">
+              Salas de estudio colaborativo, acervo físico catalogado e infraestructura digital con
+              préstamo ágil desde cualquier dispositivo.
+            </p>
+
+            <div
+              class="mt-6 sm:mt-7 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-3.5"
+            >
+              <a
+                routerLink="/login"
+                pRipple
+                class="w-full sm:w-auto justify-center px-6 py-3 rounded-full btn-solid-brand font-sans text-xs sm:text-sm font-semibold tracking-tight inline-flex items-center gap-2 cursor-pointer select-none whitespace-nowrap"
+              >
+                <span>Reservar Sala</span>
+                <i class="pi pi-arrow-right text-xs" aria-hidden="true"></i>
+              </a>
+              <a
+                href="#servicios"
+                pRipple
+                class="clear-crystal-glass w-full sm:w-auto justify-center px-6 py-3 rounded-full text-white font-sans text-xs sm:text-sm font-semibold tracking-tight inline-flex items-center cursor-pointer select-none hover:bg-white/20 transition-colors whitespace-nowrap"
+              >
+                <span>Explorar Espacios</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Tarjetas de Estadísticas (+12k, 24/7, 3 Roles) en cristal limpio y tonos azules -->
+          <div
+            class="lg:col-span-5 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-1 gap-3.5 sm:gap-4"
+          >
+            <div
+              data-reveal
+              class="clear-crystal-glass rounded-2xl px-5 py-4 sm:px-6 sm:py-5 flex items-center justify-between gap-4"
+            >
+              <div>
+                <p class="text-3xl sm:text-4xl text-white font-normal" data-font="display">+12k</p>
+                <p class="text-xs sm:text-sm text-sky-100/85 mt-0.5">Títulos en acervo</p>
+              </div>
+              <span
+                class="w-10 h-10 shrink-0 rounded-full border border-sky-200/30 bg-sky-400/15 flex items-center justify-center text-sky-100"
+              >
+                <i class="pi pi-book text-sm" aria-hidden="true"></i>
+              </span>
+            </div>
+
+            <div
+              data-reveal
+              class="clear-crystal-glass rounded-2xl px-5 py-4 sm:px-6 sm:py-5 flex items-center justify-between gap-4"
+            >
+              <div>
+                <p class="text-3xl sm:text-4xl text-white font-normal" data-font="display">24/7</p>
+                <p class="text-xs sm:text-sm text-sky-100/85 mt-0.5">Catálogo en línea</p>
+              </div>
+              <span
+                class="w-10 h-10 shrink-0 rounded-full border border-sky-200/30 bg-sky-400/15 flex items-center justify-center text-sky-100"
+              >
+                <i class="pi pi-globe text-sm" aria-hidden="true"></i>
+              </span>
+            </div>
+
+            <div
+              data-reveal
+              class="clear-crystal-glass rounded-2xl px-5 py-4 sm:px-6 sm:py-5 flex items-center justify-between gap-4"
+            >
+              <div>
+                <p class="text-3xl sm:text-4xl text-white font-normal" data-font="display">3</p>
+                <p class="text-xs sm:text-sm text-sky-100/85 mt-0.5">Roles de acceso</p>
+              </div>
+              <span
+                class="w-10 h-10 shrink-0 rounded-full border border-sky-200/30 bg-sky-400/15 flex items-center justify-center text-sky-100"
+              >
+                <i class="pi pi-id-card text-sm" aria-hidden="true"></i>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- FONDO LIMPIO CONTINUO: SERVICIOS (#7) + CIERRE (#8)                   -->
+    <!-- ===================================================================== -->
+    <div class="bg-brand-bg transition-colors duration-500 pt-14 sm:pt-24 lg:pt-28">
+      <!-- ------------------------------------------------------------------- -->
+      <!-- 7. SERVICIOS: Bento Grid sin brillo violeta, solo movimiento        -->
+      <!-- ------------------------------------------------------------------- -->
+      <section id="servicios" class="stage-90 pb-14 sm:pb-24 scroll-mt-28">
+        <div class="text-left max-w-2xl mb-8 sm:mb-12" data-reveal>
+          <h3
+            class="text-ink text-3xl sm:text-4xl lg:text-5xl font-normal tracking-tight"
+            data-font="display"
+          >
+            Diseñado para investigadores y estudiantes
+          </h3>
+          <p class="font-sans text-sm sm:text-base text-ink-secondary mt-3">
+            Tecnología de punta y acervo físico catalogado bajo estándares internacionales.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 lg:gap-8" data-count-up="cards">
+          <!-- Tarjeta 1: Acervo Físico y Préstamos -->
+          <div class="group" data-reveal style="--i: 0">
+            <article
+              routerLink="/catalogo"
+              class="liquid-glass-card rounded-2xl sm:rounded-3xl p-5 sm:p-7 lg:p-8 flex flex-col justify-between h-full cursor-pointer"
+            >
+              <div>
+                <div
+                  class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3 mb-5 sm:mb-6"
+                >
+                  <span
+                    class="font-mono text-[11px] tracking-[0.22em] uppercase text-ink-muted font-bold group-hover:text-brand-indigo transition-colors"
+                  >
+                    01 // PRÉSTAMOS
+                  </span>
+                  <span
+                    class="font-mono text-xs font-bold text-brand-indigo px-3 py-1 rounded-full bg-blue-500/10 border border-blue-400/20 whitespace-nowrap"
+                  >
+                    CIRCULACIÓN
+                  </span>
+                </div>
+
+                <div
+                  class="text-ink text-3xl sm:text-5xl font-normal tabular-nums transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 inline-block"
+                  data-font="display"
+                >
+                  {{ counters().loans }}K+
+                </div>
+
+                <h4
+                  class="text-ink text-xl sm:text-2xl font-normal tracking-tight mt-3"
+                  data-font="display"
+                >
+                  Acervo Físico y Préstamos
+                </h4>
+
+                <p class="font-sans text-sm text-ink-secondary leading-relaxed mt-3">
+                  Retiro de ejemplares físicos mediante credencial QR, renovación en línea en un
+                  clic y trazabilidad en tiempo real de disponibilidad.
+                </p>
+              </div>
+
+              <div
+                class="mt-6 sm:mt-8 pt-4 border-t border-line flex items-center justify-between font-mono text-[11px] text-ink-muted"
+              >
+                <span class="flex items-center gap-2">
+                  <span class="status-dot bg-emerald-500" aria-hidden="true"></span>
+                  ESTADO: ACTIVO
+                </span>
+                <svg
+                  class="w-4 h-4 text-brand-indigo transition-transform duration-300 group-hover:translate-x-1.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+            </article>
+          </div>
+
+          <!-- Tarjeta 2: Credencial Digital QR y Autogestión -->
+          <div class="group" data-reveal style="--i: 1">
+            <article
+              routerLink="/login"
+              class="liquid-glass-card rounded-2xl sm:rounded-3xl p-5 sm:p-7 lg:p-8 flex flex-col justify-between h-full cursor-pointer"
+            >
+              <div>
+                <div
+                  class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3 mb-5 sm:mb-6"
+                >
+                  <span
+                    class="font-mono text-[11px] tracking-[0.22em] uppercase text-ink-muted font-bold group-hover:text-brand-indigo transition-colors"
+                  >
+                    02 // CREDENCIAL QR
+                  </span>
+                  <span
+                    class="font-mono text-xs font-bold text-brand-indigo px-3 py-1 rounded-full bg-blue-500/10 border border-blue-400/20 whitespace-nowrap"
+                  >
+                    AUTOGESTIÓN
+                  </span>
+                </div>
+
+                <div
+                  class="text-ink text-3xl sm:text-5xl font-normal tabular-nums transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 inline-block"
+                  data-font="display"
+                >
+                  QR Digital
+                </div>
+
+                <h4
+                  class="text-ink text-xl sm:text-2xl font-normal tracking-tight mt-3"
+                  data-font="display"
+                >
+                  Carnet Institucional y Mostrador
+                </h4>
+
+                <p class="font-sans text-sm text-ink-secondary leading-relaxed mt-3">
+                  Identificación digital lista en tu teléfono para agilizar préstamos y devoluciones
+                  en mostrador, consultar adeudos y revisar fechas límite.
+                </p>
+              </div>
+
+              <div
+                class="mt-6 sm:mt-8 pt-4 border-t border-line flex items-center justify-between font-mono text-[11px] text-ink-muted"
+              >
+                <span class="flex items-center gap-2">
+                  <span class="status-dot bg-sky-500" aria-hidden="true"></span>
+                  ESTADO: DISPONIBLE
+                </span>
+                <svg
+                  class="w-4 h-4 text-brand-indigo transition-transform duration-300 group-hover:translate-x-1.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+            </article>
+          </div>
+
+          <!-- Tarjeta 3: Áreas del Conocimiento (Tecnología, Ciencias y Humanidades) -->
+          <div class="group" data-reveal style="--i: 2">
+            <article
+              routerLink="/catalogo"
+              class="liquid-glass-card rounded-2xl sm:rounded-3xl p-5 sm:p-7 lg:p-8 flex flex-col justify-between h-full cursor-pointer"
+            >
+              <div>
+                <div
+                  class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3 mb-5 sm:mb-6"
+                >
+                  <span
+                    class="font-mono text-[11px] tracking-[0.22em] uppercase text-ink-muted font-bold group-hover:text-brand-indigo transition-colors"
+                  >
+                    03 // COLECCIONES
+                  </span>
+                  <span
+                    class="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-300 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/20 whitespace-nowrap"
+                  >
+                    3 ÁREAS
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-2.5 flex-wrap">
+                  <span
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-500/10 border border-blue-400/25 text-xs font-mono font-bold text-brand-indigo"
+                  >
+                    <i class="pi pi-microchip text-xs" aria-hidden="true"></i>
+                    Tecnología
+                  </span>
+                  <span
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/25 text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300"
+                  >
+                    <i class="pi pi-compass text-xs" aria-hidden="true"></i>
+                    Ciencias
+                  </span>
+                  <span
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-400/25 text-xs font-mono font-bold text-amber-800 dark:text-amber-300"
+                  >
+                    <i class="pi pi-book text-xs" aria-hidden="true"></i>
+                    Humanidades
+                  </span>
+                </div>
+
+                <h4
+                  class="text-ink text-xl sm:text-2xl font-normal tracking-tight mt-4"
+                  data-font="display"
+                >
+                  Áreas del Conocimiento
+                </h4>
+
+                <p class="font-sans text-sm text-ink-secondary leading-relaxed mt-3">
+                  Explora ejemplares organizados por Tecnología, Ciencias y Humanidades con
+                  ubicación topográfica exacta por pasillo, estante y clasificación Dewey.
+                </p>
+              </div>
+
+              <div
+                class="mt-6 sm:mt-8 pt-4 border-t border-line flex items-center justify-between font-mono text-[11px] text-ink-muted"
+              >
+                <span class="flex items-center gap-2">
+                  <span class="status-dot bg-emerald-500" aria-hidden="true"></span>
+                  CATÁLOGO PÚBLICO
+                </span>
+                <svg
+                  class="w-4 h-4 text-brand-indigo transition-transform duration-300 group-hover:translate-x-1.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------------------- -->
+      <!-- 8. CIERRE: panel de vidrio tinta (navy) clásico sobre fondo limpio  -->
+      <!-- ------------------------------------------------------------------- -->
+      <section class="stage-90 pb-10 sm:pb-16" data-reveal>
+        <div
+          class="ink-glass rounded-3xl sm:rounded-[2.5rem] px-5 py-10 sm:px-14 sm:py-20 relative isolate overflow-hidden"
+        >
+          <div class="ink-orb ink-orb-a" aria-hidden="true"></div>
+          <div class="ink-orb ink-orb-b" aria-hidden="true"></div>
+          <div class="ink-orb ink-orb-c" aria-hidden="true"></div>
+
+          <div
+            class="relative z-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 lg:gap-10"
+          >
+            <div class="max-w-2xl">
+              <h3
+                class="text-white text-3xl sm:text-5xl lg:text-6xl font-normal tracking-tight leading-[1.06] sm:leading-[1.05] text-balance"
+                data-font="display"
+              >
+                Tu próxima lectura está a
+                <em class="italic text-sky-200">un clic</em> de distancia.
+              </h3>
+              <p
+                class="font-sans text-sm sm:text-base text-sky-100/85 mt-4 sm:mt-5 max-w-lg leading-relaxed"
+              >
+                Inicia sesión con tu credencial institucional para reservar, renovar y consultar el
+                acervo desde cualquier dispositivo.
+              </p>
+            </div>
+
+            <div
+              class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 w-full lg:w-auto shrink-0"
+            >
+              <a
+                routerLink="/login"
+                pRipple
+                class="group/cta w-full sm:w-auto justify-center px-6 sm:px-7 py-3.5 sm:py-4 rounded-full bg-white text-brand-navy font-sans text-sm font-semibold tracking-tight inline-flex items-center gap-2.5 shadow-lg shadow-blue-950/30 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-slate-50 active:translate-y-0 cursor-pointer select-none whitespace-nowrap"
+              >
+                <span>Iniciar Sesión</span>
+                <svg
+                  class="w-4 h-4 transition-transform duration-300 group-hover/cta:translate-x-1"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </a>
+              <a
+                routerLink="/solicitar-acceso"
+                pRipple
+                class="ink-glass-pill w-full sm:w-auto justify-center px-6 sm:px-7 py-3.5 sm:py-4 rounded-full text-white font-sans text-sm font-semibold tracking-tight inline-flex items-center cursor-pointer select-none whitespace-nowrap"
+              >
+                Solicitar Acceso
+              </a>
+              <a
+                routerLink="/catalogo"
+                pRipple
+                class="ink-glass-pill w-full sm:w-auto justify-center px-6 sm:px-7 py-3.5 sm:py-4 rounded-full text-white font-sans text-sm font-semibold tracking-tight inline-flex items-center cursor-pointer select-none whitespace-nowrap"
+              >
+                Explorar Catálogo
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- --------------------------------------------------------------------- -->
+  <!-- CIERRE VECTORIAL SIMPLE: Libros volando en diagonal (Izq -> Der)      -->
+  <!-- --------------------------------------------------------------------- -->
+  <app-flying-books-closing />
+</div>

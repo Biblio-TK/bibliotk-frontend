@@ -1,0 +1,160 @@
+<article
+  (click)="onSelect()"
+  (keydown.enter)="onSelect()"
+  (keydown.space)="onSpaceSelect($event)"
+  tabindex="0"
+  role="button"
+  [attr.aria-label]="'Ver detalle del libro ' + book().titulo + ' de ' + book().autor"
+  class="liquid-glass-card group relative flex h-full cursor-pointer flex-col justify-between rounded-3xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-indigo"
+>
+  <!-- Cabecera de tarjeta: Categoría / Razón + Favorito -->
+  <div class="z-10 flex items-center justify-between gap-2 p-5 pb-0">
+    <div class="flex flex-wrap items-center gap-1.5">
+      <span
+        class="inline-flex items-center gap-1.5 rounded-full border border-line bg-brand-bg/75 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-secondary"
+      >
+        <i class="pi pi-book text-[10px] text-brand-indigo" aria-hidden="true"></i>
+        {{ book().categoria ?? 'Acervo' }}
+      </span>
+
+      @if (recommendationReason(); as reason) {
+        <span
+          class="inline-flex items-center rounded-full border border-indigo-200/70 bg-indigo-50/80 px-2.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-200"
+        >
+          {{ reason }}
+        </span>
+      }
+    </div>
+
+    @if (showFavoriteButton()) {
+      <button
+        type="button"
+        (click)="onToggleFavorite($event)"
+        [class.text-rose-500]="isFavorite()"
+        [class.text-ink-muted]="!isFavorite()"
+        class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-brand-bg/75 transition-colors hover:border-rose-300 hover:bg-rose-500/10"
+        [attr.aria-label]="isFavorite() ? 'Quitar de favoritos' : 'Guardar en favoritos'"
+        [title]="isFavorite() ? 'Quitar de favoritos' : 'Guardar en favoritos'"
+      >
+        <i
+          class="pi text-xs"
+          [class.pi-heart-fill]="isFavorite()"
+          [class.pi-heart]="!isFavorite()"
+          aria-hidden="true"
+        ></i>
+      </button>
+    }
+  </div>
+
+  <!-- Portada protegida con directiva de respaldo oficial Biblio-TK -->
+  <div
+    class="relative mx-5 mt-3 mb-4 flex items-center justify-center rounded-2xl border border-line/70 bg-brand-bg/50 px-5 py-4"
+  >
+    <div
+      class="relative h-48 w-36 overflow-hidden rounded-xl border border-line bg-surface shadow-md transition-transform duration-300 group-hover:-translate-y-1 group-hover:shadow-xl"
+    >
+      <img
+        [src]="coverUrl()"
+        appBookCoverFallback
+        [alt]="'Portada de ' + book().titulo"
+        loading="lazy"
+        class="h-full w-full object-cover"
+      />
+      <div
+        class="pointer-events-none absolute inset-y-0 left-0 w-2.5 bg-linear-to-r from-black/35 via-black/10 to-transparent"
+      ></div>
+    </div>
+  </div>
+
+  <!-- Información del libro -->
+  <div class="flex flex-1 flex-col justify-between space-y-3 p-5 pt-0">
+    <div>
+      <!-- Indicador visual de disponibilidad (RF-12) -->
+      <app-availability-badge
+        [availableCopies]="book().availableCopies"
+        [loanedCopies]="book().loanedCopies ?? 0"
+        [formato]="book().formato ?? 'FISICO'"
+        [etiqueta]="book().etiquetaDisponibilidad ?? null"
+      />
+
+      <div class="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-ink-secondary">
+        <span class="truncate">
+          {{ book().editorial ?? 'Acervo Institucional' }}
+          @if (book().anioPublicacion) {
+            · {{ book().anioPublicacion }}
+          }
+        </span>
+      </div>
+
+      <!-- Título truncado a máximo 2 líneas -->
+      <h3
+        class="mt-1.5 line-clamp-2 text-base font-normal leading-snug tracking-tight text-ink transition-colors group-hover:text-brand-indigo"
+        data-font="display"
+        [title]="book().titulo"
+      >
+        {{ book().titulo }}
+      </h3>
+
+      <!-- Autor -->
+      <p class="mt-0.5 line-clamp-1 text-xs text-ink-secondary">
+        {{ book().autor }}
+      </p>
+
+      <!-- Código ISBN en tipografía monoespaciada (Sec. 16.4) -->
+      <p
+        class="mt-1.5 truncate font-mono text-[10px] font-medium tracking-tight text-ink-muted"
+        [title]="formattedIsbn()"
+      >
+        {{ formattedIsbn() }}
+      </p>
+    </div>
+
+    <!-- Ubicación Topográfica rápida (Pasillo / Estante en monoespaciada) + acción de detalle -->
+    <div class="space-y-2.5 border-t border-line pt-2.5">
+      <div class="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-ink-secondary">
+        @if (pasilloLabel() || estanteLabel()) {
+          @if (pasilloLabel(); as pasillo) {
+            <span
+              class="inline-flex items-center gap-1 rounded-full border border-line bg-brand-bg/75 px-2.5 py-0.5"
+              title="Pasillo físico"
+            >
+              <i class="pi pi-map-marker text-[9px] text-brand-indigo" aria-hidden="true"></i>
+              {{ pasillo }}
+            </span>
+          }
+          @if (estanteLabel(); as estante) {
+            <span
+              class="rounded-full border border-line bg-brand-bg/75 px-2.5 py-0.5"
+              title="Estante físico"
+            >
+              {{ estante }}
+            </span>
+          }
+        } @else if (book().formato === 'DIGITAL') {
+          <span class="inline-flex items-center gap-1 text-ink-secondary">
+            <i class="pi pi-desktop text-[9px]" aria-hidden="true"></i>
+            Recurso digital
+          </span>
+        } @else if ((book().totalCopies ?? 0) > 0) {
+          <span class="inline-flex items-center gap-1 text-ink-secondary">
+            <i class="pi pi-map-marker text-[9px]" aria-hidden="true"></i>
+            Sin ejemplares en estantería
+          </span>
+        } @else {
+          <span class="inline-flex items-center gap-1 text-ink-secondary">
+            <i class="pi pi-map-marker text-[9px]" aria-hidden="true"></i>
+            Sin ubicación registrada
+          </span>
+        }
+      </div>
+
+      <div class="flex items-center justify-between text-[11px] font-semibold text-brand-indigo">
+        <span>{{ actionLabel() }}</span>
+        <i
+          class="pi pi-arrow-right text-[10px] transition-transform group-hover:translate-x-0.5"
+          aria-hidden="true"
+        ></i>
+      </div>
+    </div>
+  </div>
+</article>

@@ -1,0 +1,70 @@
+/* Estilos específicos complementarios para el Catálogo */
+:host {
+  display: block;
+}
+
+.mesh-gradient-mask {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.9) 0%,
+    rgba(0, 0, 0, 0.65) 65%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.9) 0%,
+    rgba(0, 0, 0, 0.65) 65%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.line-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Un único botón de limpiar: se oculta la × nativa de WebKit/Chromium en type="search" */
+.busqueda-catalogo::-webkit-search-cancel-button,
+.busqueda-catalogo::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+/* Fila de categorías con scroll táctil en móvil (Sin desbordamiento horizontal) */
+.cat-chip-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.cat-chip-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Legibilidad y chevron personalizado en selectores del panel de filtros */
+.select-catalogo {
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+select.liquid-glass-input option {
+  background-color: var(--theme-surface);
+  color: var(--theme-ink);
+}
+
+/* Mantiene position: sticky en escritorio sin ser sobrescrito por .liquid-glass-modal */
+@media (min-width: 1024px) {
+  aside.filtros-panel {
+    position: sticky;
+    top: 6rem;
+  }
+}

@@ -1,0 +1,1204 @@
+<section class="space-y-6">
+  <!-- ==================== ENCABEZADO ==================== -->
+  <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    <div>
+      <div
+        class="flex flex-wrap items-center gap-2 text-[10px] font-mono font-bold uppercase tracking-widest text-indigo-700 dark:text-indigo-400"
+      >
+        <span>Módulo de Usuarios y Carnets</span>
+        <span class="text-slate-300 dark:text-slate-600">/</span>
+        <span>Padrón General</span>
+      </div>
+      <h1
+        class="mt-1 text-2xl font-serif font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100"
+      >
+        Padrón y Gestión de Usuarios
+      </h1>
+      <p class="mt-1 max-w-2xl text-xs text-slate-500 dark:text-slate-400">
+        Administración del registro de estudiantes, estados de solvencia y emisión de credenciales
+        digitales.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button
+        type="button"
+        (click)="exportarPadron()"
+        [disabled]="padron.exportando()"
+        class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+      >
+        @if (padron.exportando()) {
+          <i class="pi pi-spin pi-spinner text-xs text-slate-500 dark:text-slate-400"></i>
+        } @else {
+          <i class="pi pi-download text-xs text-slate-500 dark:text-slate-400"></i>
+        }
+        <span>Exportar Padrón</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="abrirNuevoAlumno()"
+        [disabled]="sinConexion()"
+        class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100"
+      >
+        <i class="pi pi-user-plus text-xs"></i>
+        <span>Nuevo Usuario</span>
+        <kbd
+          class="ml-1 rounded border border-white/25 bg-white/10 px-1.5 py-0.5 font-mono text-[9px] tracking-wider text-indigo-50"
+        >
+          F4
+        </kbd>
+      </button>
+    </div>
+  </div>
+
+  @if (sinConexion()) {
+    <div
+      role="alert"
+      data-testid="aviso-sin-conexion"
+      class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200"
+    >
+      <i class="pi pi-wifi-off mt-0.5 text-sm" aria-hidden="true"></i>
+      <div class="flex-1">
+        <p class="font-semibold">Sin conexión con el servidor</p>
+        <p class="mt-0.5 text-amber-700 dark:text-amber-300">{{ mensajeSinConexion }}</p>
+      </div>
+    </div>
+  }
+
+  @if (padron.error()) {
+    <div
+      class="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-200"
+    >
+      <i class="pi pi-exclamation-triangle mt-0.5 text-sm"></i>
+      <div class="flex-1">
+        <p class="font-semibold">No se pudo cargar el padrón</p>
+        <p class="mt-0.5 text-rose-600 dark:text-rose-300">{{ padron.error() }}</p>
+      </div>
+      <button
+        type="button"
+        (click)="recargar()"
+        class="cursor-pointer rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-800/70 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-950/60"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <!-- ==================== KPIs ==================== -->
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <!-- Card 1: Total de usuarios -->
+    <article
+      class="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+    >
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span
+            class="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500"
+          >
+            Total de Usuarios
+          </span>
+          <p class="mt-1 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+            {{ formatearNumero(kpis().totalUsuarios) }}
+          </p>
+        </div>
+        <span
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300"
+        >
+          <i class="pi pi-users text-base"></i>
+        </span>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center gap-2">
+        <span
+          class="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"
+        >
+          <i class="pi pi-chart-line text-[9px]"></i>
+          Padrón vigente
+        </span>
+        <span
+          class="text-[10px] font-mono uppercase tracking-wider text-slate-400 dark:text-slate-500"
+        >
+          Matrícula {{ anioActual }}
+        </span>
+      </div>
+    </article>
+
+    <!-- Card 2: Usuarios solventes -->
+    <article
+      class="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+    >
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span
+            class="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500"
+          >
+            Usuarios Solventes
+          </span>
+          <p class="mt-1 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+            {{ formatearNumero(kpis().usuariosSolventes) }}
+          </p>
+        </div>
+        <span
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300"
+        >
+          <i class="pi pi-shield text-base"></i>
+        </span>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center gap-2">
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+        >
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+          {{ kpis().porcentajeSolvencia }}% Solvencia
+        </span>
+        <span
+          class="text-[10px] font-mono uppercase tracking-wider text-slate-400 dark:text-slate-500"
+        >
+          Sin sanciones
+        </span>
+      </div>
+    </article>
+
+    <!-- Card 3: Con mora o multa -->
+    <article
+      class="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+    >
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span
+            class="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500"
+          >
+            Con Mora o Multa
+          </span>
+          <p class="mt-1 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+            {{ formatearNumero(kpis().conMora) }}
+          </p>
+        </div>
+        <span
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-300"
+        >
+          <i class="pi pi-exclamation-triangle text-base"></i>
+        </span>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center gap-2">
+        <span
+          class="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
+        >
+          {{ formatearMoneda(kpis().montoMoraTotal) }} MXN pendiente
+        </span>
+        <span
+          class="text-[10px] font-mono uppercase tracking-wider text-rose-500 dark:text-rose-400"
+        >
+          Bloqueados
+        </span>
+      </div>
+    </article>
+
+    <!-- Card 4: Credenciales QR -->
+    <article
+      class="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+    >
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span
+            class="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500"
+          >
+            Credenciales QR
+          </span>
+          <p class="mt-1 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+            {{ formatearNumero(kpis().credencialesEmitidas) }}
+          </p>
+        </div>
+        <span
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-950/50 dark:text-violet-300"
+        >
+          <i class="pi pi-id-card text-base"></i>
+        </span>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center gap-2">
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700 dark:bg-violet-950/50 dark:text-violet-300"
+        >
+          <span class="h-1.5 w-1.5 rounded-full bg-violet-500"></span>
+          {{ porcentajeCredenciales() }}% con llave digital
+        </span>
+        <span
+          class="text-[10px] font-mono uppercase tracking-wider text-slate-400 dark:text-slate-500"
+        >
+          {{ formatearNumero(kpis().credencialesPendientes) }} pendientes
+        </span>
+      </div>
+    </article>
+  </div>
+
+  <!-- ==================== BUSCADOR ==================== -->
+  <div
+    class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+  >
+    <i class="pi pi-search text-sm text-slate-400"></i>
+    <input
+      #buscador
+      type="text"
+      [ngModel]="terminoBusqueda()"
+      (ngModelChange)="onBusquedaChange($event)"
+      placeholder="Buscar por nombre, matrícula o correo institucional..."
+      class="min-w-0 flex-1 border-0 bg-transparent text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden dark:text-slate-100 dark:placeholder:text-slate-400"
+      aria-label="Buscar alumnos del padrón"
+    />
+    @if (terminoBusqueda().length > 0) {
+      <button
+        type="button"
+        (click)="limpiarBusqueda()"
+        class="cursor-pointer rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+        aria-label="Limpiar búsqueda"
+      >
+        <i class="pi pi-times text-[10px]"></i>
+      </button>
+    }
+    <kbd
+      class="rounded border border-slate-300 bg-slate-100 px-2 py-0.5 font-mono text-[10px] text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+    >
+      Q
+    </kbd>
+  </div>
+
+  <!-- ==================== FILTRO POR ESTADO ==================== -->
+  <div
+    class="flex flex-wrap items-center gap-2 text-xs"
+    role="group"
+    aria-label="Filtrar por estado"
+  >
+    <span class="font-bold text-slate-500 uppercase dark:text-slate-400">Estado:</span>
+    @for (filtro of filtrosEstado; track filtro.texto) {
+      <button
+        type="button"
+        (click)="filtrarPorEstado(filtro.valor)"
+        [attr.aria-pressed]="padron.estado() === filtro.valor"
+        class="cursor-pointer rounded-full border px-3 py-1.5 font-semibold transition-colors"
+        [class]="
+          padron.estado() === filtro.valor
+            ? 'border-slate-900 bg-slate-900 text-white dark:border-indigo-500 dark:bg-indigo-600'
+            : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
+        "
+      >
+        {{ filtro.texto }}
+      </button>
+    }
+  </div>
+
+  <!-- ==================== TABLA DEL PADRÓN ==================== -->
+  <div
+    class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900"
+  >
+    <div class="overflow-x-auto">
+      <table class="min-w-full border-collapse text-left">
+        <thead class="bg-slate-50/80 dark:bg-slate-800/80">
+          <tr>
+            <th class="w-1 p-0"></th>
+            <th
+              class="px-4 py-3 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+            >
+              Matrícula / ID
+            </th>
+            <th
+              class="px-4 py-3 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+            >
+              Alumno / Titular
+            </th>
+            <th
+              class="px-4 py-3 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+            >
+              Programa y Facultad
+            </th>
+            <th
+              class="px-4 py-3 text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+            >
+              Estado de Cuenta
+            </th>
+            <th class="w-10 px-4 py-3"></th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @if (padron.cargando()) {
+            @for (fila of [1, 2, 3, 4, 5]; track fila) {
+              <tr class="border-t border-slate-100 dark:border-slate-800">
+                <td class="p-0"></td>
+                <td class="px-4 py-4">
+                  <div class="h-3 w-20 animate-pulse rounded bg-slate-100 dark:bg-slate-800"></div>
+                </td>
+                <td class="px-4 py-4">
+                  <div class="flex items-center gap-3">
+                    <div
+                      class="h-10 w-10 animate-pulse rounded-full bg-slate-100 dark:bg-slate-800"
+                    ></div>
+                    <div class="space-y-1.5">
+                      <div
+                        class="h-3 w-40 animate-pulse rounded bg-slate-100 dark:bg-slate-800"
+                      ></div>
+                      <div
+                        class="h-2.5 w-28 animate-pulse rounded bg-slate-100 dark:bg-slate-800"
+                      ></div>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-4 py-4">
+                  <div class="h-3 w-36 animate-pulse rounded bg-slate-100 dark:bg-slate-800"></div>
+                </td>
+                <td class="px-4 py-4">
+                  <div
+                    class="h-6 w-32 animate-pulse rounded-full bg-slate-100 dark:bg-slate-800"
+                  ></div>
+                </td>
+                <td class="px-4 py-4"></td>
+              </tr>
+            }
+          } @else {
+            @for (fila of filas(); track fila.id) {
+              <tr
+                (click)="abrirCarnet(fila)"
+                class="group cursor-pointer border-t border-slate-100 transition-colors hover:bg-indigo-50/40 dark:border-slate-800 dark:hover:bg-indigo-950/30"
+              >
+                <td class="relative w-1 p-0">
+                  <span
+                    class="absolute inset-y-0 left-0 w-1"
+                    [class]="claseBarraAcento(fila.estadoVisual)"
+                  ></span>
+                </td>
+
+                <td class="px-4 py-4">
+                  <span
+                    class="font-mono text-xs font-bold tracking-tight text-slate-800 dark:text-slate-200"
+                  >
+                    {{ fila.matriculaOIdentificador }}
+                  </span>
+                </td>
+
+                <td class="px-4 py-4">
+                  <div class="flex items-center gap-3">
+                    <div class="relative shrink-0">
+                      @if (fotoVisible(fila)) {
+                        <img
+                          [src]="fila.fotografiaUrl | archivoUrl"
+                          (error)="onFotoError(fila.id)"
+                          [alt]="fila.nombreCompleto"
+                          class="h-10 w-10 rounded-full object-cover ring-2 ring-white shadow-xs dark:ring-slate-800"
+                        />
+                      } @else {
+                        <div
+                          class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-[11px] font-bold text-white ring-2 ring-white shadow-xs dark:bg-indigo-600 dark:ring-slate-800"
+                        >
+                          {{ fila.iniciales }}
+                        </div>
+                      }
+                      <span
+                        class="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full ring-2 ring-white dark:ring-slate-900"
+                        [class]="clasePunto(fila.estadoVisual)"
+                      ></span>
+                    </div>
+
+                    <div class="min-w-0">
+                      <p class="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        {{ fila.nombreCompleto }}
+                      </p>
+                      <p class="truncate text-xs text-slate-500 dark:text-slate-400">
+                        {{ fila.email }}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+
+                <td class="px-4 py-4">
+                  <p class="text-sm text-slate-800 dark:text-slate-200">
+                    {{ fila.carreraOArea ?? 'Sin carrera registrada' }}
+                  </p>
+                  <p class="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">
+                    @if (fila.credencialQr?.estaActiva) {
+                      Credencial QR activa
+                    } @else {
+                      Credencial QR pendiente
+                    }
+                  </p>
+                </td>
+
+                <td class="px-4 py-4">
+                  <span
+                    class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold"
+                    [class]="claseEstado(fila.estadoVisual)"
+                  >
+                    <span
+                      class="h-1.5 w-1.5 rounded-full"
+                      [class]="clasePunto(fila.estadoVisual)"
+                    ></span>
+                    {{ fila.estadoEtiqueta }}
+                  </span>
+                  <p
+                    class="mt-1 text-[10px] font-mono uppercase tracking-wider text-slate-400 dark:text-slate-500"
+                  >
+                    {{ fila.notaEstado }}
+                  </p>
+                </td>
+
+                <td class="px-4 py-4 text-right">
+                  <span
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-300 transition-colors group-hover:bg-white group-hover:text-indigo-600 dark:text-slate-600 dark:group-hover:bg-slate-800 dark:group-hover:text-indigo-400"
+                    aria-hidden="true"
+                  >
+                    <i class="pi pi-chevron-right text-[10px]"></i>
+                  </span>
+                </td>
+              </tr>
+            } @empty {
+              <tr class="border-t border-slate-100 dark:border-slate-800">
+                <td colspan="6" class="px-4 py-14 text-center">
+                  <div
+                    class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-300"
+                  >
+                    <i class="pi pi-users text-lg"></i>
+                  </div>
+                  <p class="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
+                    No se encontraron alumnos
+                  </p>
+                  <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Ajusta la búsqueda o registra un nuevo usuario con la tecla F4.
+                  </p>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ==================== PAGINACIÓN ==================== -->
+    <div
+      class="flex flex-col gap-3 border-t border-slate-200 bg-slate-50/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-800/40"
+    >
+      <p class="text-[11px] text-slate-500 dark:text-slate-400">
+        Mostrando
+        <span class="font-semibold text-slate-700 dark:text-slate-200">{{ padron.desde() }}</span>
+        a
+        <span class="font-semibold text-slate-700 dark:text-slate-200">{{ padron.hasta() }}</span>
+        de
+        <span class="font-semibold text-slate-700 dark:text-slate-200">{{
+          formatearNumero(padron.totalItems())
+        }}</span>
+        registros registrados
+      </p>
+
+      <div class="flex flex-wrap items-center gap-1">
+        <button
+          type="button"
+          (click)="irAPagina(padron.pagina() - 1)"
+          [disabled]="padron.pagina() <= 1 || padron.cargando()"
+          class="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          Anterior
+        </button>
+
+        @for (pagina of paginas(); track $index) {
+          @if (pagina === 0) {
+            <span class="px-1 text-[11px] text-slate-400 dark:text-slate-500">…</span>
+          } @else {
+            <button
+              type="button"
+              (click)="irAPagina(pagina)"
+              [disabled]="padron.cargando()"
+              [class]="
+                pagina === padron.pagina()
+                  ? 'rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-xs'
+                  : 'cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+              "
+            >
+              {{ pagina }}
+            </button>
+          }
+        }
+
+        <button
+          type="button"
+          (click)="irAPagina(padron.pagina() + 1)"
+          [disabled]="padron.pagina() >= padron.totalPaginas() || padron.cargando()"
+          class="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          Siguiente
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== MODAL: CARNET DIGITAL ==================== -->
+<p-dialog
+  [(visible)]="carnetAbierto"
+  [modal]="true"
+  [dismissableMask]="true"
+  [showHeader]="false"
+  [style]="{ width: '94vw', maxWidth: '460px' }"
+  [draggable]="false"
+  [resizable]="false"
+  [contentStyle]="{ padding: '0' }"
+>
+  @if (usuarioCarnet(); as usuario) {
+    <div class="p-5">
+      <div class="mb-3 flex items-center justify-between">
+        <p
+          class="text-[10px] font-mono font-bold tracking-widest text-slate-500 uppercase dark:text-slate-400"
+        >
+          Carnet digital
+        </p>
+        <button
+          type="button"
+          (click)="carnetAbierto.set(false)"
+          aria-label="Cerrar"
+          data-testid="cerrar-carnet"
+          class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+        >
+          <i class="pi pi-times text-sm" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div
+        class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900"
+      >
+        <!-- Cabecera institucional -->
+        <div
+          class="flex items-center justify-between gap-3 bg-slate-900 px-4 py-3.5 dark:bg-slate-950"
+        >
+          <div class="flex min-w-0 items-center gap-3">
+            <img
+              src="/logo-bibliotk.png"
+              alt="Biblio-TK"
+              class="h-9 w-9 shrink-0 rounded-lg bg-white/10 object-contain p-0.5"
+            />
+            <div class="min-w-0">
+              <p class="font-serif text-base leading-none font-bold text-white">
+                BIBLIO<span class="text-indigo-400">-TK</span>
+              </p>
+              <p class="mt-1 text-[8px] font-mono tracking-[0.14em] text-slate-400 uppercase">
+                Centro de Información y Servicios Bibliotecarios
+              </p>
+            </div>
+          </div>
+          <span
+            class="hidden shrink-0 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[8px] font-mono tracking-widest text-indigo-300 uppercase sm:inline-block"
+          >
+            Alumno
+          </span>
+        </div>
+        <div class="h-1 bg-indigo-600"></div>
+
+        <!-- Cuerpo del carnet -->
+        <div class="p-4">
+          <div class="flex items-start gap-4">
+            <div class="relative shrink-0">
+              @if (fotoVisible(usuario)) {
+                <img
+                  [src]="usuario.fotografiaUrl | archivoUrl"
+                  (error)="onFotoError(usuario.id)"
+                  [alt]="usuario.nombreCompleto"
+                  class="h-22 w-18 rounded-xl object-cover shadow-xs ring-1 ring-slate-200 dark:ring-slate-700"
+                />
+              } @else {
+                <div
+                  class="flex h-22 w-18 items-center justify-center rounded-xl bg-slate-800 text-lg font-bold text-white shadow-xs dark:bg-indigo-600"
+                >
+                  {{ usuario.iniciales }}
+                </div>
+              }
+              <span
+                class="absolute -right-1 -bottom-1 h-3.5 w-3.5 rounded-full ring-2 ring-white dark:ring-slate-900"
+                [class]="clasePunto(usuario.estadoVisual)"
+              ></span>
+            </div>
+
+            <div class="min-w-0 flex-1">
+              <p
+                class="text-[9px] font-mono tracking-wider text-slate-400 uppercase dark:text-slate-500"
+              >
+                Alumno / Titular
+              </p>
+              <p
+                class="truncate text-sm font-bold tracking-tight text-slate-900 uppercase dark:text-slate-100"
+              >
+                {{ usuario.nombreCompleto }}
+              </p>
+
+              <dl class="mt-2.5 space-y-1.5">
+                <div class="flex items-baseline gap-2">
+                  <dt
+                    class="w-16 shrink-0 text-[9px] font-mono tracking-wider text-slate-400 uppercase dark:text-slate-500"
+                  >
+                    Matrícula
+                  </dt>
+                  <dd class="font-mono text-[11px] font-bold text-slate-800 dark:text-slate-200">
+                    {{ usuario.matriculaOIdentificador }}
+                  </dd>
+                </div>
+                <div class="flex items-start gap-2">
+                  <dt
+                    class="w-16 shrink-0 pt-0.5 text-[9px] font-mono tracking-wider text-slate-400 uppercase dark:text-slate-500"
+                  >
+                    Carrera
+                  </dt>
+                  <dd
+                    class="text-[11px] leading-snug font-medium text-slate-700 dark:text-slate-300"
+                  >
+                    {{ usuario.carreraOArea ?? 'Sin carrera registrada' }}
+                  </dd>
+                </div>
+                <div class="flex items-baseline gap-2">
+                  <dt
+                    class="w-16 shrink-0 text-[9px] font-mono tracking-wider text-slate-400 uppercase dark:text-slate-500"
+                  >
+                    Vigencia
+                  </dt>
+                  <dd class="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
+                    {{ formatearVigencia(usuario.credencialQr?.fechaExpiracion) }}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <div class="my-3.5 h-px bg-slate-200 dark:bg-slate-800"></div>
+
+          <div class="flex flex-col items-center gap-2">
+            <!-- Contenedor blanco puro para garantizar contraste del QR al escanear -->
+            <div
+              class="flex h-36 w-36 items-center justify-center rounded-xl border border-slate-200 bg-white p-2 shadow-xs"
+            >
+              @if (qrDataUrl()) {
+                <img
+                  [src]="qrDataUrl()"
+                  alt="Código QR del carnet digital"
+                  class="h-full w-full object-contain"
+                />
+              } @else if (generandoQr()) {
+                <div class="flex flex-col items-center gap-2 text-slate-400">
+                  <i class="pi pi-spin pi-spinner text-xl"></i>
+                  <span class="text-[10px] font-mono uppercase tracking-wider"> Generando QR </span>
+                </div>
+              } @else {
+                <div class="px-3 text-center text-[10px] leading-snug text-slate-400">
+                  Sin credencial QR activa
+                </div>
+              }
+            </div>
+            <p class="text-center text-[10px] text-slate-500 dark:text-slate-400">
+              Escanea este código en el mostrador para préstamos
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Acciones del carnet -->
+      <div class="mt-4 flex flex-col gap-2">
+        @if (accionesDe(usuario).length > 0) {
+          <div data-testid="acciones-dictamen" class="flex flex-wrap items-center gap-2">
+            @for (accion of accionesDe(usuario); track accion) {
+              <button
+                type="button"
+                (click)="abrirDictamen(usuario, accion)"
+                [disabled]="sinConexion()"
+                class="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                [class]="
+                  accion === 'APROBAR' || accion === 'REACTIVAR'
+                    ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                    : accion === 'SUSPENDER'
+                      ? 'bg-amber-600 text-white hover:bg-amber-700'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                "
+              >
+                {{ etiquetaAccion(accion) }}
+              </button>
+            }
+          </div>
+        }
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            (click)="imprimirPdf()"
+            [disabled]="!usuario.credencialQr?.estaActiva"
+            class="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <i class="pi pi-file-pdf text-xs"></i>
+            Imprimir PDF
+          </button>
+          <button
+            type="button"
+            (click)="solicitarRegeneracion()"
+            [disabled]="usuario.estado !== 'ACTIVO' || sinConexion()"
+            class="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <i class="pi pi-refresh text-xs"></i>
+            Regenerar QR
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            (click)="abrirEdicion(usuario)"
+            [disabled]="sinConexion()"
+            class="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <i class="pi pi-pencil text-xs"></i>
+            Editar datos
+          </button>
+          <button
+            type="button"
+            (click)="solicitarBaja()"
+            [disabled]="sinConexion()"
+            class="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-900/60"
+          >
+            <i class="pi pi-user-minus text-xs"></i>
+            Dar de baja
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</p-dialog>
+
+<!-- ==================== MODAL: ALTA / EDICIÓN DE ALUMNO ==================== -->
+<p-dialog
+  [(visible)]="formularioAbierto"
+  (onHide)="showPassword.set(false)"
+  [modal]="true"
+  [appBloquearCierre]="guardando() || camaraAbierta()"
+  [dismissableMask]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '94vw', maxWidth: '680px' }"
+  [header]="modoFormulario() === 'CREAR' ? 'Nuevo Alumno' : 'Editar Alumno'"
+>
+  <form [formGroup]="formulario" (ngSubmit)="guardarAlumno()" class="space-y-4 pt-1">
+    <div
+      class="flex items-start gap-2 rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-2 text-[11px] text-indigo-700 dark:border-indigo-800/70 dark:bg-indigo-950/50 dark:text-indigo-300"
+    >
+      <i class="pi pi-info-circle mt-0.5"></i>
+      <p>
+        El registro se asigna automáticamente como alumno y se emite su credencial digital QR.
+        @if (modoFormulario() === 'EDITAR') {
+          La edición nunca modifica el rol de la cuenta.
+        }
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div>
+        <label
+          class="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-200"
+          for="matricula"
+        >
+          Matrícula / ID <span class="text-rose-500">*</span>
+        </label>
+        <input
+          id="matricula"
+          type="text"
+          formControlName="matriculaOIdentificador"
+          placeholder="2021-0492"
+          class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+        />
+        @if (
+          formulario.controls.matriculaOIdentificador.touched &&
+          formulario.controls.matriculaOIdentificador.invalid
+        ) {
+          <small class="mt-1 block text-[10px] text-rose-600 dark:text-rose-400">
+            La matrícula es obligatoria (mínimo 3 caracteres).
+          </small>
+        }
+      </div>
+
+      <div>
+        <label class="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-200" for="email">
+          Correo institucional <span class="text-rose-500">*</span>
+        </label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          placeholder="alumno@utt.edu.mx"
+          class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+        />
+        @if (formulario.controls.email.touched && formulario.controls.email.invalid) {
+          <small class="mt-1 block text-[10px] text-rose-600 dark:text-rose-400">
+            Proporciona un correo electrónico válido.
+          </small>
+        }
+      </div>
+
+      <div>
+        <label class="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-200" for="nombre">
+          Nombre(s) <span class="text-rose-500">*</span>
+        </label>
+        <input
+          id="nombre"
+          type="text"
+          formControlName="nombre"
+          placeholder="Alejandro"
+          class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+        />
+        @if (formulario.controls.nombre.touched && formulario.controls.nombre.invalid) {
+          <small class="mt-1 block text-[10px] text-rose-600 dark:text-rose-400">
+            El nombre es obligatorio.
+          </small>
+        }
+      </div>
+
+      <div>
+        <label
+          class="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-200"
+          for="apellidos"
+        >
+          Apellidos <span class="text-rose-500">*</span>
+        </label>
+        <input
+          id="apellidos"
+          type="text"
+          formControlName="apellidos"
+          placeholder="Morales Méndez"
+          class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+        />
+        @if (formulario.controls.apellidos.touched && formulario.controls.apellidos.invalid) {
+          <small class="mt-1 block text-[10px] text-rose-600 dark:text-rose-400">
+            Los apellidos son obligatorios.
+          </small>
+        }
+      </div>
+
+      <div>
+        <label
+          class="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-200"
+          for="password"
+        >
+          Contraseña
+          <span class="font-normal text-slate-400 dark:text-slate-500">
+            ({{ modoFormulario() === 'CREAR' ? 'obligatoria' : 'dejar en blanco para no cambiar' }})
+          </span>
+        </label>
+        <div class="relative flex items-center">
+          <input
+            id="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="new-password"
+            maxlength="72"
+            placeholder="Mínimo 8 caracteres"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-10 pl-3 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+          />
+          <button
+            type="button"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Ver contraseña'"
+            [title]="showPassword() ? 'Ocultar contraseña' : 'Ver contraseña'"
+            class="absolute right-2.5 top-1/2 inline-flex -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg p-1 text-slate-400 transition-colors hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-slate-400 dark:hover:text-slate-200"
+          >
+            <i
+              [class]="showPassword() ? 'pi pi-eye-slash text-xs' : 'pi pi-eye text-xs'"
+              aria-hidden="true"
+            ></i>
+          </button>
+        </div>
+        @if (formulario.controls.password.touched && formulario.controls.password.invalid) {
+          <small
+            class="mt-1 block text-[10px] text-rose-600 dark:text-rose-400"
+            data-error="password"
+          >
+            {{
+              formulario.controls.password.hasError('required')
+                ? 'La contraseña es obligatoria para un usuario nuevo.'
+                : 'La contraseña no cumple todos los requisitos.'
+            }}
+          </small>
+        }
+        <app-requisitos-contrasena [valor]="formulario.controls.password.value" />
+      </div>
+
+      <div>
+        <label
+          class="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-200"
+          for="telefono"
+        >
+          Teléfono
+        </label>
+        <input
+          id="telefono"
+          type="tel"
+          formControlName="telefono"
+          placeholder="8712345678"
+          class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+        />
+      </div>
+
+      <div class="sm:col-span-2">
+        <label
+          class="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-200"
+          for="carrera"
+        >
+          Carrera o área
+        </label>
+        <input
+          id="carrera"
+          type="text"
+          formControlName="carreraOArea"
+          placeholder="Ingeniería en Tecnologías de la Información"
+          class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+        />
+      </div>
+
+      <div class="sm:col-span-2">
+        <label
+          class="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-200"
+          for="fotografia"
+        >
+          Fotografía
+        </label>
+        <div class="flex items-center gap-3">
+          @if (
+            fotoCapturadaUrl() ?? (formulario.controls.fotografiaUrl.value | archivoUrl);
+            as vista
+          ) {
+            <img
+              data-testid="padron-foto-previa"
+              [src]="vista"
+              alt="Vista previa de la fotografía"
+              class="h-14 w-14 shrink-0 rounded-xl border border-slate-200 object-cover dark:border-slate-700"
+            />
+          }
+          <div class="flex-1 space-y-2">
+            @if (fotoCapturada()) {
+              <p class="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                Se subirá la fotografía capturada al guardar.
+              </p>
+            } @else {
+              <input
+                id="fotografia"
+                type="url"
+                formControlName="fotografiaUrl"
+                placeholder="https://cdn.bibliotk.com/fotos/20210492.jpg"
+                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+              />
+            }
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                data-testid="padron-tomar-foto"
+                (click)="abrirCamara()"
+                [disabled]="guardando()"
+                class="cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                {{ fotoCapturada() ? 'Repetir fotografía' : 'Tomar fotografía' }}
+              </button>
+              @if (fotoCapturada()) {
+                <button
+                  type="button"
+                  data-testid="padron-descartar-foto"
+                  (click)="descartarFotoCapturada()"
+                  [disabled]="guardando()"
+                  class="cursor-pointer rounded-xl px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                >
+                  Descartar captura
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label class="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-200" for="limite">
+          Límite de libros
+        </label>
+        <input
+          id="limite"
+          type="number"
+          [min]="limiteLibros.min"
+          [max]="limiteLibros.max"
+          step="1"
+          formControlName="limiteLibros"
+          class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+        />
+        @if (formulario.controls.limiteLibros.invalid) {
+          <small
+            class="mt-1 block text-[10px] text-rose-600 dark:text-rose-400"
+            data-error="limiteLibros"
+          >
+            Debe estar entre {{ limiteLibros.min }} y {{ limiteLibros.max }} libros.
+          </small>
+        }
+      </div>
+
+      <div>
+        <label class="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-200" for="dias">
+          Días de préstamo
+        </label>
+        <input
+          id="dias"
+          type="number"
+          [min]="diasPrestamo.min"
+          [max]="diasPrestamo.max"
+          step="1"
+          formControlName="diasPrestamo"
+          class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+        />
+        @if (formulario.controls.diasPrestamo.invalid) {
+          <small
+            class="mt-1 block text-[10px] text-rose-600 dark:text-rose-400"
+            data-error="diasPrestamo"
+          >
+            Debe estar entre {{ diasPrestamo.min }} y {{ diasPrestamo.max }} días.
+          </small>
+        }
+      </div>
+
+      <div class="sm:col-span-2">
+        <label
+          class="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-200"
+          for="vigencia"
+        >
+          Vigencia de la credencial
+        </label>
+        <input
+          id="vigencia"
+          type="date"
+          [min]="fechaMinimaHoy()"
+          formControlName="fechaExpiracionCredencial"
+          class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-hidden dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+        />
+        @if (formulario.controls.fechaExpiracionCredencial.hasError('fechaPasada')) {
+          <small
+            class="mt-1 block text-[10px] text-rose-600 dark:text-rose-400"
+            data-error="fechaExpiracionCredencial"
+          >
+            La vigencia no puede ser una fecha pasada.
+          </small>
+        } @else {
+          <small class="mt-1 block text-[10px] text-slate-400 dark:text-slate-500">
+            Déjala vacía si la credencial no tiene fecha de vencimiento.
+          </small>
+        }
+      </div>
+    </div>
+
+    <div
+      class="flex items-center justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800"
+    >
+      <button
+        type="button"
+        (click)="cerrarFormulario()"
+        [disabled]="guardando()"
+        class="cursor-pointer rounded-xl bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+      >
+        Cancelar
+      </button>
+      <button
+        type="submit"
+        [disabled]="guardando() || sinConexion()"
+        class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        @if (guardando()) {
+          <i class="pi pi-spin pi-spinner text-xs"></i>
+        }
+        {{ modoFormulario() === 'CREAR' ? 'Registrar Alumno' : 'Guardar Cambios' }}
+      </button>
+    </div>
+  </form>
+</p-dialog>
+
+@if (camaraAbierta()) {
+  <app-captura-foto
+    titulo="Fotografía del alumno"
+    (capturada)="usarFotoCapturada($event)"
+    (cerrada)="camaraAbierta.set(false)"
+  />
+}
+
+<!-- ==================== MODAL: CONFIRMACIÓN ==================== -->
+<p-dialog
+  [visible]="confirmacion() !== null"
+  (visibleChange)="cerrarConfirmacion()"
+  [modal]="true"
+  [appBloquearCierre]="procesandoConfirmacion()"
+  [dismissableMask]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [showHeader]="false"
+  [style]="{ width: '92vw', maxWidth: '430px' }"
+>
+  @if (confirmacion(); as pendiente) {
+    <div class="space-y-4 p-2">
+      <div class="flex items-start gap-3">
+        <span
+          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
+          [class]="
+            pendiente.tipo === 'BAJA'
+              ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400'
+              : 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400'
+          "
+        >
+          <i
+            class="text-lg"
+            [class]="pendiente.tipo === 'BAJA' ? 'pi pi-user-minus' : 'pi pi-refresh'"
+          ></i>
+        </span>
+        <div>
+          <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">
+            {{ pendiente.tipo === 'BAJA' ? 'Dar de baja al alumno' : 'Regenerar código QR' }}
+          </h3>
+          <p class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            @if (pendiente.tipo === 'BAJA') {
+              La cuenta de
+              <span class="font-semibold text-slate-700 dark:text-slate-200">{{
+                pendiente.usuario.nombreCompleto
+              }}</span>
+              quedará inactiva y su credencial digital será deshabilitada de forma permanente.
+            } @else {
+              El código QR actual de
+              <span class="font-semibold text-slate-700 dark:text-slate-200">{{
+                pendiente.usuario.nombreCompleto
+              }}</span>
+              quedará revocado y se emitirá uno nuevo.
+            }
+          </p>
+        </div>
+      </div>
+
+      <div
+        class="flex items-center justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800"
+      >
+        <button
+          type="button"
+          (click)="cerrarConfirmacion()"
+          [disabled]="procesandoConfirmacion()"
+          class="cursor-pointer rounded-xl bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          (click)="confirmarAccion()"
+          [disabled]="procesandoConfirmacion() || sinConexion()"
+          [class]="
+            pendiente.tipo === 'BAJA'
+              ? 'inline-flex cursor-pointer items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60'
+              : 'inline-flex cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60'
+          "
+        >
+          @if (procesandoConfirmacion()) {
+            <i class="pi pi-spin pi-spinner text-xs"></i>
+          }
+          {{ pendiente.tipo === 'BAJA' ? 'Confirmar baja' : 'Regenerar QR' }}
+        </button>
+      </div>
+    </div>
+  }
+</p-dialog>
+
+<app-dictamen-dialog
+  [usuario]="enDictamen()"
+  [accion]="accionDictamen()"
+  (resuelto)="alResolverDictamen()"
+  (fallido)="alResolverDictamen()"
+  (cerrado)="cerrarDictamen()"
+/>

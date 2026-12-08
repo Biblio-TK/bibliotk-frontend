@@ -1,0 +1,712 @@
+<!-- --------------------------------------------------------------------- -->
+<!-- 1. TEXTURA DE GRANO DE PAPEL IMPRESO (Filtro SVG feTurbulence)        -->
+<!-- --------------------------------------------------------------------- -->
+<div
+  class="fixed inset-0 pointer-events-none opacity-[0.02] z-50 overflow-hidden"
+  aria-hidden="true"
+>
+  <svg class="w-full h-full">
+    <filter id="login-paper-grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="4" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#login-paper-grain)" />
+  </svg>
+</div>
+
+<!-- --------------------------------------------------------------------- -->
+<!-- 1.5. CAPA GLOBAL SUPERIOR: VIGNETTE LIQUID GLASS (Bordes difuminados) -->
+<!-- --------------------------------------------------------------------- -->
+<div class="liquid-glass-vignette pointer-events-none fixed inset-0" aria-hidden="true"></div>
+
+<!-- --------------------------------------------------------------------- -->
+<!-- 2. FONDO LIMPIO Y SIMPLE                                              -->
+<!-- --------------------------------------------------------------------- -->
+<div
+  class="fixed inset-0 pointer-events-none z-0 bg-brand-bg transition-colors duration-500"
+  aria-hidden="true"
+></div>
+
+<!-- --------------------------------------------------------------------- -->
+<!-- 3. CONTENEDOR PRINCIPAL (90% central)                                 -->
+<!-- --------------------------------------------------------------------- -->
+<div
+  class="min-h-screen w-full overflow-x-hidden flex flex-col items-center justify-center px-4 sm:px-0 py-6 sm:py-10 font-sans antialiased relative z-10 text-ink selection:bg-brand-navy selection:text-white transition-colors duration-500"
+>
+  <!-- Barra Superior Simple -->
+  <div class="stage-90 mb-5 flex flex-wrap items-center justify-between gap-3">
+    <a
+      routerLink="/"
+      pRipple
+      class="liquid-glass-pill px-4 py-2 rounded-full inline-flex items-center gap-2 font-sans text-xs font-semibold text-ink cursor-pointer select-none"
+    >
+      <svg
+        class="w-3.5 h-3.5 text-brand-indigo"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.4"
+      >
+        <path d="M19 12H5M12 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span>Volver al Portal</span>
+    </a>
+
+    <div class="flex items-center gap-2.5">
+      <button
+        type="button"
+        pRipple
+        (click)="themeService.toggleTheme()"
+        class="liquid-glass-pill px-4 py-2 rounded-full inline-flex items-center gap-2 text-xs font-mono font-semibold text-ink cursor-pointer select-none"
+        [attr.aria-label]="themeService.isDark() ? 'Cambiar a modo Día' : 'Cambiar a modo Noche'"
+        [title]="themeService.isDark() ? 'Cambiar a modo Día' : 'Cambiar a modo Noche'"
+      >
+        @if (themeService.isDark()) {
+          <i class="pi pi-sun text-amber-300 text-xs" aria-hidden="true"></i>
+          <span>Día</span>
+        } @else {
+          <i class="pi pi-moon text-brand-navy text-xs" aria-hidden="true"></i>
+          <span>Noche</span>
+        }
+      </button>
+    </div>
+  </div>
+
+  <!-- CONTENEDOR GENERAL (2 COLUMNAS en el 90% central) -->
+  <div class="stage-90 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+    <!-- =================================================================== -->
+    <!-- COLUMNA IZQUIERDA (6 cols): TARJETA DE LOGIN Y FLUJOS MFA           -->
+    <!-- =================================================================== -->
+    <div
+      class="lg:col-span-6 liquid-glass-modal rounded-3xl p-7 sm:p-9 lg:p-10 flex flex-col justify-between"
+    >
+      <div>
+        <!-- Cabecera Limpia -->
+        <div class="flex flex-col items-start text-left">
+          <a routerLink="/" class="group mb-5 select-none flex items-center gap-3">
+            <img
+              src="/logo.png"
+              alt="Biblio-TK Logo Oficial"
+              class="w-10 h-10 rounded-xl object-contain transition-transform duration-300 group-hover:scale-105"
+            />
+            <div class="flex items-baseline">
+              <span class="text-ink text-2xl font-normal tracking-tight" data-font="display">
+                Biblio
+              </span>
+              <span
+                class="font-mono text-xs font-bold text-brand-indigo uppercase ml-1.5 px-2 py-0.5 rounded bg-blue-500/10 border border-blue-400/20"
+              >
+                -TK
+              </span>
+            </div>
+          </a>
+
+          @switch (step()) {
+            @case ('MFA_VERIFICAR') {
+              <span
+                class="font-mono text-[10.5px] font-bold uppercase tracking-[0.16em] text-brand-indigo mb-1"
+              >
+                Verificación en dos pasos
+              </span>
+              <h1
+                class="text-ink text-2xl sm:text-3xl font-normal tracking-tight leading-[1.12]"
+                data-font="display"
+              >
+                Confirma tu identidad
+              </h1>
+              <p
+                class="font-sans text-xs sm:text-sm text-ink-secondary mt-2 max-w-md font-normal leading-relaxed"
+              >
+                @if (usarCodigoRespaldo()) {
+                  Ingresa uno de tus códigos de respaldo de un solo uso para completar el acceso.
+                } @else {
+                  Ingresa el código de 6 dígitos generado por tu aplicación autenticadora.
+                }
+              </p>
+            }
+            @case ('MFA_ENROLAR') {
+              <span
+                class="font-mono text-[10.5px] font-bold uppercase tracking-[0.16em] text-brand-indigo mb-1"
+              >
+                Configuración obligatoria MFA
+              </span>
+              <h1
+                class="text-ink text-2xl sm:text-3xl font-normal tracking-tight leading-[1.12]"
+                data-font="display"
+              >
+                Vincula tu autenticador
+              </h1>
+              <p
+                class="font-sans text-xs sm:text-sm text-ink-secondary mt-2 max-w-md font-normal leading-relaxed"
+              >
+                Escanea el código QR con Google Authenticator, Authy o similar e ingresa el código
+                de 6 dígitos para activar la protección.
+              </p>
+            }
+            @case ('MFA_RESPALDO') {
+              <span
+                class="font-mono text-[10.5px] font-bold uppercase tracking-[0.16em] text-emerald-600 dark:text-emerald-400 mb-1"
+              >
+                MFA activado correctamente
+              </span>
+              <h1
+                class="text-ink text-2xl sm:text-3xl font-normal tracking-tight leading-[1.12]"
+                data-font="display"
+              >
+                Guarda tus códigos de respaldo
+              </h1>
+              <p
+                class="font-sans text-xs sm:text-sm text-ink-secondary mt-2 max-w-md font-normal leading-relaxed"
+              >
+                Estos 10 códigos se muestran una única vez. Úsalos si alguna vez pierdes acceso a tu
+                dispositivo autenticador.
+              </p>
+            }
+            @default {
+              <h1
+                class="text-ink text-3xl sm:text-4xl font-normal tracking-tight leading-[1.08]"
+                data-font="display"
+              >
+                Bienvenido a <em class="italic font-normal text-brand-indigo">Biblio-TK</em>
+              </h1>
+              <p
+                class="font-sans text-xs sm:text-sm text-ink-secondary mt-2 max-w-md font-normal leading-relaxed"
+              >
+                Tu portal unificado para consulta de acervo físico, salas de estudio y repositorio
+                digital.
+              </p>
+            }
+          }
+        </div>
+
+        <!-- Aviso cuando el sistema cerró la sesión -->
+        @if (avisoSesion(); as aviso) {
+          <div
+            role="status"
+            data-testid="login-sesion-banner"
+            class="mt-4 p-3.5 rounded-2xl bg-amber-500/12 dark:bg-amber-500/20 border border-amber-500/35 dark:border-amber-400/45 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2.5 font-sans animate-fadeIn"
+          >
+            <i
+              class="pi pi-clock text-amber-600 dark:text-amber-300 text-sm shrink-0 mt-0.5"
+              aria-hidden="true"
+            ></i>
+            <div class="flex-1 font-medium leading-tight">
+              {{ aviso }}
+            </div>
+          </div>
+        }
+
+        <!-- Mensaje de éxito tras restablecer contraseña -->
+        @if (successMessage(); as msg) {
+          <div
+            role="status"
+            data-testid="login-success-banner"
+            class="mt-4 p-3.5 rounded-2xl bg-emerald-500/12 dark:bg-emerald-500/20 border border-emerald-500/35 dark:border-emerald-400/45 text-emerald-800 dark:text-emerald-200 text-xs flex items-start gap-2.5 font-sans animate-fadeIn"
+          >
+            <i
+              class="pi pi-check-circle text-emerald-600 dark:text-emerald-300 text-sm shrink-0 mt-0.5"
+              aria-hidden="true"
+            ></i>
+            <div class="flex-1 font-medium leading-tight">
+              {{ msg }}
+            </div>
+          </div>
+        }
+
+        <!-- Mensaje de Error -->
+        @if (errorMessage()) {
+          <div
+            role="alert"
+            class="mt-4 p-3.5 rounded-2xl bg-red-500/12 dark:bg-red-500/20 border border-red-500/35 dark:border-red-400/45 text-red-700 dark:text-red-200 text-xs flex items-start gap-2.5 font-sans animate-fadeIn"
+          >
+            <svg
+              class="w-4 h-4 text-red-600 dark:text-red-300 shrink-0 mt-0.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <div class="flex-1 font-medium leading-tight">
+              {{ errorMessage() }}
+            </div>
+          </div>
+        }
+
+        <!-- ==================== PASO 1: CREDENCIALES ==================== -->
+        @if (step() === 'CREDENCIALES') {
+          <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="mt-6 space-y-4">
+            <!-- Campo: Matrícula o Correo Institucional -->
+            <div>
+              <label
+                for="identifier"
+                class="font-mono text-[10.5px] font-bold text-ink-muted tracking-[0.16em] uppercase mb-1.5 block"
+              >
+                MATRÍCULA O CORREO INSTITUCIONAL
+              </label>
+              <div class="login-field-group relative flex items-center">
+                <span
+                  class="login-field-icon pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted z-10"
+                >
+                  <i class="pi pi-envelope text-sm" aria-hidden="true"></i>
+                </span>
+                <input
+                  id="identifier"
+                  type="text"
+                  formControlName="identifier"
+                  placeholder="usuario@universidad.edu.mx"
+                  autocomplete="username"
+                  class="login-field-input w-full pl-10 pr-4 py-3 rounded-xl font-sans text-sm"
+                />
+              </div>
+              @if (
+                loginForm.controls.identifier.touched &&
+                loginForm.controls.identifier.errors?.['required']
+              ) {
+                <p class="font-sans text-red-600 dark:text-red-300 text-[11px] font-medium mt-1">
+                  Ingresa tu matrícula o correo institucional.
+                </p>
+              }
+            </div>
+
+            <!-- Campo: Contraseña -->
+            <div>
+              <label
+                for="password"
+                class="font-mono text-[10.5px] font-bold text-ink-muted tracking-[0.16em] uppercase mb-1.5 block"
+              >
+                CONTRASEÑA DE ACCESO
+              </label>
+              <div class="login-field-group relative flex items-center">
+                <span
+                  class="login-field-icon pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted z-10"
+                >
+                  <i class="pi pi-lock text-sm" aria-hidden="true"></i>
+                </span>
+                <input
+                  id="password"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  formControlName="password"
+                  placeholder="••••••••••••"
+                  autocomplete="current-password"
+                  class="login-field-input w-full pl-10 pr-12 py-3 rounded-xl font-sans text-sm"
+                />
+                <button
+                  type="button"
+                  (click)="togglePasswordVisibility()"
+                  class="login-password-toggle cursor-pointer focus:outline-none"
+                  [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Ver contraseña'"
+                  [title]="showPassword() ? 'Ocultar contraseña' : 'Ver contraseña'"
+                >
+                  <i
+                    [class]="showPassword() ? 'pi pi-eye-slash text-base' : 'pi pi-eye text-base'"
+                    aria-hidden="true"
+                  ></i>
+                </button>
+              </div>
+              @if (
+                loginForm.controls.password.touched &&
+                loginForm.controls.password.errors?.['required']
+              ) {
+                <p class="font-sans text-red-600 dark:text-red-300 text-[11px] font-medium mt-1">
+                  Ingresa tu contraseña de acceso.
+                </p>
+              }
+              <div class="mt-1.5 flex justify-end">
+                <a
+                  routerLink="/recuperar-password"
+                  data-testid="link-recuperar-password"
+                  class="font-sans text-xs font-semibold text-brand-indigo hover:underline"
+                >
+                  ¿Olvidaste tu contraseña?
+                </a>
+              </div>
+            </div>
+
+            <!-- Checkbox PrimeNG: Recordar sesión -->
+            <div class="flex items-center justify-between pt-0.5">
+              <div class="flex items-center gap-2.5">
+                <p-checkbox
+                  formControlName="rememberMe"
+                  [binary]="true"
+                  inputId="rememberMe"
+                ></p-checkbox>
+                <label
+                  for="rememberMe"
+                  class="font-sans text-xs text-ink-secondary font-medium cursor-pointer select-none"
+                >
+                  Recordar sesión en esta terminal
+                </label>
+              </div>
+            </div>
+
+            <!-- Botón de Envío -->
+            <button
+              pRipple
+              type="submit"
+              [disabled]="isLoading()"
+              class="w-full mt-4 py-3.5 px-6 rounded-full btn-solid-brand !text-white font-sans text-sm font-semibold tracking-tight flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed select-none"
+            >
+              @if (isLoading()) {
+                <i class="pi pi-spin pi-spinner mr-1"></i>
+                <span>Autenticando credenciales...</span>
+              } @else {
+                <span>Ingresar al Catálogo Institucional</span>
+                <svg
+                  class="w-4 h-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                >
+                  <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              }
+            </button>
+          </form>
+        }
+
+        <!-- ==================== PASO 2: VERIFICAR MFA ==================== -->
+        @if (step() === 'MFA_VERIFICAR') {
+          <form [formGroup]="mfaVerifyForm" (ngSubmit)="onSubmitMfaVerify()" class="mt-6 space-y-4">
+            @if (!usarCodigoRespaldo()) {
+              <div>
+                <label
+                  for="mfa-totp-code"
+                  class="font-mono text-[10.5px] font-bold text-ink-muted tracking-[0.16em] uppercase mb-1.5 block"
+                >
+                  CÓDIGO TOTP (6 DÍGITOS)
+                </label>
+                <div class="login-field-group relative flex items-center">
+                  <span
+                    class="login-field-icon pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted z-10"
+                  >
+                    <i class="pi pi-shield text-sm" aria-hidden="true"></i>
+                  </span>
+                  <input
+                    id="mfa-totp-code"
+                    type="text"
+                    inputmode="numeric"
+                    maxlength="6"
+                    autocomplete="one-time-code"
+                    formControlName="codigo"
+                    placeholder="123456"
+                    class="login-field-input w-full pl-10 pr-4 py-3 rounded-xl font-mono text-base tracking-[0.28em]"
+                  />
+                </div>
+              </div>
+            } @else {
+              <div>
+                <label
+                  for="mfa-backup-code"
+                  class="font-mono text-[10.5px] font-bold text-ink-muted tracking-[0.16em] uppercase mb-1.5 block"
+                >
+                  CÓDIGO DE RESPALDO
+                </label>
+                <div class="login-field-group relative flex items-center">
+                  <span
+                    class="login-field-icon pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted z-10"
+                  >
+                    <i class="pi pi-key text-sm" aria-hidden="true"></i>
+                  </span>
+                  <input
+                    id="mfa-backup-code"
+                    type="text"
+                    maxlength="20"
+                    autocomplete="off"
+                    formControlName="codigoRespaldo"
+                    placeholder="ABCDE-12345"
+                    class="login-field-input w-full pl-10 pr-4 py-3 rounded-xl font-mono text-sm uppercase tracking-wider"
+                  />
+                </div>
+              </div>
+            }
+
+            <div class="flex items-center justify-between text-xs">
+              <button
+                type="button"
+                (click)="alternarMetodoVerificacion()"
+                class="font-sans text-brand-indigo hover:underline font-semibold cursor-pointer"
+              >
+                @if (usarCodigoRespaldo()) {
+                  Usar código de aplicación autenticadora
+                } @else {
+                  Usar un código de respaldo
+                }
+              </button>
+
+              <button
+                type="button"
+                (click)="cancelarFlujoMfa()"
+                class="font-sans text-ink-muted hover:text-ink font-medium cursor-pointer"
+              >
+                Volver al inicio de sesión
+              </button>
+            </div>
+
+            <button
+              pRipple
+              type="submit"
+              [disabled]="isLoading() || mfaBloqueado()"
+              class="w-full mt-2 py-3.5 px-6 rounded-full btn-solid-brand !text-white font-sans text-sm font-semibold tracking-tight flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed select-none"
+            >
+              @if (isLoading()) {
+                <i class="pi pi-spin pi-spinner mr-1"></i>
+                <span>Verificando código...</span>
+              } @else {
+                <i class="pi pi-check-circle text-sm" aria-hidden="true"></i>
+                <span>Verificar y continuar</span>
+              }
+            </button>
+          </form>
+        }
+
+        <!-- ==================== PASO 3: ENROLAR MFA (QR) ==================== -->
+        @if (step() === 'MFA_ENROLAR') {
+          <div class="mt-5 space-y-4 animate-fadeIn">
+            @if (enrolamientoCargando()) {
+              <div class="py-10 flex flex-col items-center justify-center gap-3 text-ink-secondary">
+                <i class="pi pi-spin pi-spinner text-2xl text-brand-indigo"></i>
+                <p class="font-sans text-xs">Generando clave secreta y código QR...</p>
+              </div>
+            } @else if (qrDataUrl()) {
+              <div
+                class="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl login-mfa-box"
+              >
+                <div class="bg-white p-2.5 rounded-2xl shadow-xs shrink-0 border border-slate-200">
+                  <img
+                    [src]="qrDataUrl()"
+                    alt="Código QR para configurar autenticador TOTP"
+                    class="w-40 h-40 block"
+                  />
+                </div>
+
+                <div class="flex-1 w-full space-y-2 text-left">
+                  <p
+                    class="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-ink-muted"
+                  >
+                    Clave manual (Base32)
+                  </p>
+                  <div
+                    class="px-3 py-2 rounded-xl login-secret-pill font-mono text-xs break-all select-all"
+                  >
+                    {{ secretoBase32() }}
+                  </div>
+                  <button
+                    type="button"
+                    (click)="copiarSecreto()"
+                    class="liquid-glass-pill px-3 py-1.5 rounded-full text-[11px] font-sans font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <i
+                      [class]="secretoCopiado() ? 'pi pi-check text-emerald-500' : 'pi pi-copy'"
+                      aria-hidden="true"
+                    ></i>
+                    <span>{{ secretoCopiado() ? 'Clave copiada' : 'Copiar clave' }}</span>
+                  </button>
+                </div>
+              </div>
+
+              <form
+                [formGroup]="mfaActivateForm"
+                (ngSubmit)="onSubmitMfaActivate()"
+                class="space-y-4"
+              >
+                <div>
+                  <label
+                    for="mfa-activate-code"
+                    class="font-mono text-[10.5px] font-bold text-ink-muted tracking-[0.16em] uppercase mb-1.5 block"
+                  >
+                    CÓDIGO DE CONFIRMACIÓN (6 DÍGITOS)
+                  </label>
+                  <div class="login-field-group relative flex items-center">
+                    <span
+                      class="login-field-icon pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted z-10"
+                    >
+                      <i class="pi pi-shield text-sm" aria-hidden="true"></i>
+                    </span>
+                    <input
+                      id="mfa-activate-code"
+                      type="text"
+                      inputmode="numeric"
+                      maxlength="6"
+                      autocomplete="one-time-code"
+                      formControlName="codigo"
+                      placeholder="123456"
+                      class="login-field-input w-full pl-10 pr-4 py-3 rounded-xl font-mono text-base tracking-[0.28em]"
+                    />
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    (click)="cancelarFlujoMfa()"
+                    class="font-sans text-xs text-ink-muted hover:text-ink font-medium cursor-pointer"
+                  >
+                    Cancelar y volver
+                  </button>
+                </div>
+
+                <button
+                  pRipple
+                  type="submit"
+                  [disabled]="isLoading() || mfaBloqueado()"
+                  class="w-full py-3.5 px-6 rounded-full btn-solid-brand !text-white font-sans text-sm font-semibold tracking-tight flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed select-none"
+                >
+                  @if (isLoading()) {
+                    <i class="pi pi-spin pi-spinner mr-1"></i>
+                    <span>Activando MFA...</span>
+                  } @else {
+                    <i class="pi pi-lock text-sm" aria-hidden="true"></i>
+                    <span>Activar MFA y generar códigos de respaldo</span>
+                  }
+                </button>
+              </form>
+            } @else {
+              <div class="flex items-center justify-between gap-3 pt-2">
+                <button
+                  type="button"
+                  (click)="cargarSetupMfa()"
+                  class="liquid-glass-pill px-4 py-2 rounded-full text-xs font-sans font-semibold text-ink cursor-pointer"
+                >
+                  Reintentar
+                </button>
+                <button
+                  type="button"
+                  (click)="cancelarFlujoMfa()"
+                  class="font-sans text-xs text-ink-muted hover:text-ink font-medium cursor-pointer"
+                >
+                  Volver al inicio de sesión
+                </button>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- ==================== PASO 4: CÓDIGOS DE RESPALDO ==================== -->
+        @if (step() === 'MFA_RESPALDO') {
+          <div class="mt-5 space-y-4 animate-fadeIn">
+            <div
+              class="p-3.5 rounded-2xl bg-amber-500/12 dark:bg-amber-500/20 border border-amber-500/35 text-amber-800 dark:text-amber-200 text-xs font-sans flex items-start gap-2.5"
+            >
+              <i class="pi pi-exclamation-triangle mt-0.5 shrink-0" aria-hidden="true"></i>
+              <span>
+                <strong>Importante:</strong> Esta es la única vez que verás estos 10 códigos.
+                Cópialos o descárgalos antes de continuar.
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 p-3.5 rounded-2xl login-mfa-box">
+              @for (codigo of codigosRespaldo(); track codigo) {
+                <div
+                  class="px-3 py-2 rounded-xl login-secret-pill font-mono text-xs font-semibold text-center select-all"
+                >
+                  {{ codigo }}
+                </div>
+              }
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                (click)="copiarCodigosRespaldo()"
+                class="liquid-glass-pill px-4 py-2 rounded-full text-xs font-sans font-semibold text-ink inline-flex items-center gap-2 cursor-pointer"
+              >
+                <i
+                  [class]="codigosCopiados() ? 'pi pi-check text-emerald-500' : 'pi pi-copy'"
+                  aria-hidden="true"
+                ></i>
+                <span>{{ codigosCopiados() ? 'Códigos copiados' : 'Copiar códigos' }}</span>
+              </button>
+
+              <button
+                type="button"
+                (click)="descargarCodigosRespaldo()"
+                class="liquid-glass-pill px-4 py-2 rounded-full text-xs font-sans font-semibold text-ink inline-flex items-center gap-2 cursor-pointer"
+              >
+                <i class="pi pi-download" aria-hidden="true"></i>
+                <span>Descargar .txt</span>
+              </button>
+            </div>
+
+            <button
+              pRipple
+              type="button"
+              (click)="confirmarRespaldoYContinuar()"
+              class="w-full mt-2 py-3.5 px-6 rounded-full btn-solid-brand !text-white font-sans text-sm font-semibold tracking-tight flex items-center justify-center gap-2.5 cursor-pointer select-none"
+            >
+              <span>Ya guardé mis códigos — Continuar</span>
+              <i class="pi pi-arrow-right text-xs" aria-hidden="true"></i>
+            </button>
+          </div>
+        }
+      </div>
+
+      <!-- Pie Simple: Atajos Rápidos en Entorno Local (solo en paso inicial) -->
+      @if (step() === 'CREDENCIALES') {
+        <div class="mt-6">
+          @if (!isProduction) {
+            <div
+              class="pt-4 border-t border-line flex flex-wrap items-center justify-center gap-2 text-[11px] text-ink-muted"
+            >
+              <span class="font-mono text-[10px] text-ink-muted uppercase tracking-wider">
+                Probar con:
+              </span>
+              @for (role of quickRoles; track role.key) {
+                <button
+                  type="button"
+                  pRipple
+                  (click)="fillQuickCredentials(role.key)"
+                  class="liquid-glass-pill px-3.5 py-1 rounded-full font-mono text-[11px] text-ink font-medium cursor-pointer"
+                >
+                  <span>{{ role.label }}</span>
+                </button>
+              }
+            </div>
+          }
+
+          <div class="mt-4 pt-4 text-center border-t border-line">
+            <p class="font-sans text-xs text-ink-muted">
+              ¿Eres nuevo alumno o docente?
+              <a
+                routerLink="/registro"
+                class="font-sans text-brand-indigo hover:underline font-semibold ml-1 transition-colors"
+              >
+                Regístrate
+              </a>
+            </p>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- COLUMNA DERECHA (6 cols): ILUSTRACIÓN IA INTEGRADA AL FONDO SIMPLE  -->
+    <!-- =================================================================== -->
+    <div class="lg:col-span-6 flex flex-col items-center justify-center py-2">
+      <div
+        class="login-integrated-art"
+        [class.is-day]="!themeService.isDark()"
+        [class.is-night]="themeService.isDark()"
+      >
+        <img
+          [src]="robotArtSrc()"
+          alt="Ilustración del robot bibliotecario saludando junto a libros"
+          class="w-full h-auto object-contain select-none"
+        />
+      </div>
+
+      <p class="mt-2 font-mono text-[11px] text-ink-muted tracking-[0.18em] uppercase text-center">
+        Acceso Offline-First &amp; Credencial QR · PWA
+      </p>
+    </div>
+  </div>
+
+  <!-- Pie Institucional Minimalista -->
+  <p class="mt-8 font-mono text-[11px] text-ink-muted text-center tracking-[0.2em] uppercase">
+    BIBLIO-TK · SISTEMA BIBLIOTECARIO INSTITUCIONAL · 2026
+  </p>
+</div>

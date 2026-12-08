@@ -1,0 +1,1428 @@
+<p-toast position="top-right" />
+
+<app-connectivity-banner />
+
+<div
+  class="min-h-screen bg-[#0f172a] text-slate-100 flex font-sans selection:bg-indigo-500 selection:text-white"
+>
+  <!-- Backdrop móvil para cerrar drawer -->
+  @if (menuMovilAbierto()) {
+    <div
+      data-testid="backdrop-menu-bibliotecario"
+      (click)="cerrarMenuMovil()"
+      class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs md:hidden"
+      aria-hidden="true"
+    ></div>
+  }
+
+  <!-- ==================== SIDEBAR DE NAVEGACIÓN ==================== -->
+  <aside
+    id="bibliotecario-sidebar"
+    data-testid="sidebar-bibliotecario"
+    [class.translate-x-0]="menuMovilAbierto()"
+    [class.-translate-x-full]="!menuMovilAbierto()"
+    [class.pointer-events-none]="!menuMovilAbierto()"
+    [class.invisible]="!menuMovilAbierto()"
+    class="fixed inset-y-0 left-0 z-50 h-dvh w-64 max-w-[82vw] bg-[#111827] border-r border-slate-800 shrink-0 flex flex-col overflow-hidden transition-transform duration-300 ease-out md:sticky md:top-0 md:h-screen md:z-auto md:translate-x-0 md:pointer-events-auto md:visible"
+  >
+    <!-- Brand Logo -->
+    <div
+      class="h-18 px-5 sm:px-6 flex items-center justify-between gap-3 border-b border-slate-800/80 shrink-0"
+    >
+      <button
+        type="button"
+        data-testid="btn-marca-bibliotecario"
+        (click)="seleccionarSeccion('INVENTARIO')"
+        title="Ir a Inventario General"
+        class="flex items-center gap-3 text-left rounded-xl cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-400 group"
+      >
+        <div
+          class="w-9 h-9 rounded-xl bg-linear-to-tr from-blue-600 to-indigo-600 p-0.5 shadow-md transition-transform group-hover:scale-105"
+        >
+          <img src="/logo.png" alt="Biblio-TK" class="w-full h-full object-contain" />
+        </div>
+        <div>
+          <span class="font-serif text-xl font-bold tracking-tight text-white block leading-none">
+            Biblio<span class="text-indigo-400">-TK</span>
+          </span>
+          <span class="text-[9px] uppercase font-mono tracking-widest text-slate-400 font-semibold">
+            Portal Bibliotecario
+          </span>
+        </div>
+      </button>
+      <button
+        type="button"
+        data-testid="btn-cerrar-menu-bibliotecario"
+        (click)="cerrarMenuMovil()"
+        aria-label="Cerrar menú de navegación"
+        class="md:hidden w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
+      >
+        <i class="pi pi-times text-xs" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <!-- Navigation Menu -->
+    <nav
+      aria-label="Menú principal del portal bibliotecario"
+      class="flex-1 overflow-y-auto p-4 space-y-6"
+    >
+      <!-- Section: Circulación -->
+      <div>
+        <span
+          class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3 block mb-2"
+        >
+          Circulación y Mostrador
+        </span>
+        <div class="space-y-1">
+          <button
+            type="button"
+            (click)="seleccionarSeccion('MOSTRADOR')"
+            [class]="claseBotonSidebar(activeSection() === 'MOSTRADOR')"
+            [attr.aria-current]="activeSection() === 'MOSTRADOR' ? 'page' : null"
+            class="w-full min-h-10 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer text-left"
+          >
+            <i class="pi pi-arrow-right-arrow-left text-xs" aria-hidden="true"></i>
+            <span>Préstamos y Devoluciones</span>
+          </button>
+          <button
+            type="button"
+            (click)="seleccionarSeccion('VALIDAR_AUTOPRESTAMO')"
+            [class]="claseBotonSidebar(activeSection() === 'VALIDAR_AUTOPRESTAMO')"
+            [attr.aria-current]="activeSection() === 'VALIDAR_AUTOPRESTAMO' ? 'page' : null"
+            class="w-full min-h-10 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer text-left"
+          >
+            <i class="pi pi-qrcode text-xs" aria-hidden="true"></i>
+            <span>Validar autopréstamo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Section: Catálogo e Inventario -->
+      <div data-testid="seccion-catalogo-sidebar">
+        <span
+          class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3 block mb-2"
+        >
+          Catálogo e Inventario
+        </span>
+        <div class="space-y-1">
+          <button
+            type="button"
+            (click)="seleccionarSeccion('INVENTARIO')"
+            [class]="
+              claseBotonSidebar(
+                activeSection() === 'INVENTARIO' || activeSection() === 'DETALLE_LIBRO'
+              )
+            "
+            [attr.aria-current]="
+              activeSection() === 'INVENTARIO' || activeSection() === 'DETALLE_LIBRO'
+                ? 'page'
+                : null
+            "
+            class="w-full min-h-10 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer text-left"
+          >
+            <i class="pi pi-th-large text-xs" aria-hidden="true"></i>
+            <span>Inventario General</span>
+          </button>
+
+          <button
+            type="button"
+            (click)="seleccionarSeccion('ALTA_MATERIAL')"
+            [class]="claseBotonSidebar(activeSection() === 'ALTA_MATERIAL')"
+            [attr.aria-current]="activeSection() === 'ALTA_MATERIAL' ? 'page' : null"
+            class="w-full min-h-10 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer text-left"
+          >
+            <i
+              class="pi pi-plus-circle text-xs"
+              [class.text-white]="activeSection() === 'ALTA_MATERIAL'"
+              [class.text-emerald-400]="activeSection() !== 'ALTA_MATERIAL'"
+              aria-hidden="true"
+            ></i>
+            <span>Alta de Material</span>
+          </button>
+
+          <button
+            type="button"
+            (click)="seleccionarSeccion('SEDES')"
+            [class]="claseBotonSidebar(activeSection() === 'SEDES')"
+            [attr.aria-current]="activeSection() === 'SEDES' ? 'page' : null"
+            class="w-full min-h-10 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer text-left"
+          >
+            <i class="pi pi-map-marker text-xs" aria-hidden="true"></i>
+            <span>Ejemplares y Sedes</span>
+          </button>
+
+          <a
+            routerLink="/catalogo"
+            (click)="cerrarMenuMovil()"
+            class="w-full min-h-10 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition-colors cursor-pointer text-left"
+          >
+            <i class="pi pi-book text-xs text-blue-400" aria-hidden="true"></i>
+            <span>Ver Catálogo Público</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Section: Usuarios y Finanzas -->
+      <div>
+        <span
+          class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3 block mb-2"
+        >
+          Usuarios y Finanzas
+        </span>
+        <div class="space-y-1">
+          <button
+            type="button"
+            (click)="seleccionarSeccion('ALUMNOS')"
+            [class]="claseBotonSidebar(activeSection() === 'ALUMNOS')"
+            [attr.aria-current]="activeSection() === 'ALUMNOS' ? 'page' : null"
+            class="w-full min-h-10 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer text-left"
+          >
+            <i class="pi pi-id-card text-xs" aria-hidden="true"></i>
+            <span>Usuarios y Carnets</span>
+          </button>
+          <button
+            type="button"
+            (click)="seleccionarSeccion('MULTAS')"
+            [class]="claseBotonSidebar(activeSection() === 'MULTAS')"
+            [attr.aria-current]="activeSection() === 'MULTAS' ? 'page' : null"
+            class="w-full min-h-10 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer text-left"
+          >
+            <i class="pi pi-dollar text-xs" aria-hidden="true"></i>
+            <span>Aprobaciones y Multas</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Section: Sistema -->
+      <div>
+        <span
+          class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 px-3 block mb-2"
+        >
+          Sistema
+        </span>
+        <div class="space-y-1">
+          <button
+            type="button"
+            (click)="seleccionarSeccion('BUFFER_LOCAL')"
+            [class]="claseBotonSidebar(activeSection() === 'BUFFER_LOCAL')"
+            [attr.aria-current]="activeSection() === 'BUFFER_LOCAL' ? 'page' : null"
+            class="w-full min-h-10 flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer text-left"
+          >
+            <span class="flex items-center gap-3">
+              <i
+                class="pi pi-database text-xs"
+                [class.text-white]="activeSection() === 'BUFFER_LOCAL'"
+                [class.text-amber-400]="activeSection() !== 'BUFFER_LOCAL'"
+                aria-hidden="true"
+              ></i>
+              <span>Buffer y Modo Offline</span>
+            </span>
+            @if (offlineDb.totalPendientes() > 0) {
+              <span
+                class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500 text-slate-900 animate-pulse"
+              >
+                {{ offlineDb.totalPendientes() }}
+              </span>
+            }
+          </button>
+          <button
+            type="button"
+            (click)="seleccionarSeccion('CONFIG')"
+            [class]="claseBotonSidebar(activeSection() === 'CONFIG')"
+            [attr.aria-current]="activeSection() === 'CONFIG' ? 'page' : null"
+            class="w-full min-h-10 flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs transition-colors cursor-pointer text-left"
+          >
+            <i class="pi pi-cog text-xs" aria-hidden="true"></i>
+            <span>Configuración</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Sidebar Footer -->
+    <div class="p-4 border-t border-slate-800/80 shrink-0">
+      <div
+        data-testid="footer-estado-conectividad"
+        role="status"
+        aria-live="polite"
+        class="rounded-xl p-3 border flex items-center justify-between transition-colors"
+        [class]="estadoSistemaFooter().contenedorClase"
+      >
+        <div class="flex items-center gap-2 min-w-0">
+          <span
+            class="w-2 h-2 rounded-full shrink-0"
+            [class]="estadoSistemaFooter().puntoClase"
+            aria-hidden="true"
+          ></span>
+          <span class="text-[11px] font-mono truncate" [class]="estadoSistemaFooter().textoClase">
+            {{ estadoSistemaFooter().texto }}
+          </span>
+        </div>
+        <span class="text-[10px] font-mono text-slate-400 shrink-0">Biblio-TK</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
+  <div
+    class="flex-1 flex flex-col min-w-0 bg-[#f8fafc] text-slate-800 dark:bg-slate-950 dark:text-slate-100"
+  >
+    <!-- Top Bar Header -->
+    <header
+      class="h-18 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30 shadow-xs dark:bg-slate-900 dark:border-slate-800"
+    >
+      <!-- Hamburger (móvil), Breadcrumbs & Quick Search -->
+      <div class="flex items-center gap-2.5 sm:gap-4 flex-1 min-w-0">
+        <button
+          type="button"
+          data-testid="btn-menu-bibliotecario"
+          (click)="toggleMenuMovil()"
+          [attr.aria-expanded]="menuMovilAbierto()"
+          aria-controls="bibliotecario-sidebar"
+          [attr.aria-label]="
+            menuMovilAbierto() ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'
+          "
+          class="md:hidden w-9 h-9 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 flex items-center justify-center shrink-0 transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          <i
+            class="pi text-sm"
+            [class]="menuMovilAbierto() ? 'pi-times' : 'pi-bars'"
+            aria-hidden="true"
+          ></i>
+        </button>
+
+        <span
+          class="md:hidden font-serif text-base font-bold tracking-tight text-slate-900 whitespace-nowrap dark:text-slate-100"
+        >
+          Biblio<span class="text-indigo-600 dark:text-indigo-400">-TK</span>
+        </span>
+
+        <span
+          class="text-xs uppercase font-mono font-bold tracking-wider text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-100 hidden sm:inline-block dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/70"
+        >
+          Administración Central
+        </span>
+
+        <div class="relative flex-1 max-w-md hidden md:flex items-center gap-1.5">
+          <div class="relative flex-1">
+            <i
+              class="pi pi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
+              aria-hidden="true"
+            ></i>
+            <input
+              #headerSearchInput
+              type="text"
+              data-testid="input-buscador-superior"
+              aria-label="Buscar en inventario general"
+              [(ngModel)]="searchInput"
+              (keyup.enter)="onSearchInventory()"
+              placeholder="Buscar por título, autor, ISBN o código de inventario..."
+              class="w-full pl-9 pr-14 py-2 bg-slate-100 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-full text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden transition-all font-mono dark:bg-slate-800 dark:hover:bg-slate-800/80 dark:focus:bg-slate-900 dark:border-slate-700 dark:text-slate-100"
+            />
+            @if (searchInput().trim().length > 0) {
+              <button
+                type="button"
+                data-testid="btn-limpiar-buscador-superior"
+                (click)="limpiarBusqueda()"
+                aria-label="Limpiar búsqueda"
+                title="Limpiar búsqueda"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/80 flex items-center justify-center cursor-pointer dark:hover:text-slate-100 dark:hover:bg-slate-700"
+              >
+                <i class="pi pi-times text-[10px]" aria-hidden="true"></i>
+              </button>
+            } @else {
+              <kbd
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded text-[9px] font-mono bg-white border border-slate-200 text-slate-400 pointer-events-none dark:bg-slate-900 dark:border-slate-700 dark:text-slate-400"
+              >
+                Ctrl+K
+              </kbd>
+            }
+          </div>
+          <button
+            type="button"
+            data-testid="btn-buscar-superior"
+            (click)="onSearchInventory()"
+            aria-label="Ejecutar búsqueda en inventario"
+            title="Buscar en inventario"
+            class="w-8 h-8 rounded-full bg-slate-900 hover:bg-indigo-600 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer dark:bg-indigo-600 dark:hover:bg-indigo-500"
+          >
+            <i class="pi pi-arrow-right text-[11px]" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Actions: Mobile Search, Theme Toggle, Notifications & Profile -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button
+          type="button"
+          data-testid="btn-buscador-movil"
+          (click)="toggleBuscadorMovil()"
+          [attr.aria-expanded]="mostrarBuscadorMovil()"
+          aria-controls="barra-buscador-movil"
+          aria-label="Abrir buscador de inventario"
+          title="Buscar en inventario"
+          class="md:hidden w-9 h-9 rounded-full border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 flex items-center justify-center shrink-0 transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+        >
+          <i class="pi pi-search text-xs" aria-hidden="true"></i>
+        </button>
+
+        <app-theme-toggle variant="pill" />
+
+        <!-- Bell Notification -->
+        <app-notificaciones-circulacion (navegarASeccion)="activeSection.set($event)" />
+
+        <!-- User Profile Pill -->
+        <div class="flex items-center gap-3 pl-3 border-l border-slate-200 dark:border-slate-800">
+          <div
+            class="w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-xs dark:bg-indigo-600"
+          >
+            {{ user()?.nombre?.charAt(0) ?? 'R' }}
+          </div>
+          <div class="hidden sm:flex flex-col text-left">
+            <span class="text-xs font-bold text-slate-900 leading-tight dark:text-slate-100">
+              {{ user()?.nombre ?? 'Lic. Roberto Méndez' }}
+            </span>
+            <span class="text-[10px] text-slate-500 font-mono dark:text-slate-400">
+              Bibliotecario Jefe · Matutino
+            </span>
+          </div>
+          <button
+            type="button"
+            (click)="onLogout()"
+            title="Cerrar Sesión"
+            class="w-8 h-8 rounded-full hover:bg-red-50 hover:text-red-600 text-slate-400 flex items-center justify-center transition-colors cursor-pointer ml-1 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
+          >
+            <i class="pi pi-sign-out text-xs"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    @if (mostrarBuscadorMovil()) {
+      <div
+        id="barra-buscador-movil"
+        data-testid="barra-buscador-movil"
+        class="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center gap-2 dark:bg-slate-900 dark:border-slate-800"
+      >
+        <div class="relative flex-1 min-w-0">
+          <i
+            class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
+            aria-hidden="true"
+          ></i>
+          <input
+            #mobileSearchInput
+            type="text"
+            aria-label="Buscar en inventario móvil"
+            [(ngModel)]="searchInput"
+            (keyup.enter)="onSearchInventory()"
+            placeholder="Buscar por título, autor, ISBN o código..."
+            class="w-full pl-8 pr-8 py-2 bg-slate-100 border border-slate-200 focus:border-indigo-500 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+          />
+          @if (searchInput().trim().length > 0) {
+            <button
+              type="button"
+              (click)="limpiarBusqueda()"
+              aria-label="Limpiar búsqueda móvil"
+              class="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer dark:hover:text-slate-100"
+            >
+              <i class="pi pi-times text-[10px]" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+        <button
+          type="button"
+          (click)="onSearchInventory()"
+          class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold shrink-0 cursor-pointer dark:bg-indigo-600"
+        >
+          Buscar
+        </button>
+      </div>
+    }
+
+    <!-- Main View Switcher -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-8 overflow-y-auto">
+      @if (mfaStepUp.mostrarAvisoConfigurarMfa() && activeSection() !== 'CONFIG') {
+        <div
+          role="status"
+          class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/90 px-4 py-3 text-xs text-amber-900 shadow-2xs dark:border-amber-500/40 dark:bg-amber-950/50 dark:text-amber-100"
+        >
+          <div class="flex items-center gap-2.5">
+            <i
+              class="pi pi-shield text-sm text-amber-600 dark:text-amber-300"
+              aria-hidden="true"
+            ></i>
+            <span>
+              <strong class="font-semibold">MFA no configurado:</strong> activa el segundo factor
+              para poder ejecutar bajas, condonaciones, cobros y dictámenes.
+            </span>
+          </div>
+          <button
+            type="button"
+            (click)="irAConfiguracionMfa()"
+            class="cursor-pointer rounded-xl bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700"
+          >
+            Configurar MFA
+          </button>
+        </div>
+      }
+
+      <!-- VISTA 1: INVENTARIO GENERAL -->
+      @if (activeSection() === 'INVENTARIO') {
+        <!-- Page Header -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div
+              class="flex items-center gap-2 text-[10px] font-mono text-indigo-700 uppercase tracking-widest font-bold dark:text-indigo-400"
+            >
+              <span>Módulo de Catálogo</span>
+              <span>/</span>
+              <span>INV-REV.2026.04</span>
+            </div>
+            <h1
+              class="text-2xl sm:text-3xl font-serif font-bold text-slate-900 tracking-tight mt-0.5 dark:text-slate-100"
+            >
+              Inventario General de Libros
+            </h1>
+            <p class="text-xs text-slate-500 mt-1 dark:text-slate-400">
+              Gestión y control de acervo bibliográfico, signaturas topográficas y disponibilidad en
+              sala.
+            </p>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <button
+              type="button"
+              (click)="exportInventoryReport()"
+              class="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 transition-colors shadow-2xs inline-flex items-center gap-2 cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200"
+            >
+              <i class="pi pi-download text-xs text-slate-500 dark:text-slate-400"></i>
+              <span>Exportar Reporte</span>
+            </button>
+
+            <button
+              type="button"
+              (click)="showImportDialog.set(true)"
+              class="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 transition-colors shadow-2xs inline-flex items-center gap-2 cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200"
+            >
+              <i class="pi pi-file-import text-xs text-slate-500 dark:text-slate-400"></i>
+              <span>Importar MARC21 / CSV</span>
+            </button>
+
+            <button
+              type="button"
+              (click)="activeSection.set('ALTA_MATERIAL')"
+              class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold tracking-wide transition-all shadow-xs inline-flex items-center gap-2 cursor-pointer active:scale-95 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+            >
+              <i class="pi pi-plus text-xs"></i>
+              <span>Registrar Nuevo Título</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ==================== 4 METRIC STAT CARDS ==================== -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Card 1: Total Títulos -->
+          <div
+            class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between dark:bg-slate-900 dark:border-slate-800"
+          >
+            <div class="flex items-start justify-between">
+              <div>
+                <span
+                  class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 block dark:text-slate-500"
+                >
+                  Total Títulos
+                </span>
+                <div class="flex items-baseline gap-2 mt-1">
+                  <span class="text-2xl font-bold font-mono text-slate-900 dark:text-slate-100">
+                    {{ catalogService.stats().totalTitulos }}
+                  </span>
+                  <span class="text-xs text-slate-400 font-mono dark:text-slate-500">títulos</span>
+                </div>
+              </div>
+              <div
+                class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center dark:bg-blue-950/60 dark:text-blue-300"
+              >
+                <i class="pi pi-book text-sm"></i>
+              </div>
+            </div>
+            <div
+              class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400"
+            >
+              <span>Catálogo Maestro Activo</span>
+              <span class="font-mono font-semibold text-slate-700 dark:text-slate-200">
+                Pág. {{ catalogService.currentPage() }}/{{ catalogService.totalPages() }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Card 2: Ejemplares Físicos -->
+          <div
+            class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between dark:bg-slate-900 dark:border-slate-800"
+          >
+            <div class="flex items-start justify-between">
+              <div>
+                <span
+                  class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 block dark:text-slate-500"
+                >
+                  Ejemplares Físicos
+                </span>
+                <div class="flex items-baseline gap-2 mt-1">
+                  <span class="text-2xl font-bold font-mono text-slate-900 dark:text-slate-100">
+                    {{ catalogService.stats().ejemplaresFisicos }}
+                  </span>
+                  <span class="text-xs text-slate-400 font-mono dark:text-slate-500"
+                    >volúmenes</span
+                  >
+                </div>
+              </div>
+              <div
+                class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center dark:bg-indigo-950/60 dark:text-indigo-300"
+              >
+                <i class="pi pi-server text-sm"></i>
+              </div>
+            </div>
+            <div
+              class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400"
+            >
+              <span>En vista actual</span>
+              <span class="font-mono font-semibold text-slate-700 dark:text-slate-200">
+                Promedio {{ promedioEjemplaresPorTitulo() }} / título
+              </span>
+            </div>
+          </div>
+
+          <!-- Card 3: En Préstamo Activo -->
+          <div
+            class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between dark:bg-slate-900 dark:border-slate-800"
+          >
+            <div class="flex items-start justify-between">
+              <div>
+                <span
+                  class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 block dark:text-slate-500"
+                >
+                  En Préstamo Activo
+                </span>
+                <div class="flex items-baseline gap-2 mt-1">
+                  <span class="text-2xl font-bold font-mono text-slate-900 dark:text-slate-100">
+                    {{ catalogService.stats().prestamosActivos }}
+                  </span>
+                  <span
+                    class="text-[11px] font-mono font-semibold text-purple-600 dark:text-purple-400"
+                  >
+                    {{ porcentajeEnPrestamo() }}% en circulación
+                  </span>
+                </div>
+              </div>
+              <div
+                class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center dark:bg-purple-950/50 dark:text-purple-300"
+              >
+                <i class="pi pi-bookmark text-sm"></i>
+              </div>
+            </div>
+            <!-- Progress Bar -->
+            <div class="mt-4 pt-3 border-t border-slate-100 space-y-1.5 dark:border-slate-800">
+              <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden dark:bg-slate-800">
+                <div
+                  class="bg-purple-600 h-full rounded-full transition-all"
+                  [style.width.%]="porcentajeEnPrestamo()"
+                ></div>
+              </div>
+              <div
+                class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400"
+              >
+                <span>{{ ejemplaresDisponibles() }} disponibles en sala</span>
+                <span class="font-mono font-semibold text-slate-700 dark:text-slate-200">
+                  {{ porcentajeEnPrestamo() }}% prestado
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 4: En Restauración -->
+          <div
+            class="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs flex flex-col justify-between dark:bg-slate-900 dark:border-slate-800"
+          >
+            <div class="flex items-start justify-between">
+              <div>
+                <span
+                  class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-400 block dark:text-slate-500"
+                >
+                  En Restauración
+                </span>
+                <div class="flex items-baseline gap-2 mt-1">
+                  <span class="text-2xl font-bold font-mono text-slate-900 dark:text-slate-100">
+                    {{ catalogService.stats().enRestauracion }}
+                  </span>
+                  <span class="text-xs text-slate-400 font-mono dark:text-slate-500"
+                    >ejemplares</span
+                  >
+                </div>
+              </div>
+              <div
+                class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center dark:bg-amber-950/50 dark:text-amber-300"
+              >
+                <i class="pi pi-wrench text-sm"></i>
+              </div>
+            </div>
+            <div
+              class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400"
+            >
+              <span>Taller / Sala / Baja</span>
+              <span class="font-mono font-semibold text-amber-700 dark:text-amber-300">
+                {{ catalogService.stats().enRestauracion }} no prestables
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== SEARCH & FILTERS BAR ==================== -->
+        <div
+          class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs space-y-4 dark:bg-slate-900 dark:border-slate-800"
+        >
+          <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+            <!-- Search input -->
+            <div class="relative flex-1">
+              <i
+                class="pi pi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"
+                aria-hidden="true"
+              ></i>
+              <input
+                type="text"
+                data-testid="input-buscador-inventario"
+                aria-label="Buscar en tabla de inventario"
+                [(ngModel)]="searchInput"
+                (keyup.enter)="onSearchInventory()"
+                placeholder="Buscar por título, autor, ISBN o código de inventario..."
+                class="w-full pl-9 pr-9 py-2 bg-slate-50 border border-slate-200 focus:border-indigo-500 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden transition-all font-medium dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+              />
+              @if (searchInput().trim().length > 0) {
+                <button
+                  type="button"
+                  data-testid="btn-limpiar-buscador-inventario"
+                  (click)="limpiarBusqueda()"
+                  aria-label="Limpiar término de búsqueda"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/80 flex items-center justify-center cursor-pointer dark:hover:text-slate-100 dark:hover:bg-slate-700"
+                >
+                  <i class="pi pi-times text-[10px]" aria-hidden="true"></i>
+                </button>
+              }
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                (click)="onSearchInventory()"
+                class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer dark:bg-indigo-600 dark:hover:bg-indigo-500"
+              >
+                <i class="pi pi-search text-xs" aria-hidden="true"></i>
+                <span>Buscar</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="btn-toggle-filtros-inventario"
+                (click)="toggleFiltrosInventario()"
+                [attr.aria-expanded]="mostrarFiltrosInventario()"
+                aria-controls="panel-filtros-inventario"
+                [class]="
+                  mostrarFiltrosInventario() || filtrosActivosCount() > 0
+                    ? 'px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-semibold text-indigo-700 inline-flex items-center gap-1.5 cursor-pointer transition-colors dark:bg-indigo-950/60 dark:border-indigo-800 dark:text-indigo-300'
+                    : 'px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer transition-colors dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200'
+                "
+                title="Mostrar u ocultar filtros del inventario"
+              >
+                <i class="pi pi-filter text-xs" aria-hidden="true"></i>
+                <span>Filtrar</span>
+                @if (filtrosActivosCount() > 0) {
+                  <span
+                    data-testid="badge-filtros-activos"
+                    class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-600 text-white leading-none"
+                  >
+                    {{ filtrosActivosCount() }}
+                  </span>
+                }
+              </button>
+
+              @if (hayFiltrosOBusqueda()) {
+                <button
+                  type="button"
+                  data-testid="btn-limpiar-filtros-inventario"
+                  (click)="limpiarFiltrosInventario()"
+                  class="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-xs font-semibold text-slate-600 hover:text-rose-700 inline-flex items-center gap-1.5 cursor-pointer transition-colors dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-rose-950/40 dark:hover:border-rose-800 dark:hover:text-rose-300"
+                >
+                  <i class="pi pi-filter-slash text-xs" aria-hidden="true"></i>
+                  <span>Limpiar filtros</span>
+                </button>
+              }
+
+              <button
+                type="button"
+                (click)="catalogService.loadFromApi()"
+                class="w-9 h-9 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 flex items-center justify-center cursor-pointer transition-colors dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200"
+                title="Recargar desde servidor"
+                aria-label="Recargar inventario desde servidor"
+              >
+                <i class="pi pi-refresh text-xs" [class.pi-spin]="catalogService.loading()"></i>
+              </button>
+            </div>
+          </div>
+
+          @if (mostrarFiltrosInventario()) {
+            <div
+              id="panel-filtros-inventario"
+              data-testid="panel-filtros-inventario"
+              class="pt-3 border-t border-slate-100 space-y-3 dark:border-slate-800"
+            >
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label
+                    for="filtro-categoria-inventario"
+                    class="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-1 dark:text-slate-400"
+                  >
+                    Categoría
+                  </label>
+                  <select
+                    id="filtro-categoria-inventario"
+                    data-testid="filtro-categoria"
+                    [value]="catalogService.selectedCategory() ?? ''"
+                    (change)="onCategoriaChange($event)"
+                    class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 text-xs text-slate-800 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+                  >
+                    <option value="">Todas las categorías</option>
+                    @for (cat of catalogService.knownCategories(); track cat) {
+                      <option [value]="cat">{{ cat }}</option>
+                    }
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    for="filtro-estado-inventario"
+                    class="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-1 dark:text-slate-400"
+                  >
+                    Estado / Disponibilidad
+                  </label>
+                  <select
+                    id="filtro-estado-inventario"
+                    data-testid="filtro-estado"
+                    [value]="catalogService.selectedAvailability() ?? ''"
+                    (change)="onEstadoChange($event)"
+                    class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 text-xs text-slate-800 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+                  >
+                    <option value="">Todos los estados</option>
+                    <option value="DISPONIBLE">Disponible</option>
+                    <option value="STOCK_BAJO">Stock bajo (1 disp.)</option>
+                    <option value="PRESTADO">Prestado</option>
+                    <option value="SOLO_SALA">Solo consulta en sala</option>
+                    <option value="EN_REPARACION">En reparación</option>
+                    <option value="EXTRAVIADO">Extraviado</option>
+                    <option value="BAJA">Baja</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    for="filtro-adquisicion-inventario"
+                    class="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-1 dark:text-slate-400"
+                  >
+                    Adquisición
+                  </label>
+                  <select
+                    id="filtro-adquisicion-inventario"
+                    data-testid="filtro-adquisicion"
+                    [value]="catalogService.selectedAcquisition() ?? ''"
+                    (change)="onAdquisicionChange($event)"
+                    class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 text-xs text-slate-800 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+                  >
+                    <option value="">Todas</option>
+                    <option value="COMPRA">Compra</option>
+                    <option value="DONACION">Donación</option>
+                    <option value="OTRO">Otro</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    for="filtro-orden-inventario"
+                    class="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-1 dark:text-slate-400"
+                  >
+                    Ordenar por
+                  </label>
+                  <select
+                    id="filtro-orden-inventario"
+                    data-testid="filtro-orden"
+                    [value]="catalogService.sortBy()"
+                    (change)="onOrdenChange($event)"
+                    class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:border-indigo-500 text-xs text-slate-800 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+                  >
+                    <option value="relevance">Relevancia</option>
+                    <option value="title">Título (A–Z)</option>
+                    <option value="year">Año más reciente</option>
+                    <option value="availability">Mayor disponibilidad</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-end">
+                <button
+                  type="button"
+                  data-testid="btn-limpiar-filtros-panel"
+                  (click)="limpiarFiltrosInventario()"
+                  [disabled]="!hayFiltrosOBusqueda()"
+                  class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-1.5 cursor-pointer dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  <i class="pi pi-filter-slash text-xs" aria-hidden="true"></i>
+                  <span>Limpiar filtros</span>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- ==================== TABLA MAESTRA DE INVENTARIO ==================== -->
+        <div
+          class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden dark:bg-slate-900 dark:border-slate-800"
+        >
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr
+                  class="bg-slate-50/80 border-b border-slate-200 text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold dark:bg-slate-800/80 dark:border-slate-800 dark:text-slate-400"
+                >
+                  <th class="p-4 w-10 text-center">
+                    <input
+                      type="checkbox"
+                      class="rounded border-slate-300 text-indigo-600 focus:ring-0 dark:border-slate-600 dark:bg-slate-800"
+                    />
+                  </th>
+                  <th class="p-4">Código / Barcode</th>
+                  <th class="p-4 min-w-[280px]">Título y Autoría</th>
+                  <th class="p-4">Signatura / Ubicación</th>
+                  <th class="p-4">Copias (Disp / Total)</th>
+                  <th class="p-4">Estado de Acervo</th>
+                  <th class="p-4 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody
+                class="divide-y divide-slate-100 text-slate-700 dark:divide-slate-800 dark:text-slate-200"
+              >
+                @for (book of catalogService.paginatedBooks(); track book.id) {
+                  <tr class="table-custom-row transition-colors">
+                    <!-- Checkbox -->
+                    <td class="p-4 text-center">
+                      <input
+                        type="checkbox"
+                        class="rounded border-slate-300 text-indigo-600 focus:ring-0 dark:border-slate-600 dark:bg-slate-800"
+                      />
+                    </td>
+
+                    <!-- Barcode / ISBN -->
+                    <td class="p-4 whitespace-nowrap">
+                      <div
+                        class="font-mono font-bold text-slate-900 text-[11px] dark:text-slate-100"
+                      >
+                        BC-2026-{{ book.id.slice(-5) }}
+                      </div>
+                      <div class="text-[10px] font-mono text-slate-400 mt-0.5 dark:text-slate-500">
+                        ISBN: {{ book.isbn ?? 'SIN-CODIGO' }}
+                      </div>
+                    </td>
+
+                    <!-- Título y Autoría con Portada -->
+                    <td class="p-4">
+                      <button
+                        type="button"
+                        (click)="openBookDetail(book)"
+                        class="flex w-full cursor-pointer items-center gap-3 text-left"
+                      >
+                        <div
+                          class="w-10 h-14 rounded-md overflow-hidden bg-slate-100 border border-slate-200 shrink-0 shadow-2xs dark:bg-slate-800 dark:border-slate-700"
+                        >
+                          <img
+                            [src]="book.portadaUrl"
+                            appBookCoverFallback
+                            [alt]="book.titulo"
+                            class="w-full h-full object-cover"
+                          />
+                        </div>
+                        <div class="min-w-0">
+                          <h4
+                            class="font-bold text-slate-900 line-clamp-1 hover:text-indigo-600 transition-colors dark:text-slate-100 dark:hover:text-indigo-400"
+                          >
+                            {{ book.titulo }}
+                          </h4>
+                          <p
+                            class="text-[11px] text-slate-500 line-clamp-1 mt-0.5 dark:text-slate-400"
+                          >
+                            {{ book.autor }}
+                          </p>
+                          <div
+                            class="flex items-center gap-2 mt-1 text-[10px] text-slate-400 dark:text-slate-500"
+                          >
+                            <span>{{ book.editorial }}</span>
+                            <span>·</span>
+                            <span>{{ book.anioPublicacion }}</span>
+                            <span>·</span>
+                            <span
+                              class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono dark:bg-slate-800 dark:text-slate-300"
+                            >
+                              {{ book.categoria ?? 'Acervo General' }}
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                    </td>
+
+                    <!-- Signatura / Ubicación (solo datos reales) -->
+                    <td class="p-4 whitespace-nowrap">
+                      @if (book.dewey) {
+                        <div
+                          class="font-mono font-bold text-indigo-700 text-[11px] dark:text-indigo-400"
+                        >
+                          {{ book.dewey }}
+                        </div>
+                      }
+                      <div
+                        class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1 dark:text-slate-400"
+                      >
+                        <i
+                          class="pi pi-map-marker text-[10px] text-slate-400 dark:text-slate-500"
+                        ></i>
+                        @if (book.ubicacionPasillo || book.ubicacionEstante) {
+                          <span>
+                            {{ book.ubicacionPasillo ?? '—' }} ·
+                            {{ book.ubicacionEstante ?? '—' }}
+                          </span>
+                        } @else {
+                          <span>Ubicación en la ficha</span>
+                        }
+                      </div>
+                    </td>
+
+                    <!-- Copias con Barra de Progreso -->
+                    <td class="p-4 whitespace-nowrap">
+                      <div class="flex items-center gap-2">
+                        <span
+                          class="font-mono font-bold text-slate-900 text-xs dark:text-slate-100"
+                        >
+                          {{ book.availableCopies }} / {{ book.totalCopies }} disp.
+                        </span>
+                      </div>
+                      <div
+                        class="w-24 bg-slate-100 h-1.5 rounded-full overflow-hidden mt-1.5 dark:bg-slate-800"
+                      >
+                        <div
+                          class="h-full rounded-full transition-all"
+                          [class.bg-emerald-500]="book.availableCopies > 0"
+                          [class.bg-purple-500]="book.availableCopies === 0"
+                          [style.width.%]="
+                            book.totalCopies > 0
+                              ? (book.availableCopies / book.totalCopies) * 100
+                              : 0
+                          "
+                        ></div>
+                      </div>
+                    </td>
+
+                    <!-- Estado de Acervo -->
+                    <td class="p-4 whitespace-nowrap">
+                      @if (book.estadoEtiqueta === 'DISPONIBLE') {
+                        <span
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70"
+                        >
+                          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                          DISPONIBLE
+                        </span>
+                      } @else if (book.estadoEtiqueta === 'STOCK_BAJO') {
+                        <span
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/70"
+                        >
+                          <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                          STOCK BAJO
+                        </span>
+                      } @else if (book.estadoEtiqueta === 'EN_PRESTAMO') {
+                        <span
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800/70"
+                        >
+                          <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+                          EN PRÉSTAMO
+                        </span>
+                      } @else {
+                        <span
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/70"
+                        >
+                          <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                          RESTRINGIDO
+                        </span>
+                      }
+                    </td>
+
+                    <!-- Acciones -->
+                    <td class="p-4 text-right whitespace-nowrap">
+                      <div class="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          (click)="openBookDetail(book)"
+                          class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-indigo-300 hover:text-indigo-600 text-slate-700 font-semibold text-[11px] transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-500 dark:hover:text-indigo-400"
+                          title="Ver ficha y ubicación del libro"
+                        >
+                          Ver detalle
+                        </button>
+                        <button
+                          type="button"
+                          (click)="openStatusModal(book)"
+                          class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-700 font-semibold text-[11px] transition-colors cursor-pointer dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300"
+                          title="Actualizar estado de ejemplar"
+                        >
+                          Modificar
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="7" class="p-12 text-center text-slate-500 dark:text-slate-400">
+                      <div class="space-y-3">
+                        <i class="pi pi-server text-3xl text-slate-400 dark:text-slate-500"></i>
+                        <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                          No hay libros registrados en el inventario.
+                        </p>
+                        <p class="text-[11px] text-slate-400 max-w-sm mx-auto dark:text-slate-500">
+                          Utiliza el botón de alta para registrar el primer libro y generar sus
+                          copias físicas en el acervo.
+                        </p>
+                        <button
+                          type="button"
+                          (click)="openNewBookModal()"
+                          class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer dark:bg-indigo-600 dark:hover:bg-indigo-500"
+                        >
+                          <i class="pi pi-plus text-xs"></i>
+                          <span>Registrar Primer Título</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Paginador dinámico del Inventario General -->
+          <div
+            class="border-t border-slate-200/80 bg-slate-50/70 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 dark:border-slate-800 dark:bg-slate-800/40"
+          >
+            <div class="text-xs text-slate-500 dark:text-slate-400">
+              Mostrando
+              <strong class="font-mono text-slate-900 dark:text-slate-100">{{
+                inventoryFirstItem()
+              }}</strong>
+              a
+              <strong class="font-mono text-slate-900 dark:text-slate-100">{{
+                inventoryLastItem()
+              }}</strong>
+              de
+              <strong class="font-mono text-slate-900 dark:text-slate-100">{{
+                catalogService.totalItems()
+              }}</strong>
+              títulos · Página
+              <strong class="font-mono text-slate-900 dark:text-slate-100">{{
+                catalogService.currentPage()
+              }}</strong>
+              de
+              <strong class="font-mono text-slate-900 dark:text-slate-100">{{
+                catalogService.totalPages()
+              }}</strong>
+            </div>
+
+            <div
+              class="flex items-center gap-1"
+              role="navigation"
+              aria-label="Paginación inventario"
+            >
+              <button
+                type="button"
+                (click)="catalogService.setPage(catalogService.currentPage() - 1)"
+                [disabled]="catalogService.currentPage() <= 1"
+                class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                <i class="pi pi-chevron-left text-[10px] mr-1" aria-hidden="true"></i>
+                Anterior
+              </button>
+
+              @for (p of inventoryPageNumbers(); track p) {
+                <button
+                  type="button"
+                  (click)="catalogService.setPage(p)"
+                  [class]="
+                    catalogService.currentPage() === p
+                      ? 'w-8 h-8 rounded-lg border border-slate-900 bg-slate-900 text-white font-mono text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer dark:border-indigo-500 dark:bg-indigo-600'
+                      : 'w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 font-mono text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                  "
+                >
+                  {{ p }}
+                </button>
+              }
+
+              <button
+                type="button"
+                (click)="catalogService.setPage(catalogService.currentPage() + 1)"
+                [disabled]="catalogService.currentPage() >= catalogService.totalPages()"
+                class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                Siguiente
+                <i class="pi pi-chevron-right text-[10px] ml-1" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- ==================== VISTA 1B: DETALLE DE LIBRO (EMBEBIDO EN DASHBOARD) ==================== -->
+      @if (activeSection() === 'DETALLE_LIBRO' && selectedDetailBookId()) {
+        <app-book-detail-page
+          [embedded]="true"
+          [bookId]="selectedDetailBookId()"
+          (backRequested)="closeBookDetail()"
+          (bookSelected)="selectedDetailBookId.set($event)"
+        />
+      }
+
+      <!-- ==================== VISTA 2: ALTA DE MATERIAL (CON SIDEBAR) ==================== -->
+      @if (activeSection() === 'ALTA_MATERIAL') {
+        <app-book-ingestion-page
+          [embedded]="true"
+          (returnToInventory)="activeSection.set('INVENTARIO')"
+        />
+      }
+
+      <!-- ==================== VISTA 3: MOSTRADOR (CIRCULACIÓN) ==================== -->
+      @if (activeSection() === 'VALIDAR_AUTOPRESTAMO') {
+        <app-validar-autoprestamo />
+      }
+
+      @if (activeSection() === 'MOSTRADOR') {
+        <app-mostrador-page />
+      }
+
+      <!-- ==================== VISTA 6: MULTAS Y ADEUDOS ==================== -->
+      @if (activeSection() === 'MULTAS') {
+        <app-multas-panel />
+      }
+
+      <!-- ==================== VISTA 7: CONFIGURACIÓN ==================== -->
+      @if (activeSection() === 'CONFIG') {
+        <div class="space-y-6">
+          <app-mfa-seguridad-card />
+          <app-pregunta-seguridad-card />
+          <app-sesiones-activas />
+          <app-configuracion-tarifas />
+        </div>
+      }
+
+      <!-- ==================== VISTA 8: BUFFER Y MODO OFFLINE ==================== -->
+      @if (activeSection() === 'BUFFER_LOCAL') {
+        <app-sync-panel />
+      }
+
+      <!-- ==================== VISTA 5: USUARIOS Y CARNETS ==================== -->
+      @if (activeSection() === 'ALUMNOS') {
+        <app-padron-page />
+      }
+
+      <!-- ==================== VISTA 4: SEDES Y EJEMPLARES ==================== -->
+      @if (activeSection() === 'SEDES') {
+        <app-ejemplares-sedes (ejemplarActualizado)="catalogService.loadFromApi()" />
+      }
+    </main>
+  </div>
+</div>
+
+<!-- ==================== MODAL: ACTUALIZAR ESTADO DE EJEMPLAR ==================== -->
+<p-dialog
+  [(visible)]="showStatusDialog"
+  [modal]="true"
+  [dismissableMask]="true"
+  [style]="{ width: '92vw', maxWidth: '520px' }"
+  [draggable]="false"
+  [resizable]="false"
+  header="Modificar Disponibilidad y Estado de Ejemplar"
+>
+  @if (targetBookForStatus(); as book) {
+    <form [formGroup]="updateStatusForm" (ngSubmit)="submitStatusUpdate()" class="space-y-4 pt-2">
+      <div
+        class="p-3 bg-slate-50 rounded-xl border border-slate-200 dark:bg-slate-800/70 dark:border-slate-700"
+      >
+        <h4 class="text-xs font-bold text-slate-900 dark:text-slate-100">{{ book.titulo }}</h4>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">
+          {{ book.autor }}
+          @if (book.dewey) {
+            · Signatura: {{ book.dewey }}
+          }
+        </p>
+      </div>
+
+      <div>
+        <label
+          for="selectedCopy"
+          class="block text-xs font-bold text-slate-700 mb-1 dark:text-slate-200"
+        >
+          Ejemplar a modificar *
+        </label>
+        @if (loadingCopies()) {
+          <div class="flex items-center gap-2 text-[11px] text-slate-500 py-2 dark:text-slate-400">
+            <i class="pi pi-spin pi-spinner text-indigo-600 dark:text-indigo-400"></i>
+            Consultando ejemplares del título...
+          </div>
+        } @else if (bookCopies().length === 0) {
+          <div
+            class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 dark:bg-amber-950/50 dark:border-amber-800/70 dark:text-amber-300"
+          >
+            No se pudo consultar el desglose de ejemplares. Verifica tu conexión e inténtalo de
+            nuevo.
+          </div>
+        } @else {
+          <select
+            id="selectedCopy"
+            [ngModel]="selectedCopyId()"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="onCopySelected($event)"
+            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+          >
+            <option value="" disabled>Selecciona un ejemplar...</option>
+            @for (copy of bookCopies(); track copy.id) {
+              <option [value]="copy.id">
+                {{ copy.codigoInventario }} · {{ copy.estado }} · {{ copy.pasillo }} /
+                {{ copy.estante }}
+              </option>
+            }
+          </select>
+        }
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <span class="block text-xs font-bold text-slate-700 mb-1 dark:text-slate-200"
+            >Disponibilidad</span
+          >
+          <select
+            formControlName="estado"
+            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+          >
+            <option value="DISPONIBLE">Disponible en Sala</option>
+            <option value="PRESTADO">En Préstamo</option>
+            <option value="SOLO_SALA">Solo Consulta en Sala</option>
+            <option value="EN_REPARACION">En Reparación</option>
+            <option value="EXTRAVIADO">Extraviado</option>
+            <option value="BAJA">Dado de Baja</option>
+          </select>
+        </div>
+
+        <div>
+          <span class="block text-xs font-bold text-slate-700 mb-1 dark:text-slate-200">
+            Observaciones de Condición
+            @if (requiresObservations()) {
+              <span class="text-rose-600">*</span>
+            }
+          </span>
+          <input
+            type="text"
+            formControlName="observacionesCondicion"
+            placeholder="Estado de pasta, hojas o lomo"
+            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100 dark:placeholder:text-slate-400"
+          />
+          @if (
+            updateStatusForm.get('observacionesCondicion')?.touched &&
+            updateStatusForm.hasError('observacionRequerida')
+          ) {
+            <p class="text-[11px] text-rose-600 mt-1 dark:text-rose-400">
+              Justifica el motivo de la baja o reparación.
+            </p>
+          }
+        </div>
+
+        <div>
+          <span class="block text-xs font-bold text-slate-700 mb-1 dark:text-slate-200"
+            >Pasillo</span
+          >
+          <input
+            type="text"
+            formControlName="pasillo"
+            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+          />
+        </div>
+
+        <div>
+          <span class="block text-xs font-bold text-slate-700 mb-1 dark:text-slate-200"
+            >Estante</span
+          >
+          <input
+            type="text"
+            formControlName="estante"
+            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+          />
+        </div>
+
+        <div>
+          <span class="block text-xs font-bold text-slate-700 mb-1 dark:text-slate-200"
+            >Nivel / Repisa</span
+          >
+          <input
+            type="text"
+            formControlName="nivelRepisa"
+            class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-hidden dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
+          />
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-slate-200 flex justify-end gap-2 dark:border-slate-800">
+        <button
+          type="button"
+          (click)="showStatusDialog.set(false)"
+          class="cursor-pointer px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          [disabled]="loadingCopies() || !selectedCopyId()"
+          class="cursor-pointer px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Guardar Cambios
+        </button>
+      </div>
+    </form>
+  }
+</p-dialog>
+
+<!-- ==================== MODAL: IMPORTAR MARC21 / CSV ==================== -->
+<p-dialog
+  [(visible)]="showImportDialog"
+  [modal]="true"
+  [dismissableMask]="true"
+  [style]="{ width: '92vw', maxWidth: '500px' }"
+  header="Importar Catálogo (MARC21 / CSV)"
+>
+  <div class="p-6 text-center space-y-4">
+    <div
+      class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto dark:bg-indigo-950/60 dark:text-indigo-300"
+    >
+      <i class="pi pi-upload text-2xl"></i>
+    </div>
+    <div>
+      <h4 class="text-sm font-bold text-slate-900 dark:text-slate-100">
+        Arrastra tu archivo MARC21 o CSV
+      </h4>
+      <p class="text-xs text-slate-500 mt-1 dark:text-slate-400">
+        Formato admitido: .mrc, .xml (MARCXML) o .csv con columnas de catálogo.
+      </p>
+    </div>
+    <div
+      class="p-4 rounded-xl border-2 border-dashed border-slate-300 hover:border-indigo-400 bg-slate-50 transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-800/50 dark:hover:border-indigo-500"
+    >
+      <span class="text-xs text-slate-600 font-medium dark:text-slate-300"
+        >Seleccionar archivo desde el equipo</span
+      >
+    </div>
+  </div>
+</p-dialog>

@@ -1,0 +1,1345 @@
+<div
+  [class]="
+    !embedded()
+      ? 'min-h-screen bg-[#f8f9fa] dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans relative selection:bg-[#1e3a8a] selection:text-white flex flex-col justify-between pb-28'
+      : 'text-slate-800 dark:text-slate-100 font-sans relative selection:bg-[#1e3a8a] selection:text-white flex flex-col justify-between pb-28'
+  "
+>
+  @if (!embedded()) {
+    <!-- Background Ambient Mesh -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
+      <div
+        class="absolute -top-24 right-1/4 w-[600px] h-[400px] rounded-full bg-blue-100/50 blur-[130px] dark:bg-blue-900/20"
+      ></div>
+      <div
+        class="absolute bottom-10 left-10 w-[500px] h-[400px] rounded-full bg-indigo-100/60 blur-[140px] dark:bg-indigo-900/25"
+      ></div>
+    </div>
+
+    <!-- Header Sticky Navigation (Modo Standalone) -->
+    <header
+      class="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-slate-200/80 px-4 sm:px-8 py-3.5 shadow-2xs dark:bg-slate-900/90 dark:border-slate-800"
+    >
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button
+            pRipple
+            type="button"
+            (click)="navigateBack()"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200/80 transition-colors flex items-center gap-1.5 cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200"
+          >
+            <svg
+              class="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+            <span>Volver [F3]</span>
+          </button>
+          <span class="text-slate-300 font-light dark:text-slate-700">|</span>
+          <div class="flex items-baseline gap-2">
+            <h1
+              class="font-display text-xl font-semibold text-slate-900 tracking-tight dark:text-slate-100"
+            >
+              Alta de Nuevo Material Bibliográfico
+            </h1>
+            <span
+              class="font-mono text-[10px] font-bold text-indigo-700 uppercase px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 hidden sm:inline-block dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/70"
+            >
+              Catalogación e Inducción Física
+            </span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <app-theme-toggle variant="pill" />
+          <span
+            class="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70"
+          >
+            <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+            MODO INDIVIDUAL (ISBNDB / GOOGLE)
+          </span>
+          @if (currentUser(); as user) {
+            <div class="text-right hidden lg:block">
+              <p class="text-xs font-bold text-slate-900 leading-tight dark:text-slate-100">
+                {{ user.nombre }} {{ user.apellidos }}
+              </p>
+              <p class="text-[11px] text-slate-500 font-mono dark:text-slate-400">
+                {{ user.rol }}
+              </p>
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+  } @else {
+    <!-- Breadcrumb Header cuando está incorporado con el Sidebar del Dashboard -->
+    <div
+      class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 mb-2 dark:border-slate-800"
+    >
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <span
+            class="text-[10px] font-mono font-bold tracking-wider text-indigo-600 uppercase dark:text-indigo-400"
+          >
+            Módulo de Catálogo / Alta de Material
+          </span>
+          <span
+            class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hidden sm:inline-block dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70"
+          >
+            Modo Individual (ISBNdb / Google Books)
+          </span>
+        </div>
+        <h2
+          class="text-2xl sm:text-3xl font-serif font-bold text-slate-900 tracking-tight dark:text-slate-100"
+        >
+          Alta de Nuevo Material Bibliográfico
+        </h2>
+        <p class="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
+          Ingreso de títulos, captura fotográfica de cubiertas y asignación topográfica Dewey.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          pRipple
+          type="button"
+          (click)="navigateBack()"
+          class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 shadow-2xs transition-all flex items-center gap-2 cursor-pointer active:scale-95 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200"
+        >
+          <svg
+            class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+          <span>Volver al Inventario [F3]</span>
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Main Content Container -->
+  <main
+    [class.max-w-7xl]="!embedded()"
+    [class.mx-auto]="!embedded()"
+    [class.px-4]="!embedded()"
+    [class.sm:px-8]="!embedded()"
+    [class.py-6]="!embedded()"
+    class="w-full relative z-10 flex-1 space-y-6"
+  >
+    <!-- Toast Notification Banner -->
+    @if (toastMessage(); as toast) {
+      <div
+        data-testid="toast-banner"
+        class="p-4 rounded-2xl border text-xs font-medium flex items-center justify-between shadow-xs transition-all animate-fade-in"
+        [class]="
+          toast.type === 'success'
+            ? 'bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-950/50 dark:border-emerald-800/70 dark:text-emerald-200'
+            : toast.type === 'info'
+              ? 'bg-blue-50 border-blue-200 text-blue-900 dark:bg-blue-950/50 dark:border-blue-800/70 dark:text-blue-200'
+              : 'bg-rose-50 border-rose-200 text-rose-900 dark:bg-rose-950/50 dark:border-rose-800/70 dark:text-rose-200'
+        "
+      >
+        <div class="flex items-center gap-2.5">
+          <span
+            data-testid="toast-etiqueta"
+            class="font-bold uppercase tracking-wider text-[10px] px-2 py-0.5 rounded bg-white/70 dark:bg-slate-900/70"
+          >
+            {{ etiquetasToast[toast.type] }}
+          </span>
+          <span>{{ toast.text }}</span>
+        </div>
+        <button
+          type="button"
+          (click)="toastMessage.set(null)"
+          class="text-slate-400 hover:text-slate-700 cursor-pointer dark:hover:text-slate-200"
+        >
+          ✕
+        </button>
+      </div>
+    }
+
+    <!-- 1. BARRA SUPERIOR DE ESCÁNER & CONSULTA ISBN -->
+    <section
+      class="liquid-glass rounded-3xl p-5 border border-white/90 shadow-sm relative overflow-hidden dark:border-slate-800 dark:bg-slate-900/90"
+    >
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex-1 space-y-1">
+          <label
+            for="isbnInput"
+            class="block font-mono text-[11px] font-bold text-[#1e3a8a] uppercase tracking-wider dark:text-indigo-400"
+          >
+            // ESCÁNER DE CÓDIGO DE BARRAS / CONSULTA ISBN
+          </label>
+          <div class="flex flex-col sm:flex-row items-center gap-3">
+            <div class="relative w-full sm:w-96">
+              <input
+                id="isbnInput"
+                #isbnField
+                type="text"
+                [value]="isbnInput()"
+                (input)="onIsbnInput($event)"
+                (keydown.enter)="consultarIsbn()"
+                placeholder="Escanee o ingrese ISBN-10 / 13 (ej. 978-0134494166)"
+                class="w-full pl-10 pr-20 py-2.5 rounded-2xl border border-indigo-200 bg-white/90 text-sm font-mono text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 shadow-2xs transition-all dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-indigo-400 dark:focus:ring-indigo-900/40"
+              />
+              <svg
+                class="w-5 h-5 text-indigo-500 absolute left-3 top-1/2 -translate-y-1/2 dark:text-indigo-400"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"
+                />
+                <rect width="10" height="6" x="7" y="9" rx="1" />
+              </svg>
+
+              @if (isbnInput()) {
+                <button
+                  type="button"
+                  (click)="isbnInput.set('')"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded-full transition-colors cursor-pointer dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"
+                >
+                  LIMPIAR
+                </button>
+              }
+            </div>
+
+            <button
+              pRipple
+              type="button"
+              (click)="consultarIsbn()"
+              [disabled]="isLoading()"
+              class="w-full sm:w-auto px-5 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs shadow-sm flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+            >
+              @if (isLoading()) {
+                <span
+                  class="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin"
+                ></span>
+                <span>Consultando...</span>
+              } @else {
+                <svg
+                  class="w-4 h-4 text-indigo-300"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <span>Consultar Metadatos</span>
+              }
+            </button>
+
+            <button
+              pRipple
+              type="button"
+              (click)="openOpticalScanner()"
+              class="w-full sm:w-auto px-4 py-2.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs border border-indigo-200 flex items-center justify-center gap-2 transition-all cursor-pointer dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 dark:text-indigo-300 dark:border-indigo-800/70"
+            >
+              <svg
+                class="w-4 h-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+              <span>Lector Óptico [F7]</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Indicadores de estado API -->
+        <div class="flex items-center gap-3 self-end lg:self-center">
+          @if (apiStatus(); as status) {
+            <div
+              class="px-3 py-1.5 rounded-2xl bg-white/90 border border-slate-200 shadow-2xs font-mono text-[11px] dark:bg-slate-800 dark:border-slate-700"
+            >
+              <span class="text-slate-400 block text-[9px] uppercase dark:text-slate-500"
+                >Fuente de Datos:</span
+              >
+              <span class="font-bold text-slate-800 dark:text-slate-100"
+                >{{ status.source }} ({{ status.latencyMs }}ms)</span
+              >
+            </div>
+          } @else {
+            <div
+              class="px-3 py-1.5 rounded-2xl bg-white/70 border border-slate-200/80 font-mono text-[11px] text-slate-400 dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-400"
+            >
+              ● Servicios Activos: Google Books / OpenLibrary
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Fallback Callout Banner (Modo Alta Manual) -->
+    @if (isManualMode()) {
+      <div
+        class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium flex items-start gap-3 shadow-2xs animate-fade-in dark:bg-amber-950/50 dark:border-amber-800/70 dark:text-amber-200"
+      >
+        <span
+          class="p-2 rounded-xl bg-amber-100 text-amber-800 font-bold shrink-0 dark:bg-amber-900/60 dark:text-amber-200"
+          >⚠️</span
+        >
+        <div>
+          <p class="font-bold text-amber-950 text-sm dark:text-amber-100">
+            No se encontraron metadatos para el ISBN ingresado (o no cuenta con ISBN).
+          </p>
+          <p class="text-amber-800 mt-0.5 dark:text-amber-300">
+            El formulario se ha configurado en modo de <strong>Captura Manual</strong> (RF-07).
+            Puede ingresar el título, autores, editorial y adjuntar o capturar la portada
+            directamente.
+          </p>
+        </div>
+      </div>
+    }
+
+    <!-- 2. FORMULARIO PRINCIPAL EN DOS COLUMNAS -->
+    <form
+      [formGroup]="bookForm"
+      (ngSubmit)="onSubmit()"
+      class="grid grid-cols-1 lg:grid-cols-12 gap-6"
+    >
+      <!-- COLUMNA IZQUIERDA: REGISTRO VISUAL (4 COLS) -->
+      <div class="lg:col-span-4 space-y-5">
+        <div
+          class="bg-white/90 rounded-3xl p-6 border border-slate-200/80 shadow-xs flex flex-col items-center dark:bg-slate-900 dark:border-slate-800"
+        >
+          <div
+            class="w-full flex items-center justify-between pb-3 border-b border-slate-100 mb-4 dark:border-slate-800"
+          >
+            <h3 class="text-xs font-mono font-bold text-slate-600 uppercase dark:text-slate-300">
+              Portada del Libro (Aspect 2:3)
+            </h3>
+            @if (bookForm.get('extraidoDeApi')?.value) {
+              <span
+                class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70"
+              >
+                Carátula de API
+              </span>
+            } @else {
+              <span
+                class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/70"
+              >
+                Captura Manual
+              </span>
+            }
+          </div>
+
+          <!-- Portada Box -->
+          <div
+            class="relative w-48 h-68 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-300 overflow-hidden flex flex-col items-center justify-center shadow-md group transition-all hover:border-indigo-400 dark:bg-slate-800 dark:border-slate-700 dark:hover:border-indigo-500"
+          >
+            @if (coverPreviewSrc(); as cover) {
+              <img
+                [src]="cover | archivoUrl"
+                alt="Portada del libro"
+                referrerpolicy="no-referrer"
+                (error)="onCoverPreviewError()"
+                (load)="onCoverPreviewLoad($event)"
+                class="w-full h-full object-cover transition-transform group-hover:scale-105"
+              />
+              <div
+                class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2"
+              >
+                <button
+                  type="button"
+                  (click)="openCoverModal()"
+                  class="p-2 rounded-xl bg-white text-slate-900 text-xs font-semibold shadow-lg hover:bg-slate-100 cursor-pointer"
+                >
+                  Cambiar
+                </button>
+                <button
+                  type="button"
+                  (click)="removeCover()"
+                  class="p-2 rounded-xl bg-rose-600 text-white text-xs font-semibold shadow-lg hover:bg-rose-700 cursor-pointer"
+                >
+                  Eliminar
+                </button>
+              </div>
+            } @else {
+              <div class="text-center p-4">
+                <svg
+                  class="w-12 h-12 mx-auto text-slate-400 mb-2 group-hover:text-indigo-500 transition-colors dark:text-slate-500"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+                  <circle cx="9" cy="9" r="2" />
+                  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+                </svg>
+                <p class="text-xs font-bold text-slate-600 dark:text-slate-300">
+                  Sin carátula asignada
+                </p>
+                <p class="text-[11px] text-slate-400 mt-0.5 dark:text-slate-500">
+                  Suba una imagen o use la cámara
+                </p>
+              </div>
+            }
+          </div>
+
+          @if (coverPreviewFailed()) {
+            <p
+              role="status"
+              data-testid="cover-preview-error-notice"
+              class="mt-3 w-full rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-center text-[11px] font-medium text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+              No se pudo cargar la portada del proveedor; puedes subir o capturar una.
+            </p>
+          }
+
+          <!-- Botones de Acción de Portada -->
+          <div class="w-full grid grid-cols-2 gap-2.5 mt-5">
+            <button
+              type="button"
+              (click)="openCoverModal()"
+              class="w-full py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700"
+            >
+              <svg
+                class="w-3.5 h-3.5 text-slate-600 dark:text-slate-300"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              <span>Cargar Imagen</span>
+            </button>
+
+            <button
+              type="button"
+              (click)="openCoverModal('WEBCAM')"
+              class="w-full py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs border border-indigo-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 dark:text-indigo-300 dark:border-indigo-800/70"
+            >
+              <svg
+                class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+              <span>Foto WebCam</span>
+            </button>
+          </div>
+
+          <!-- Metadatos de control técnico -->
+          <div
+            class="w-full mt-5 pt-4 border-t border-slate-100 space-y-2 text-xs font-mono text-slate-500 dark:border-slate-800 dark:text-slate-400"
+          >
+            <div class="flex justify-between">
+              <span>ISBN-13:</span>
+              <span class="font-bold text-slate-800 dark:text-slate-200">{{
+                bookForm.get('isbn')?.value || 'N/A'
+              }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span>ISBN-10:</span>
+              <span class="font-bold text-slate-800 dark:text-slate-200">{{
+                bookForm.get('isbn10')?.value || 'N/A'
+              }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Extraído de API:</span>
+              <span
+                class="font-bold"
+                [class.text-emerald-700]="bookForm.get('extraidoDeApi')?.value"
+                [class.dark:text-emerald-400]="bookForm.get('extraidoDeApi')?.value"
+              >
+                {{ bookForm.get('extraidoDeApi')?.value ? 'SÍ (Automático)' : 'NO (Manual)' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUMNA DERECHA: METADATOS BIBLIOGRÁFICOS (8 COLS) -->
+      <div
+        class="lg:col-span-8 bg-white/90 rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-5 dark:bg-slate-900 dark:border-slate-800"
+      >
+        <div
+          class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800"
+        >
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 tracking-tight dark:text-slate-100">
+              Información Bibliográfica
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Metadatos del libro para el catálogo general
+            </p>
+          </div>
+          <span class="text-xs font-mono text-slate-400 dark:text-slate-500"
+            >* Campos obligatorios</span
+          >
+        </div>
+
+        <!-- Título Principal & Subtítulo -->
+        <div class="space-y-4">
+          <div>
+            <label
+              for="titulo"
+              class="block font-mono text-[11px] font-bold text-slate-700 uppercase mb-1 dark:text-slate-200"
+            >
+              Título Principal *
+            </label>
+            <input
+              id="titulo"
+              type="text"
+              formControlName="titulo"
+              (input)="autoSuggestSignatura()"
+              placeholder="Ej. Clean Code: A Handbook of Agile Software Craftsmanship"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] text-base font-bold text-slate-900 focus:bg-white focus:border-indigo-600 focus:outline-none transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+            />
+            @if (bookForm.get('titulo')?.touched && bookForm.get('titulo')?.invalid) {
+              <p class="text-[11px] text-rose-600 mt-1 dark:text-rose-400">
+                El título principal es obligatorio.
+              </p>
+            }
+          </div>
+
+          <div>
+            <label
+              for="subtitulo"
+              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
+            >
+              Subtítulo / Mención Paralela
+            </label>
+            <input
+              id="subtitulo"
+              type="text"
+              formControlName="subtitulo"
+              placeholder="Ej. Manual de estilo para el desarrollo ágil de software"
+              class="w-full px-4 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-sans text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+            />
+          </div>
+        </div>
+
+        <!-- Lista Interactiva de Autores -->
+        <div
+          class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3 dark:bg-slate-800/60 dark:border-slate-700"
+        >
+          <span
+            class="block font-mono text-[11px] font-bold text-slate-700 uppercase dark:text-slate-200"
+          >
+            Autores y Responsabilidad Editorial
+          </span>
+
+          <!-- Registered Authors Chips -->
+          <div class="flex flex-wrap gap-2">
+            @for (autor of authorsList(); track $index) {
+              <div
+                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium border shadow-2xs bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-700"
+              >
+                <button
+                  type="button"
+                  (click)="setPrimaryAuthor($index)"
+                  class="cursor-pointer"
+                  [title]="autor.esPrincipal ? 'Autor Principal' : 'Hacer Autor Principal'"
+                >
+                  @if (autor.esPrincipal) {
+                    <span
+                      class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300"
+                    >
+                      Autor [aut]
+                    </span>
+                  } @else {
+                    <span
+                      class="px-1.5 py-0.5 rounded text-[9px] font-mono bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700"
+                    >
+                      Coautor
+                    </span>
+                  }
+                </button>
+                <span class="font-bold text-slate-800 dark:text-slate-100">{{
+                  autor.nombreCompleto
+                }}</span>
+                <button
+                  type="button"
+                  (click)="removeAuthor($index)"
+                  class="text-slate-400 hover:text-rose-600 cursor-pointer text-xs ml-1 dark:hover:text-rose-400"
+                >
+                  ✕
+                </button>
+              </div>
+            } @empty {
+              <p class="text-xs text-slate-400 italic dark:text-slate-500">
+                No hay autores registrados todavía.
+              </p>
+            }
+          </div>
+
+          <!-- Form para agregar nuevo coautor -->
+          <div class="flex items-center gap-2 pt-2">
+            <input
+              #newAuthorInput
+              type="text"
+              placeholder="Nombre del autor o entidad..."
+              class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:border-indigo-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              (keydown.enter)="$event.preventDefault(); addAuthor(newAuthorInput)"
+            />
+            <button
+              type="button"
+              (click)="addAuthor(newAuthorInput)"
+              class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-2xs flex items-center gap-1 cursor-pointer"
+            >
+              <span>+ Coautor</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Grid Responsive con Editorial, Año, Edición, Idioma, Páginas -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          <div>
+            <label
+              for="editorial"
+              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
+            >
+              Editorial / Publicador
+            </label>
+            <input
+              id="editorial"
+              type="text"
+              formControlName="editorial"
+              placeholder="Ej. Pearson Prentice Hall"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+            />
+          </div>
+
+          <div>
+            <label
+              for="anioPublicacion"
+              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
+            >
+              Año Publicación
+            </label>
+            <input
+              id="anioPublicacion"
+              type="number"
+              formControlName="anioPublicacion"
+              placeholder="Ej. 2022"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-mono text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+            />
+          </div>
+
+          <div>
+            <label
+              for="edicion"
+              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
+            >
+              Edición
+            </label>
+            <input
+              id="edicion"
+              type="text"
+              formControlName="edicion"
+              placeholder="Ej. 1ra Edición"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+            />
+          </div>
+
+          <div>
+            <label
+              for="idioma"
+              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
+            >
+              Idioma
+            </label>
+            <select
+              id="idioma"
+              formControlName="idioma"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+            >
+              <option value="Español">Español</option>
+              <option value="Inglés">Inglés</option>
+              <option value="Francés">Francés</option>
+              <option value="Alemán">Alemán</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+
+          <div>
+            <label
+              for="numeroPaginas"
+              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
+            >
+              Nº de Páginas
+            </label>
+            <input
+              id="numeroPaginas"
+              type="number"
+              formControlName="numeroPaginas"
+              placeholder="Ej. 464"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-mono text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+            />
+          </div>
+
+          <div>
+            <label
+              for="categoriaId"
+              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
+            >
+              Categoría Temática
+            </label>
+            <select
+              id="categoriaId"
+              formControlName="categoriaId"
+              (change)="autoSuggestSignatura()"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+            >
+              @for (cat of categorias; track cat.id) {
+                <option [value]="cat.id">{{ cat.nombre }}</option>
+              }
+            </select>
+          </div>
+
+          <div>
+            <label
+              for="costoEstimado"
+              class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
+            >
+              Costo por libro ($ MXN)
+            </label>
+            <input
+              id="costoEstimado"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              [attr.max]="costoMaximo"
+              step="0.01"
+              formControlName="costoEstimado"
+              placeholder="Ej. 450.00"
+              aria-describedby="costoEstimadoAyuda"
+              [attr.aria-invalid]="bookForm.get('costoEstimado')?.invalid"
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-mono text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+              [class.border-rose-400]="bookForm.get('costoEstimado')?.invalid"
+            />
+            @if (bookForm.get('costoEstimado')?.hasError('costoFueraDeRango')) {
+              <p
+                id="costoEstimadoAyuda"
+                data-testid="error-costo"
+                class="text-[11px] text-rose-600 mt-1 dark:text-rose-400"
+              >
+                El costo debe estar entre $0.00 y $50,000.00 MXN.
+              </p>
+            } @else if (bookForm.get('costoEstimado')?.hasError('costoDecimales')) {
+              <p
+                id="costoEstimadoAyuda"
+                data-testid="error-costo"
+                class="text-[11px] text-rose-600 mt-1 dark:text-rose-400"
+              >
+                Usa como máximo 2 decimales (centavos).
+              </p>
+            } @else {
+              <p
+                id="costoEstimadoAyuda"
+                class="text-[11px] text-slate-400 mt-1 dark:text-slate-500"
+              >
+                Se registra una vez por título. De $0 a $50,000.
+              </p>
+            }
+          </div>
+        </div>
+
+        <!-- Sinopsis / Descripción -->
+        <div>
+          <label
+            for="descripcion"
+            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
+          >
+            Sinopsis / Resumen Bibliográfico
+          </label>
+          <textarea
+            id="descripcion"
+            rows="4"
+            formControlName="descripcion"
+            placeholder="Ingrese un resumen del contenido o tabla de materias del libro..."
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-sans text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+          ></textarea>
+        </div>
+      </div>
+    </form>
+
+    <!-- 2.1 CONFIGURACIÓN DEL LOTE Y FORMATO DEL MATERIAL -->
+    <section
+      class="bg-white/90 rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-5 dark:bg-slate-900 dark:border-slate-800"
+    >
+      <div class="pb-4 border-b border-slate-100 dark:border-slate-800">
+        <h2 class="text-lg font-bold text-slate-900 tracking-tight dark:text-slate-100">
+          Configuración del Lote y Formato
+        </h2>
+        <p class="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
+          Define cuántos ejemplares se generarán.
+        </p>
+      </div>
+
+      <div [formGroup]="bookForm" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div>
+          <label
+            for="cantidadCopias"
+            class="block font-mono text-[11px] font-bold text-slate-700 uppercase mb-1 dark:text-slate-200"
+          >
+            Cantidad de Copias / Ejemplares *
+          </label>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              (click)="adjustCopies(-1)"
+              aria-label="Disminuir cantidad de copias"
+              class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200"
+            >
+              −
+            </button>
+            <input
+              id="cantidadCopias"
+              type="number"
+              min="1"
+              max="100"
+              formControlName="cantidadCopias"
+              class="w-24 px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-sm font-mono font-bold text-slate-900 text-center focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+            />
+            <button
+              type="button"
+              (click)="adjustCopies(1)"
+              aria-label="Aumentar cantidad de copias"
+              class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200"
+            >
+              +
+            </button>
+            <span class="text-[11px] text-slate-400 font-mono dark:text-slate-500">1 a 100</span>
+          </div>
+          @if (bookForm.get('cantidadCopias')?.touched && bookForm.get('cantidadCopias')?.invalid) {
+            <p class="text-[11px] text-rose-600 mt-1 dark:text-rose-400">
+              Ingresa un valor entre 1 y 100.
+            </p>
+          }
+        </div>
+
+        <div>
+          <span
+            class="block font-mono text-[11px] font-bold text-slate-700 uppercase mb-1 dark:text-slate-200"
+          >
+            Formato del Material
+          </span>
+          <div class="flex items-center gap-2.5">
+            <span
+              class="inline-flex items-center px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/70"
+            >
+              <i class="pi pi-book mr-1.5 text-[11px]" aria-hidden="true"></i>
+              FÍSICO
+            </span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">
+              Registro exclusivo para ejemplares físicos en acervo.
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SECCIÓN DE INDUCCIÓN FÍSICA DEL EJEMPLAR (INVENTARIO) -->
+    <section
+      class="bg-white/90 rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-5 dark:bg-slate-900 dark:border-slate-800"
+    >
+      <div
+        class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-2 dark:border-slate-800"
+      >
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-lg font-bold text-slate-900 tracking-tight dark:text-slate-100">
+              Inducción Física de Ejemplar (RF-06, RF-12)
+            </h2>
+            <span
+              class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800/70"
+            >
+              {{ esLoteMultiple() ? 'Lote de ejemplares' : 'Un ejemplar' }}
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5 dark:text-slate-400">
+            Signatura Dewey, modalidad de adquisición y ubicación en estantería
+          </p>
+        </div>
+      </div>
+
+      <div [formGroup]="bookForm" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div
+          data-testid="aviso-codigo-inventario"
+          class="rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-2.5 dark:border-indigo-900/70 dark:bg-indigo-950/40"
+        >
+          <span
+            class="block font-mono text-[11px] font-bold text-indigo-800 uppercase mb-0.5 dark:text-indigo-300"
+          >
+            Código de inventario
+          </span>
+          <p class="text-[11px] leading-snug text-indigo-900/80 dark:text-indigo-200/80">
+            Se genera automáticamente al guardar, uno por ejemplar:
+            <span class="font-mono font-bold">BTK-YYYY-XXXXXX</span>
+          </p>
+        </div>
+
+        <div>
+          <label
+            for="signaturaTopografica"
+            class="block font-mono text-[11px] font-bold text-slate-700 uppercase mb-1 dark:text-slate-200"
+          >
+            Signatura Topográfica *
+          </label>
+          <input
+            id="signaturaTopografica"
+            type="text"
+            formControlName="signaturaTopografica"
+            placeholder="Ej. QA76.73.C153 D76"
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#f8f9fa] font-mono text-sm font-bold text-slate-900 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+          />
+          @if (
+            bookForm.get('signaturaTopografica')?.touched &&
+            bookForm.get('signaturaTopografica')?.invalid
+          ) {
+            <p class="text-[11px] text-rose-600 mt-1 dark:text-rose-400">Requerido.</p>
+          }
+        </div>
+
+        <div>
+          <label
+            for="adquisicion"
+            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
+          >
+            Modo de Adquisición
+          </label>
+          <select
+            id="adquisicion"
+            formControlName="adquisicion"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+          >
+            <option value="COMPRA">COMPRA DIRECTA</option>
+            <option value="DONACION">DONACIÓN / CONVENIO</option>
+            <option value="OTRO">OTRO RECURSO</option>
+          </select>
+        </div>
+
+        <div>
+          <label
+            for="donadorOProveedor"
+            class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
+          >
+            Proveedor / Donador
+          </label>
+          <input
+            id="donadorOProveedor"
+            type="text"
+            formControlName="donadorOProveedor"
+            placeholder="Ej. Pearson Education S.A."
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+          />
+        </div>
+      </div>
+      <!-- Ubicación física del lote (misma para todos o individual por ejemplar) -->
+      <div
+        [formGroup]="bookForm"
+        data-testid="bloque-ubicacion"
+        class="space-y-4 border-t border-slate-100 pt-5 dark:border-slate-800"
+      >
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">
+              Ubicación en estantería *
+            </h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+              Elige una ubicación sugerida o escribe una nueva.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            @if (esLoteMultiple()) {
+              <div
+                role="group"
+                aria-label="Modo de ubicación del lote"
+                class="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+              >
+                <button
+                  type="button"
+                  data-testid="modo-misma"
+                  [attr.aria-pressed]="modoUbicacion() === 'MISMA'"
+                  (click)="setModoUbicacion('MISMA')"
+                  class="px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
+                  [class]="
+                    modoUbicacion() === 'MISMA'
+                      ? 'bg-white text-indigo-700 shadow-2xs dark:bg-slate-900 dark:text-indigo-300'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                  "
+                >
+                  Misma para todos
+                </button>
+                <button
+                  type="button"
+                  data-testid="modo-individual"
+                  [attr.aria-pressed]="modoUbicacion() === 'INDIVIDUAL'"
+                  (click)="setModoUbicacion('INDIVIDUAL')"
+                  class="px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
+                  [class]="
+                    modoUbicacion() === 'INDIVIDUAL'
+                      ? 'bg-white text-indigo-700 shadow-2xs dark:bg-slate-900 dark:text-indigo-300'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                  "
+                >
+                  Individual por ejemplar
+                </button>
+              </div>
+            }
+            <button
+              type="button"
+              data-testid="limpiar-ubicacion"
+              (click)="limpiarUbicacion()"
+              class="px-3 py-1.5 rounded-xl text-[11px] font-medium text-slate-500 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer dark:text-slate-400 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
+            >
+              Limpiar ubicación
+            </button>
+          </div>
+        </div>
+
+        @if (ubicaciones.recientes().length > 0 || ubicacionesFrecuentes().length > 0) {
+          <div class="space-y-2" data-testid="chips-ubicacion">
+            @if (ubicaciones.recientes().length > 0) {
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span
+                  class="font-mono text-[10px] font-bold uppercase text-slate-400 mr-1 dark:text-slate-500"
+                >
+                  Recientes
+                </span>
+                @for (u of ubicaciones.recientes(); track $index) {
+                  <button
+                    type="button"
+                    data-testid="chip-ubicacion-reciente"
+                    (click)="aplicarUbicacion(u)"
+                    class="px-2.5 py-1 rounded-full border border-indigo-200 bg-indigo-50 text-[11px] font-medium text-indigo-800 hover:bg-indigo-100 transition-colors cursor-pointer dark:border-indigo-800/70 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
+                  >
+                    {{ etiquetaUbicacion(u) }}
+                  </button>
+                }
+              </div>
+            }
+            @if (ubicacionesFrecuentes().length > 0) {
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span
+                  class="font-mono text-[10px] font-bold uppercase text-slate-400 mr-1 dark:text-slate-500"
+                >
+                  Más usadas
+                </span>
+                @for (u of ubicacionesFrecuentes(); track $index) {
+                  <button
+                    type="button"
+                    data-testid="chip-ubicacion-frecuente"
+                    (click)="aplicarUbicacion(u)"
+                    class="px-2.5 py-1 rounded-full border border-slate-200 bg-white text-[11px] font-medium text-slate-700 hover:border-indigo-300 hover:text-indigo-700 transition-colors cursor-pointer dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-indigo-700 dark:hover:text-indigo-300"
+                  >
+                    {{ etiquetaUbicacion(u) }}
+                    <span class="ml-1 font-mono text-[10px] text-slate-400">{{
+                      u.totalEjemplares
+                    }}</span>
+                  </button>
+                }
+              </div>
+            }
+            @if (modoUbicacion() === 'INDIVIDUAL') {
+              <p class="text-[11px] text-slate-400 dark:text-slate-500">
+                Al elegir una sugerencia se aplica a todos los ejemplares del lote.
+              </p>
+            }
+          </div>
+        }
+
+        @if (modoUbicacion() === 'MISMA') {
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label
+                for="pasillo"
+                class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
+              >
+                Pasillo *
+              </label>
+              <input
+                id="pasillo"
+                type="text"
+                formControlName="pasillo"
+                list="sugerencias-pasillos"
+                autocomplete="off"
+                maxlength="30"
+                placeholder="Ej. Pasillo A-02"
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+              />
+              @if (bookForm.get('pasillo')?.touched && bookForm.get('pasillo')?.invalid) {
+                <p class="text-[11px] text-rose-600 mt-1 dark:text-rose-400">Requerido.</p>
+              }
+            </div>
+
+            <div>
+              <label
+                for="estante"
+                class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
+              >
+                Estante / Mueble *
+              </label>
+              <input
+                id="estante"
+                type="text"
+                formControlName="estante"
+                list="sugerencias-estantes"
+                autocomplete="off"
+                maxlength="30"
+                placeholder="Ej. Estante 04"
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+              />
+              @if (bookForm.get('estante')?.touched && bookForm.get('estante')?.invalid) {
+                <p class="text-[11px] text-rose-600 mt-1 dark:text-rose-400">Requerido.</p>
+              }
+            </div>
+
+            <div>
+              <label
+                for="nivelRepisa"
+                class="block font-mono text-[11px] font-bold text-slate-600 uppercase mb-1 dark:text-slate-300"
+              >
+                Nivel / Repisa
+              </label>
+              <input
+                id="nivelRepisa"
+                type="text"
+                formControlName="nivelRepisa"
+                list="sugerencias-niveles"
+                autocomplete="off"
+                maxlength="30"
+                placeholder="Ej. Repisa 3 (Superior)"
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+              />
+            </div>
+          </div>
+        } @else {
+          <div formArrayName="ubicacionesEjemplares" class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">
+                {{ ubicacionesEjemplares.length }} ejemplares · una ubicación por copia
+              </span>
+              <button
+                type="button"
+                data-testid="copiar-primera"
+                (click)="copiarPrimeraATodos()"
+                class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-colors cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200"
+              >
+                Copiar ubicación del ejemplar 1 a todos
+              </button>
+            </div>
+
+            <div
+              class="max-h-96 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100 dark:border-slate-700 dark:divide-slate-800"
+            >
+              @for (fila of ubicacionesEjemplares.controls; track fila; let i = $index) {
+                <div
+                  [formGroupName]="i"
+                  data-testid="fila-ubicacion"
+                  class="grid grid-cols-[2.25rem_1fr_1fr] sm:grid-cols-[2.25rem_1fr_1fr_1fr_8rem] items-center gap-2 px-3 py-2"
+                >
+                  <span class="font-mono text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                    #{{ i + 1 }}
+                  </span>
+                  <input
+                    type="text"
+                    formControlName="pasillo"
+                    list="sugerencias-pasillos"
+                    autocomplete="off"
+                    maxlength="30"
+                    placeholder="Pasillo *"
+                    [attr.aria-label]="'Pasillo del ejemplar ' + (i + 1)"
+                    [attr.aria-invalid]="filaInvalida(i, 'pasillo')"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+                    [class.border-rose-400]="filaInvalida(i, 'pasillo')"
+                  />
+                  <input
+                    type="text"
+                    formControlName="estante"
+                    [attr.list]="'sugerencias-estantes-' + i"
+                    autocomplete="off"
+                    maxlength="30"
+                    placeholder="Estante *"
+                    [attr.aria-label]="'Estante del ejemplar ' + (i + 1)"
+                    [attr.aria-invalid]="filaInvalida(i, 'estante')"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+                    [class.border-rose-400]="filaInvalida(i, 'estante')"
+                  />
+                  <datalist [id]="'sugerencias-estantes-' + i">
+                    @for (estante of estantesDeFila(i); track estante) {
+                      <option [value]="estante"></option>
+                    }
+                  </datalist>
+                  <span class="sm:hidden"></span>
+                  <input
+                    type="text"
+                    formControlName="nivelRepisa"
+                    list="sugerencias-niveles"
+                    autocomplete="off"
+                    maxlength="30"
+                    placeholder="Nivel"
+                    [attr.aria-label]="'Nivel del ejemplar ' + (i + 1)"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-[#f8f9fa] text-xs font-medium text-slate-800 focus:bg-white focus:border-indigo-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900"
+                  />
+                  @if (i > 0) {
+                    <button
+                      type="button"
+                      (click)="copiarDeAnterior(i)"
+                      [attr.aria-label]="
+                        'Copiar al ejemplar ' + (i + 1) + ' la ubicación del anterior'
+                      "
+                      class="px-2 py-1.5 rounded-lg text-[11px] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors cursor-pointer dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                    >
+                      ↑ Igual al anterior
+                    </button>
+                  } @else {
+                    <span></span>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <datalist id="sugerencias-pasillos">
+          @for (pasillo of ubicaciones.pasillos(); track pasillo) {
+            <option [value]="pasillo"></option>
+          }
+        </datalist>
+        <datalist id="sugerencias-estantes">
+          @for (estante of estantesSugeridos(); track estante) {
+            <option [value]="estante"></option>
+          }
+        </datalist>
+        <datalist id="sugerencias-niveles">
+          @for (nivel of ubicaciones.niveles(); track nivel) {
+            <option [value]="nivel"></option>
+          }
+        </datalist>
+
+        @if (ubicaciones.error()) {
+          <p class="text-[11px] text-amber-700 dark:text-amber-400">
+            No se pudieron cargar las ubicaciones registradas. Puedes escribir la ubicación a mano.
+          </p>
+        }
+      </div>
+    </section>
+  </main>
+
+  <!-- 4. STICKY FOOTER BAR WITH ACTION SHORTCUTS -->
+  <footer
+    class="fixed bottom-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-slate-200/90 px-4 sm:px-8 py-3.5 shadow-2xl transition-all dark:bg-slate-900/95 dark:border-slate-800"
+    [class.left-0]="!embedded()"
+    [class.inset-x-0]="!embedded()"
+    [class.md:left-64]="embedded()"
+    [class.left-0]="embedded()"
+  >
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <!-- Izquierda: Guardar Borrador & Limpiar -->
+      <div class="flex items-center gap-3 w-full sm:w-auto">
+        <button
+          type="button"
+          (click)="saveDraft()"
+          class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs border border-slate-300/80 transition-colors flex items-center justify-center gap-1.5 cursor-pointer dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700"
+        >
+          <svg
+            class="w-4 h-4 text-slate-600 dark:text-slate-300"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+            <polyline points="17 21 17 13 7 13 7 21" />
+            <polyline points="7 3 7 8 15 8" />
+          </svg>
+          <span>Guardar Borrador [Ctrl+S]</span>
+        </button>
+
+        <button
+          type="button"
+          (click)="limpiarFormulario()"
+          class="px-3.5 py-2.5 rounded-xl hover:bg-rose-50 text-slate-500 hover:text-rose-700 font-medium text-xs transition-colors cursor-pointer dark:text-slate-400 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
+        >
+          🔄 Limpiar Formulario
+        </button>
+      </div>
+
+      <!-- Derecha: Botón Guardar Libro F9 -->
+      <div class="flex items-center gap-3 w-full sm:w-auto">
+        <button
+          pRipple
+          type="button"
+          (click)="onSubmit()"
+          [disabled]="isSaving()"
+          class="flex-1 sm:flex-initial px-6 py-3 rounded-xl bg-slate-950 hover:bg-black text-white font-semibold text-xs tracking-tight shadow-xl shadow-slate-950/20 flex items-center justify-center gap-2.5 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed dark:bg-indigo-600 dark:hover:bg-indigo-500"
+        >
+          @if (isSaving()) {
+            <span
+              class="w-4.5 h-4.5 rounded-full border-2 border-white border-t-transparent animate-spin"
+            ></span>
+            <span>Guardando...</span>
+          } @else {
+            <svg
+              class="w-4.5 h-4.5 text-indigo-400 dark:text-white"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+              <polyline points="17 21 17 13 7 13 7 21" />
+              <polyline points="7 3 7 8 15 8" />
+            </svg>
+            <span>Guardar Libro [F9]</span>
+          }
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODALES DE ASISTENCIA -->
+  @if (showOpticalScannerModal()) {
+    <app-barcode-scanner-modal
+      (codeScanned)="onScannedIsbn($event)"
+      (closed)="showOpticalScannerModal.set(false)"
+    />
+  }
+
+  @if (showCoverModal()) {
+    <app-webcam-cover-modal
+      [initialMode]="coverModalMode()"
+      (coverSelected)="onCoverSelected($event)"
+      (closed)="showCoverModal.set(false)"
+    />
+  }
+
+  <app-ingestion-success-dialog
+    [result]="lastCreatedBatch()"
+    (closed)="onCerrarDialogoExito()"
+    (registerAnother)="onCerrarDialogoExito()"
+    (goToInventory)="onIrAlInventarioDesdeDialogo()"
+  />
+</div>

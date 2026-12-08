@@ -1,0 +1,368 @@
+/* ========================================================================= */
+/* LANDING · Clean Liquid Glass (90% Stage, Sin Neón, Fondos Limpios)        */
+/* ========================================================================= */
+
+:host {
+  display: block;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Máscara lineal suave para la atmósfera compartida entre Hero y Narrativa */
+.mesh-gradient-mask {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.9) 0%,
+    rgba(0, 0, 0, 0.7) 65%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.9) 0%,
+    rgba(0, 0, 0, 0.7) 65%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+/* ------------------------------------------------------------------------- */
+/* 3. NAVBAR FLOTANTE FIJO ARRIBA (Más transparente, sin SpotlightDirective) */
+/* ------------------------------------------------------------------------- */
+/* La navbar vive en app-site-navbar (compartida con el catálogo). */
+
+/* ------------------------------------------------------------------------- */
+/* 4. HERO: Luz violetita-azul que sigue al cursor + Video 100% integrado    */
+/* ------------------------------------------------------------------------- */
+.hero-stage {
+  --mx: 45%;
+  --my: 42%;
+}
+
+.hero-cursor-light {
+  position: absolute;
+  inset: -8% -6%;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    520px circle at var(--mx, 50%) var(--my, 40%),
+    rgba(99, 102, 241, 0.17) 0%,
+    rgba(59, 130, 246, 0.12) 42%,
+    transparent 70%
+  );
+}
+
+/* Palabras dentro de .text-liquid-glass (sin opacity < 1 para mantener background-clip: text) */
+.headline-word {
+  display: inline;
+  animation: liquid-word-reveal 0.85s var(--ease-out-expo);
+  animation-delay: calc(80ms + var(--i, 0) * 55ms);
+}
+
+.headline-word.is-accent {
+  -webkit-text-fill-color: var(--liquid-text-accent);
+}
+
+.headline-word.is-muted {
+  -webkit-text-fill-color: var(--liquid-text-muted);
+}
+
+@keyframes liquid-word-reveal {
+  from {
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+.hero-fade {
+  animation: hero-rise 0.9s var(--ease-out-expo) both;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+.star-pop {
+  animation: star-pop 0.6s var(--ease-out-expo) both;
+  animation-delay: calc(1100ms + var(--i, 0) * 70ms);
+}
+
+@keyframes star-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-30deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.play-orb {
+  position: relative;
+  z-index: 10;
+  display: inline-grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 9999px;
+  background: var(--glass-tint-hover);
+  border: 1px solid var(--glass-border);
+}
+
+.tilt-frame {
+  --rx: 0deg;
+  --ry: 0deg;
+  transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.6s var(--ease-out-expo);
+  transform-style: preserve-3d;
+}
+
+/* Integración óptica profunda del video con el fondo limpio (cero cajas ni bordes) */
+.hero-integrated-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  -webkit-mask-image: radial-gradient(
+    ellipse 66% 64% at 52% 50%,
+    #000 30%,
+    rgba(0, 0, 0, 0.86) 48%,
+    rgba(0, 0, 0, 0.34) 68%,
+    transparent 88%
+  );
+  mask-image: radial-gradient(
+    ellipse 66% 64% at 52% 50%,
+    #000 30%,
+    rgba(0, 0, 0, 0.86) 48%,
+    rgba(0, 0, 0, 0.34) 68%,
+    transparent 88%
+  );
+}
+
+/* En Modo Día empuja los blancos a 255 para que multiply funda el papel al 100% con #ebe7df */
+.hero-media-blend.is-day {
+  mix-blend-mode: multiply;
+}
+
+.hero-media-blend.is-day video {
+  filter: brightness(1.05) contrast(1.06) saturate(1.04);
+}
+
+/* En Modo Noche usa directamente /video-hero-noche-true.mp4 con las mismas directivas de integración */
+.hero-media-blend.is-night {
+  mix-blend-mode: lighten;
+}
+
+.hero-media-blend.is-night video {
+  filter: contrast(1.04) saturate(1.08);
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  .tilt-frame {
+    transform: none;
+    transform-style: flat;
+  }
+
+  .animate-float-robot {
+    animation: none;
+    will-change: auto;
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* 6. NARRATIVA: Iluminación por scroll sobre el mismo fondo limpio del Hero */
+/* ------------------------------------------------------------------------- */
+.narrative-word {
+  display: inline;
+  -webkit-text-fill-color: var(--liquid-text-unlit);
+  transition: -webkit-text-fill-color 0.45s var(--ease-out-expo);
+}
+
+.narrative-word.is-lit {
+  -webkit-text-fill-color: var(--liquid-text-base);
+}
+
+.narrative-word.is-lit.is-accent {
+  -webkit-text-fill-color: var(--liquid-text-accent);
+}
+
+.narrative-word.is-lit.is-muted {
+  -webkit-text-fill-color: var(--liquid-text-muted);
+}
+
+/* ------------------------------------------------------------------------- */
+/* 7. TARJETAS DE SERVICIOS: punto de estado limpio                          */
+/* ------------------------------------------------------------------------- */
+.status-dot {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+}
+
+.status-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: status-ping 2.4s var(--ease-out-expo) infinite;
+}
+
+@keyframes status-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  80%,
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* 8. CIERRE: Panel de vidrio tinta (navy) clásico restaurado                */
+/* ------------------------------------------------------------------------- */
+.ink-glass {
+  background: linear-gradient(
+    150deg,
+    var(--color-brand-navy) 0%,
+    var(--color-brand-navy-deep) 55%,
+    var(--color-brand-navy-active) 100%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.24),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.32),
+    0 32px 64px -26px rgba(15, 31, 77, 0.42);
+}
+
+.ink-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0) 42%);
+  backdrop-filter: blur(36px) saturate(150%);
+  -webkit-backdrop-filter: blur(36px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+.ink-orb {
+  position: absolute;
+  z-index: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+.ink-orb-a {
+  width: 400px;
+  height: 400px;
+  top: -130px;
+  right: -50px;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.55), transparent 70%);
+  animation: ink-drift-a 14s ease-in-out infinite;
+}
+
+.ink-orb-b {
+  width: 340px;
+  height: 340px;
+  bottom: -150px;
+  left: 10%;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.35), transparent 70%);
+  animation: ink-drift-b 18s ease-in-out infinite;
+}
+
+.ink-orb-c {
+  width: 290px;
+  height: 290px;
+  top: 20%;
+  left: 45%;
+  background: radial-gradient(circle, rgba(96, 165, 250, 0.45), transparent 70%);
+  animation: ink-drift-a 16s ease-in-out infinite reverse;
+}
+
+@keyframes ink-drift-a {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-70px, 50px) scale(1.12);
+  }
+}
+
+@keyframes ink-drift-b {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(100px, -45px) scale(0.92);
+  }
+}
+
+.ink-glass-pill {
+  position: relative;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition:
+    background 0.25s var(--ease-out-expo),
+    transform 0.25s var(--ease-out-expo);
+}
+
+.ink-glass-pill:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: translateY(-2px);
+}
+
+/* ------------------------------------------------------------------------- */
+/* REVELADO AL HACER SCROLL                                                  */
+/* ------------------------------------------------------------------------- */
+[data-reveal] {
+  transition:
+    opacity 0.75s var(--ease-out-expo),
+    transform 0.75s var(--ease-out-expo),
+    filter 0.75s var(--ease-out-expo);
+}
+
+@media (min-width: 768px) {
+  [data-reveal] {
+    transition-delay: calc(var(--i, 0) * 80ms);
+  }
+}
+
+:host.reveal-ready [data-reveal]:not(.is-visible) {
+  opacity: 0;
+  transform: translateY(20px);
+  filter: blur(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .headline-word,
+  .hero-fade,
+  .star-pop,
+  .ink-orb,
+  .status-dot::after {
+    animation: none;
+  }
+
+  .tilt-frame {
+    transform: none;
+  }
+
+  :host.reveal-ready [data-reveal]:not(.is-visible) {
+    transform: none;
+    filter: none;
+  }
+}

@@ -1,0 +1,413 @@
+<p-toast position="top-right" />
+
+<div
+  class="min-h-screen bg-[#f8f9fa] text-slate-800 font-sans relative selection:bg-[#1e3a8a] selection:text-white flex flex-col justify-between transition-colors dark:bg-slate-950 dark:text-slate-100"
+>
+  <!-- Mesh de fondo con orbes sutiles -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
+    <div
+      class="absolute -top-24 left-1/3 w-[600px] h-[400px] rounded-full bg-indigo-100/60 blur-[130px] dark:bg-indigo-950/35"
+    ></div>
+    <div
+      class="absolute top-1/2 -right-20 w-[500px] h-[400px] rounded-full bg-blue-100/50 blur-[140px] dark:bg-blue-950/30"
+    ></div>
+  </div>
+
+  <!-- Navbar Superior Institucional -->
+  <header
+    class="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-slate-200/80 px-4 sm:px-8 py-3.5 shadow-2xs dark:bg-slate-900/85 dark:border-slate-800"
+  >
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <a routerLink="/" class="flex items-center gap-2.5 group">
+          <img
+            src="/logo.png"
+            alt="Biblio-TK"
+            class="w-8 h-8 rounded-lg object-contain shadow-xs transition-transform group-hover:scale-105"
+          />
+          <div class="flex items-baseline">
+            <span
+              class="font-display text-xl font-normal text-slate-900 tracking-tight dark:text-slate-100"
+              >Biblio</span
+            >
+            <span
+              class="font-mono text-xs font-bold text-[#4f46e5] uppercase ml-1 px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800"
+              >-TK</span
+            >
+          </div>
+        </a>
+        <span class="hidden sm:inline-block text-slate-300 font-light dark:text-slate-700">|</span>
+        <span
+          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800"
+        >
+          <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+          PANEL ADMINISTRATIVO
+        </span>
+      </div>
+
+      <div class="flex items-center gap-3 sm:gap-4">
+        <app-theme-toggle variant="pill" />
+        @if (user(); as u) {
+          <div class="text-right hidden md:block">
+            <p class="text-xs font-bold text-slate-900 leading-tight dark:text-slate-100">
+              {{ u.nombre }} {{ u.apellidos }}
+            </p>
+            <p class="text-[11px] text-slate-500 font-mono dark:text-slate-400">
+              {{ u.matriculaOIdentificador }} · {{ u.carreraOArea ?? u.email }}
+            </p>
+          </div>
+          <span
+            class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-slate-900 text-white shadow-2xs dark:bg-slate-800 dark:text-slate-200 dark:ring-1 dark:ring-slate-700"
+          >
+            ADMIN
+          </span>
+        }
+        <button
+          pRipple
+          type="button"
+          (click)="onLogout()"
+          class="px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-600 hover:text-red-700 hover:bg-red-50 border border-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs dark:text-slate-300 dark:border-slate-700 dark:hover:text-red-400 dark:hover:bg-red-950/40"
+        >
+          <svg
+            class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+          <span class="hidden sm:inline">Cerrar Sesión</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Central del Administrador -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-8 py-8 w-full relative z-10 flex-1">
+    @if (mfaStepUp.mostrarAvisoConfigurarMfa()) {
+      <div
+        role="status"
+        class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/90 px-4 py-3 text-xs text-amber-900 shadow-2xs dark:border-amber-500/40 dark:bg-amber-950/50 dark:text-amber-100"
+      >
+        <div class="flex items-center gap-2.5">
+          <i class="pi pi-shield text-sm text-amber-600 dark:text-amber-300" aria-hidden="true"></i>
+          <span>
+            <strong class="font-semibold">MFA no configurado:</strong> activa la autenticación de
+            dos factores para autorizar acciones sensibles de administración.
+          </span>
+        </div>
+        <button
+          type="button"
+          (click)="irASeccionMfa()"
+          class="cursor-pointer rounded-xl bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700"
+        >
+          Configurar MFA
+        </button>
+      </div>
+    }
+
+    <!-- Banner de Bienvenida Liquid Glass -->
+    <div
+      class="liquid-glass rounded-3xl p-6 sm:p-8 mb-8 border border-white/90 shadow-sm relative overflow-hidden dark:border-slate-700/60"
+    >
+      <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span
+              class="font-mono text-xs text-[#1e3a8a] font-bold uppercase tracking-wider dark:text-indigo-300"
+              >// GOBERNANZA & CONFIGURACIÓN CENTRAL</span
+            >
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span class="text-xs text-emerald-700 font-semibold dark:text-emerald-400"
+              >Sistema en línea</span
+            >
+          </div>
+          <h1
+            class="font-display text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight dark:text-slate-100"
+          >
+            Bienvenido,
+            <em class="italic text-[#1e3a8a] font-normal not-italic dark:text-indigo-300">{{
+              user()?.nombre
+            }}</em>
+          </h1>
+          <p class="font-sans text-xs sm:text-sm text-slate-600 mt-1 max-w-xl dark:text-slate-300">
+            Control maestro de parámetros globales, auditoría de accesos y aprobación de nuevas
+            cuentas institucionales.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <a
+            routerLink="/"
+            pRipple
+            class="px-4 py-2 rounded-full bg-white/90 hover:bg-white text-slate-700 border border-slate-200 font-sans text-xs font-semibold tracking-tight shadow-2xs hover:shadow-xs transition-all flex items-center gap-2 cursor-pointer dark:bg-slate-800/90 dark:hover:bg-slate-800 dark:text-slate-200 dark:border-slate-700"
+          >
+            <span>Ver Portal Público</span>
+            <svg
+              class="w-3.5 h-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+              <polyline points="15 3 21 3 21 9" />
+              <line x1="10" y1="14" x2="21" y2="3" />
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Grid de Métricas Maestras -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
+      <div
+        data-testid="kpi-usuarios"
+        class="liquid-glass-card rounded-2xl p-5 border border-white/80 shadow-xs dark:border-slate-800"
+      >
+        <span
+          class="font-mono text-[10px] tracking-wider uppercase text-slate-500 font-bold dark:text-slate-400"
+          >TOTAL USUARIOS</span
+        >
+        <div
+          class="font-display text-3xl sm:text-4xl font-semibold text-[#1e3a8a] mt-1 dark:text-indigo-300"
+        >
+          {{ numero(kpis()?.totalUsuarios) }}
+        </div>
+        <p class="text-[11px] text-slate-500 font-medium mt-1 dark:text-slate-400">
+          @if (kpis(); as k) {
+            ● {{ k.porcentajeSolvencia }}% sin adeudo
+          }
+        </p>
+      </div>
+      <div
+        data-testid="kpi-solicitudes"
+        class="liquid-glass-card rounded-2xl p-5 border border-white/80 shadow-xs dark:border-slate-800"
+      >
+        <span
+          class="font-mono text-[10px] tracking-wider uppercase text-slate-500 font-bold dark:text-slate-400"
+          >SOLICITUDES PENDIENTES</span
+        >
+        <div
+          class="font-display text-3xl sm:text-4xl font-semibold text-amber-600 mt-1 dark:text-amber-400"
+        >
+          {{ numero(pendientes()) }}
+        </div>
+        <p class="text-[11px] text-slate-500 font-medium mt-1 dark:text-slate-400">
+          Requieren dictamen
+        </p>
+      </div>
+      <div
+        data-testid="kpi-acervo"
+        class="liquid-glass-card rounded-2xl p-5 border border-white/80 shadow-xs dark:border-slate-800"
+      >
+        <span
+          class="font-mono text-[10px] tracking-wider uppercase text-slate-500 font-bold dark:text-slate-400"
+          >ACERVO REGISTRADO</span
+        >
+        <div
+          class="font-display text-3xl sm:text-4xl font-semibold text-slate-800 mt-1 dark:text-slate-100"
+        >
+          {{ numero(librosRegistrados()) }}
+        </div>
+        <p class="text-[11px] text-slate-500 font-medium mt-1 dark:text-slate-400">
+          Libros en el inventario
+        </p>
+      </div>
+      <div
+        data-testid="kpi-recaudado"
+        class="liquid-glass-card rounded-2xl p-5 border border-white/80 shadow-xs dark:border-slate-800"
+      >
+        <span
+          class="font-mono text-[10px] tracking-wider uppercase text-slate-500 font-bold dark:text-slate-400"
+          >RECAUDADO ESTE MES</span
+        >
+        <div
+          class="font-display text-3xl sm:text-4xl font-semibold text-emerald-700 mt-1 dark:text-emerald-400"
+        >
+          {{ resumenMultas() ? moneda(resumenMultas()!.recaudadoMes) : '—' }}
+        </div>
+        <p class="text-[11px] text-slate-500 font-medium mt-1 dark:text-slate-400">
+          @if (resumenMultas(); as r) {
+            {{ r.pagosMes }} {{ r.pagosMes === 1 ? 'pago' : 'pagos' }} en efectivo
+          }
+        </p>
+      </div>
+    </div>
+
+    <!-- Secciones Principales: Solicitudes y Parámetros -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-8">
+      <!-- Columna 1: Solicitudes de Aprobación de Usuarios (7 Cols) -->
+      <div
+        class="lg:col-span-7 bg-white/90 rounded-3xl p-6 border border-slate-200/80 shadow-xs dark:bg-slate-900/90 dark:border-slate-800"
+      >
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 mb-4 dark:border-slate-800"
+        >
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 tracking-tight dark:text-slate-100">
+              Solicitudes de Registro de Usuarios
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Las más recientes en espera de dictamen
+            </p>
+          </div>
+          <span
+            class="font-mono text-xs px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800"
+          >
+            {{ numero(pendientes()) }} Pendientes
+          </span>
+        </div>
+
+        @if (errorSolicitudes()) {
+          <div
+            role="alert"
+            class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center text-sm text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+          >
+            No fue posible cargar las solicitudes.
+            <button
+              type="button"
+              (click)="cargarPanel()"
+              class="ml-2 cursor-pointer font-semibold underline"
+            >
+              Reintentar
+            </button>
+          </div>
+        }
+
+        <ul class="space-y-3">
+          @for (solicitud of solicitudes(); track solicitud.id) {
+            <li
+              data-testid="solicitud-admin"
+              class="p-4 rounded-2xl bg-[#f8f9fa] border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 dark:bg-slate-800/70 dark:border-slate-700"
+            >
+              <div class="flex items-start gap-3 min-w-0">
+                <span
+                  class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+                  aria-hidden="true"
+                  >{{ iniciales(solicitud) }}</span
+                >
+                <div class="min-w-0">
+                  <p class="font-bold text-slate-900 text-sm dark:text-slate-100">
+                    {{ solicitud.nombre }} {{ solicitud.apellidos }}
+                    <span
+                      class="ml-1 font-mono text-xs font-normal text-indigo-700 dark:text-indigo-300"
+                      >{{ solicitud.matriculaOIdentificador }}</span
+                    >
+                  </p>
+                  <p class="text-xs text-slate-600 dark:text-slate-300">
+                    {{ solicitud.carreraOArea ?? 'Área no indicada' }}
+                  </p>
+                  <p class="text-[11px] text-slate-400 break-all dark:text-slate-400">
+                    {{ solicitud.email }} · Solicitado {{ fecha(solicitud.createdAt) }}
+                  </p>
+                </div>
+              </div>
+              <div class="flex shrink-0 gap-2">
+                <button
+                  type="button"
+                  (click)="dictaminar(solicitud, 'APROBAR')"
+                  [disabled]="procesandoId() !== null"
+                  class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 cursor-pointer disabled:opacity-50"
+                >
+                  Aprobar
+                </button>
+                <button
+                  type="button"
+                  (click)="dictaminar(solicitud, 'RECHAZAR')"
+                  [disabled]="procesandoId() !== null"
+                  class="px-3.5 py-2 rounded-xl bg-white text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-50 cursor-pointer disabled:opacity-50 dark:bg-slate-900 dark:text-rose-300 dark:border-rose-800 dark:hover:bg-rose-950/40"
+                >
+                  Rechazar
+                </button>
+              </div>
+            </li>
+          } @empty {
+            @if (!errorSolicitudes()) {
+              <li class="py-10 text-center">
+                <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">
+                  ¡Bandeja de aprobaciones al día!
+                </h3>
+                <p class="text-xs text-slate-500 mt-1 dark:text-slate-400">
+                  No hay solicitudes pendientes por revisar en este momento.
+                </p>
+              </li>
+            }
+          }
+        </ul>
+
+        @if ((pendientes() ?? 0) > 0) {
+          <a
+            routerLink="/admin/multas"
+            class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:underline dark:text-indigo-300"
+          >
+            Ver las {{ pendientes() }} solicitudes en Aprobaciones →
+          </a>
+        }
+      </div>
+
+      <!-- Columna 2: Parámetros globales y acceso a multas (5 Cols) -->
+      <div class="lg:col-span-5 space-y-4">
+        <a
+          routerLink="/admin/multas"
+          class="flex items-center justify-between gap-3 rounded-3xl border border-slate-200/80 bg-white/90 p-5 shadow-xs transition-colors hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900/90 dark:hover:border-indigo-700"
+        >
+          <span class="flex items-center gap-3">
+            <span
+              class="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-300"
+            >
+              <i class="pi pi-wallet" aria-hidden="true"></i>
+            </span>
+            <span>
+              <span class="block text-sm font-bold text-slate-900 dark:text-slate-100"
+                >Gestionar multas</span
+              >
+              <span class="block text-xs text-slate-500 dark:text-slate-400"
+                >Cobros, condonaciones y sanciones</span
+              >
+            </span>
+          </span>
+          <i
+            class="pi pi-arrow-right text-xs text-slate-400 dark:text-slate-500"
+            aria-hidden="true"
+          ></i>
+        </a>
+        <app-configuracion-tarifas />
+      </div>
+    </div>
+
+    <!-- Seguridad MFA, Sesiones Activas y Gestión de Personal -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-8">
+      <div id="mfa-seguridad-section" class="lg:col-span-5 space-y-6">
+        <app-mfa-seguridad-card />
+        <app-pregunta-seguridad-card />
+        <app-sesiones-activas />
+      </div>
+
+      <div class="lg:col-span-7">
+        <app-personal-admin (cambioPersonal)="alCambiarPersonal()" />
+      </div>
+    </div>
+
+    <!-- Consola de Bitácora de Auditoría Real (RF-17) -->
+    <app-auditoria-logs />
+  </main>
+
+  <!-- Footer -->
+  <footer
+    class="border-t border-slate-200/80 bg-white/70 py-6 text-center text-xs text-slate-400 font-mono dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-500"
+  >
+    BIBLIO-TK · PANEL DE CONTROL DEL ADMINISTRADOR · {{ currentYear }}
+  </footer>
+</div>
+
+<app-dictamen-dialog
+  [usuario]="enDictamen()"
+  [accion]="accionDictamen()"
+  (resuelto)="alResolverDictamen()"
+  (fallido)="alResolverDictamen()"
+  (cerrado)="cerrarDictamen()"
+/>

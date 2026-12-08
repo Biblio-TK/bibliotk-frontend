@@ -1,0 +1,717 @@
+<section
+  aria-label="Gestión de personal de biblioteca"
+  class="bg-white/90 rounded-3xl p-6 border border-slate-200/80 shadow-xs dark:bg-slate-900/90 dark:border-slate-800"
+>
+  <div
+    class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 mb-4 dark:border-slate-800"
+  >
+    <div>
+      <h2 class="text-lg font-bold text-slate-900 tracking-tight dark:text-slate-100">
+        Personal de Biblioteca
+      </h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        Alta, edición, baja administrativa y reinicio MFA para bibliotecarios y administradores
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <form (submit)="$event.preventDefault(); buscarPersonal()" class="flex items-center gap-2">
+        <input
+          type="search"
+          aria-label="Buscar personal"
+          [value]="busqueda()"
+          (input)="onBusqueda($event)"
+          placeholder="Buscar personal…"
+          class="w-40 sm:w-44 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400"
+        />
+        <button
+          type="submit"
+          class="cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          Buscar
+        </button>
+      </form>
+
+      <button
+        type="button"
+        data-testid="btn-nuevo-personal"
+        (click)="abrirNuevoPersonal()"
+        class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-indigo-700 focus:outline-hidden focus:ring-2 focus:ring-indigo-500/40"
+      >
+        <i class="pi pi-user-plus text-[11px]" aria-hidden="true"></i>
+        <span>Nuevo bibliotecario</span>
+      </button>
+    </div>
+  </div>
+
+  @if (cargando()) {
+    <div
+      class="flex items-center justify-center gap-2 py-8 text-xs text-slate-500 dark:text-slate-400"
+    >
+      <i class="pi pi-spin pi-spinner text-indigo-600 dark:text-indigo-400" aria-hidden="true"></i>
+      <span>Cargando personal…</span>
+    </div>
+  } @else if (errorCarga()) {
+    <div
+      role="alert"
+      class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center text-sm text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+    >
+      No fue posible cargar el listado de personal.
+      <button
+        type="button"
+        (click)="cargarPersonal()"
+        class="ml-2 cursor-pointer font-semibold underline"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else {
+    <ul class="space-y-3">
+      @for (miembro of personal(); track miembro.id) {
+        <li
+          data-testid="personal-admin-item"
+          class="p-3.5 rounded-2xl bg-[#f8f9fa] border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 dark:bg-slate-800/70 dark:border-slate-700"
+        >
+          <div class="flex items-start gap-3 min-w-0">
+            <span
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+              aria-hidden="true"
+            >
+              {{ iniciales(miembro) }}
+            </span>
+            <div class="min-w-0 space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <p class="font-bold text-slate-900 text-sm dark:text-slate-100">
+                  {{ miembro.nombre }} {{ miembro.apellidos }}
+                </p>
+                <span class="font-mono text-xs text-indigo-700 dark:text-indigo-300">
+                  {{ miembro.matriculaOIdentificador }}
+                </span>
+                <span
+                  class="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
+                >
+                  {{ etiquetaRol(miembro.rol) }}
+                </span>
+                <span
+                  class="rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold"
+                  [class]="claseEstado(miembro.estado)"
+                >
+                  {{ miembro.estado }}
+                </span>
+                @switch (estadoMfa(miembro)) {
+                  @case ('BLOQUEADO') {
+                    <span
+                      data-testid="personal-mfa-badge"
+                      data-mfa-estado="BLOQUEADO"
+                      class="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300"
+                    >
+                      <i class="pi pi-lock text-[9px]" aria-hidden="true"></i>
+                      <span>Bloqueado hasta {{ horaBloqueoMfa(miembro.mfa.bloqueadoHasta) }}</span>
+                    </span>
+                  }
+                  @case ('ACTIVO') {
+                    <span
+                      data-testid="personal-mfa-badge"
+                      data-mfa-estado="ACTIVO"
+                      class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                    >
+                      <i class="pi pi-shield text-[9px]" aria-hidden="true"></i>
+                      <span>
+                        MFA activo
+                        @if (fechaActivacionMfa(miembro.mfa.fechaActivacion); as fechaAct) {
+                          · {{ fechaAct }}
+                        }
+                      </span>
+                    </span>
+                  }
+                  @default {
+                    <span
+                      data-testid="personal-mfa-badge"
+                      data-mfa-estado="SIN_MFA"
+                      class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    >
+                      <i class="pi pi-shield text-[9px]" aria-hidden="true"></i>
+                      <span>Sin MFA</span>
+                    </span>
+                  }
+                }
+              </div>
+              <p class="text-xs text-slate-500 break-all dark:text-slate-400">
+                {{ miembro.email }}
+                @if (miembro.carreraOArea) {
+                  · {{ miembro.carreraOArea }}
+                }
+                @if (miembro.telefono) {
+                  · {{ miembro.telefono }}
+                }
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            @if (!esCuentaPropia(miembro)) {
+              <button
+                type="button"
+                data-testid="btn-editar-personal"
+                (click)="abrirEditarPersonal(miembro)"
+                class="cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                Editar
+              </button>
+              @if (puedeReiniciarMfa(miembro)) {
+                <button
+                  type="button"
+                  data-testid="btn-reset-mfa-personal"
+                  (click)="solicitarResetMfa(miembro)"
+                  class="cursor-pointer rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-950/80"
+                >
+                  Reiniciar MFA
+                </button>
+              }
+              <button
+                type="button"
+                data-testid="btn-baja-personal"
+                (click)="solicitarBaja(miembro)"
+                [disabled]="miembro.estado === 'INACTIVO'"
+                class="cursor-pointer rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
+              >
+                Dar de baja
+              </button>
+            } @else {
+              <span
+                class="inline-block rounded-full border border-slate-200 bg-white px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
+              >
+                Tu cuenta
+              </span>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+          No se encontraron miembros del personal con ese criterio.
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<!-- Diálogo de alta y edición de personal -->
+<p-dialog
+  [visible]="dialogoFormularioAbierto()"
+  (visibleChange)="!$event && cerrarFormulario()"
+  [modal]="true"
+  [appBloquearCierre]="guardando()"
+  [dismissableMask]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [header]="modoFormulario() === 'CREAR' ? 'Nuevo bibliotecario' : 'Editar personal'"
+  [style]="{ width: '94vw', maxWidth: '580px' }"
+>
+  <form
+    [formGroup]="formulario"
+    (ngSubmit)="guardarPersonal()"
+    novalidate
+    class="space-y-4 text-sm"
+  >
+    @if (errorFormularioGeneral(); as mensajeGeneral) {
+      <div
+        role="alert"
+        data-testid="error-general-personal"
+        class="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200"
+      >
+        {{ mensajeGeneral }}
+      </div>
+    }
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label
+          for="personal-matricula"
+          class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
+        >
+          Identificador o matrícula <span class="text-rose-600">*</span>
+        </label>
+        <input
+          id="personal-matricula"
+          type="text"
+          formControlName="matriculaOIdentificador"
+          (input)="limpiarErrorCampo('matriculaOIdentificador')"
+          placeholder="Ej. BIB-014"
+          [attr.aria-invalid]="errorVisible('matriculaOIdentificador') ? 'true' : null"
+          class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400"
+        />
+        @if (errorVisible('matriculaOIdentificador'); as err) {
+          <p
+            data-error="matriculaOIdentificador"
+            role="alert"
+            class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+          >
+            {{ err }}
+          </p>
+        }
+      </div>
+
+      <div>
+        <label
+          for="personal-rol"
+          class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
+        >
+          Rol <span class="text-rose-600">*</span>
+        </label>
+        <select
+          id="personal-rol"
+          formControlName="rol"
+          (change)="limpiarErrorCampo('rol')"
+          [attr.aria-invalid]="errorVisible('rol') ? 'true' : null"
+          class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400"
+        >
+          <option value="BIBLIOTECARIO">Bibliotecario</option>
+          <option value="ADMIN">Administrador</option>
+        </select>
+        @if (errorVisible('rol'); as err) {
+          <p
+            data-error="rol"
+            role="alert"
+            class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+          >
+            {{ err }}
+          </p>
+        }
+      </div>
+
+      <div>
+        <label
+          for="personal-nombre"
+          class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
+        >
+          Nombre(s) <span class="text-rose-600">*</span>
+        </label>
+        <input
+          id="personal-nombre"
+          type="text"
+          formControlName="nombre"
+          (input)="limpiarErrorCampo('nombre')"
+          placeholder="Ej. Laura"
+          [attr.aria-invalid]="errorVisible('nombre') ? 'true' : null"
+          class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400"
+        />
+        @if (errorVisible('nombre'); as err) {
+          <p
+            data-error="nombre"
+            role="alert"
+            class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+          >
+            {{ err }}
+          </p>
+        }
+      </div>
+
+      <div>
+        <label
+          for="personal-apellidos"
+          class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
+        >
+          Apellidos <span class="text-rose-600">*</span>
+        </label>
+        <input
+          id="personal-apellidos"
+          type="text"
+          formControlName="apellidos"
+          (input)="limpiarErrorCampo('apellidos')"
+          placeholder="Ej. Mendoza Ruiz"
+          [attr.aria-invalid]="errorVisible('apellidos') ? 'true' : null"
+          class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400"
+        />
+        @if (errorVisible('apellidos'); as err) {
+          <p
+            data-error="apellidos"
+            role="alert"
+            class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+          >
+            {{ err }}
+          </p>
+        }
+      </div>
+
+      <div>
+        <label
+          for="personal-email"
+          class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
+        >
+          Correo institucional <span class="text-rose-600">*</span>
+        </label>
+        <input
+          id="personal-email"
+          type="email"
+          formControlName="email"
+          (input)="limpiarErrorCampo('email')"
+          placeholder="nombre@bibliotk.utt.edu.mx"
+          [attr.aria-invalid]="errorVisible('email') ? 'true' : null"
+          class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400"
+        />
+        @if (errorVisible('email'); as err) {
+          <p
+            data-error="email"
+            role="alert"
+            class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+          >
+            {{ err }}
+          </p>
+        }
+      </div>
+
+      <div>
+        <label
+          for="personal-telefono"
+          class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
+        >
+          Teléfono (opcional)
+        </label>
+        <input
+          id="personal-telefono"
+          type="tel"
+          formControlName="telefono"
+          (input)="limpiarErrorCampo('telefono')"
+          placeholder="Ej. 8711234567"
+          [attr.aria-invalid]="errorVisible('telefono') ? 'true' : null"
+          class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400"
+        />
+        @if (errorVisible('telefono'); as err) {
+          <p
+            data-error="telefono"
+            role="alert"
+            class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+          >
+            {{ err }}
+          </p>
+        }
+      </div>
+
+      <div class="sm:col-span-2">
+        <label
+          for="personal-area"
+          class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
+        >
+          Área o departamento (opcional)
+        </label>
+        <input
+          id="personal-area"
+          type="text"
+          formControlName="carreraOArea"
+          (input)="limpiarErrorCampo('carreraOArea')"
+          placeholder="Ej. Circulación y Mostrador"
+          [attr.aria-invalid]="errorVisible('carreraOArea') ? 'true' : null"
+          class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400"
+        />
+        @if (errorVisible('carreraOArea'); as err) {
+          <p
+            data-error="carreraOArea"
+            role="alert"
+            class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+          >
+            {{ err }}
+          </p>
+        }
+      </div>
+
+      <div class="sm:col-span-2">
+        <label
+          for="personal-password"
+          class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
+        >
+          @if (modoFormulario() === 'CREAR') {
+            Contraseña inicial <span class="text-rose-600">*</span>
+          } @else {
+            Nueva contraseña (opcional, deja vacío para mantener la actual)
+          }
+        </label>
+        <div class="relative">
+          <input
+            id="personal-password"
+            [type]="mostrarPassword() ? 'text' : 'password'"
+            formControlName="password"
+            (input)="limpiarErrorCampo('password')"
+            [attr.maxlength]="passwordMaxLength"
+            autocomplete="new-password"
+            [attr.aria-invalid]="errorVisible('password') ? 'true' : null"
+            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 pr-10 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400"
+          />
+          <button
+            type="button"
+            data-testid="btn-toggle-password-personal"
+            (click)="toggleMostrarPassword()"
+            [attr.aria-label]="mostrarPassword() ? 'Ocultar contraseña' : 'Ver contraseña'"
+            [attr.aria-pressed]="mostrarPassword()"
+            class="absolute inset-y-0 right-0 flex w-9 cursor-pointer items-center justify-center rounded-r-xl text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-slate-200"
+          >
+            <i
+              [class]="mostrarPassword() ? 'pi pi-eye-slash text-xs' : 'pi pi-eye text-xs'"
+              aria-hidden="true"
+            ></i>
+          </button>
+        </div>
+
+        @if (errorVisible('password'); as err) {
+          <p
+            data-error="password"
+            role="alert"
+            class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+          >
+            {{ err }}
+          </p>
+        }
+
+        @if (modoFormulario() === 'CREAR' || passwordValor().length > 0) {
+          <app-requisitos-contrasena [valor]="passwordValor()" />
+        }
+      </div>
+
+      @if (modoFormulario() === 'EDITAR') {
+        <div class="sm:col-span-2">
+          <label
+            for="personal-estado"
+            class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
+          >
+            Estado de la cuenta
+          </label>
+          <select
+            id="personal-estado"
+            formControlName="estado"
+            (change)="limpiarErrorCampo('estado')"
+            [attr.aria-invalid]="errorVisible('estado') ? 'true' : null"
+            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400"
+          >
+            <option value="ACTIVO">ACTIVO</option>
+            <option value="SUSPENDIDO">SUSPENDIDO</option>
+            <option value="INACTIVO">INACTIVO</option>
+          </select>
+          @if (errorVisible('estado'); as err) {
+            <p
+              data-error="estado"
+              role="alert"
+              class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+            >
+              {{ err }}
+            </p>
+          }
+        </div>
+
+        @if (estadoValor() !== 'ACTIVO') {
+          <div class="sm:col-span-2">
+            <label
+              for="personal-motivo"
+              class="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-200"
+            >
+              Motivo de suspensión o baja (opcional)
+            </label>
+            <input
+              id="personal-motivo"
+              type="text"
+              formControlName="motivoRechazoOSuspension"
+              (input)="limpiarErrorCampo('motivoRechazoOSuspension')"
+              placeholder="Ej. Incapacidad temporal o término de contrato"
+              [attr.aria-invalid]="errorVisible('motivoRechazoOSuspension') ? 'true' : null"
+              class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-400"
+            />
+            @if (errorVisible('motivoRechazoOSuspension'); as err) {
+              <p
+                data-error="motivoRechazoOSuspension"
+                role="alert"
+                class="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+              >
+                {{ err }}
+              </p>
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <div class="flex gap-2 pt-2">
+      <button
+        type="button"
+        (click)="cerrarFormulario()"
+        [disabled]="guardando()"
+        class="flex-1 cursor-pointer rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+      >
+        Cancelar
+      </button>
+      <button
+        type="submit"
+        data-testid="btn-guardar-personal"
+        [disabled]="guardando()"
+        class="flex-1 cursor-pointer rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+      >
+        @if (guardando()) {
+          Guardando…
+        } @else if (modoFormulario() === 'CREAR') {
+          Crear cuenta
+        } @else {
+          Guardar cambios
+        }
+      </button>
+    </div>
+  </form>
+</p-dialog>
+
+<!-- Diálogo de confirmación de baja -->
+<p-dialog
+  [visible]="personalParaBaja() !== null"
+  (visibleChange)="!$event && cerrarBaja()"
+  [modal]="true"
+  [appBloquearCierre]="dandoDeBaja()"
+  [dismissableMask]="true"
+  [draggable]="false"
+  [resizable]="false"
+  header="Dar de baja personal"
+  [style]="{ width: '92vw', maxWidth: '460px' }"
+>
+  @if (personalParaBaja(); as miembro) {
+    <div class="space-y-4 text-sm">
+      <div
+        class="rounded-xl bg-slate-50 p-3 dark:border dark:border-slate-700 dark:bg-slate-800/80"
+      >
+        <p class="font-bold text-slate-900 dark:text-slate-100">
+          {{ miembro.nombre }} {{ miembro.apellidos }}
+        </p>
+        <p class="font-mono text-xs text-slate-500 dark:text-slate-400">
+          {{ miembro.matriculaOIdentificador }} · {{ etiquetaRol(miembro.rol) }}
+        </p>
+        <p class="text-xs text-slate-500 dark:text-slate-400">{{ miembro.email }}</p>
+      </div>
+      <p class="text-slate-600 dark:text-slate-300">
+        La cuenta cambiará a estado <strong>INACTIVO</strong> y este colaborador perderá el acceso
+        al sistema. Esta acción queda registrada en la bitácora de auditoría.
+      </p>
+      <div class="flex gap-2">
+        <button
+          type="button"
+          (click)="cerrarBaja()"
+          [disabled]="dandoDeBaja()"
+          class="flex-1 cursor-pointer rounded-xl border border-slate-200 px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          data-testid="btn-confirmar-baja-personal"
+          (click)="confirmarBaja()"
+          [disabled]="dandoDeBaja()"
+          class="flex-1 cursor-pointer rounded-xl bg-rose-600 px-4 py-2.5 font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+        >
+          {{ dandoDeBaja() ? 'Procesando…' : 'Confirmar baja' }}
+        </button>
+      </div>
+    </div>
+  }
+</p-dialog>
+
+<!-- Diálogo de reinicio MFA de personal -->
+<p-dialog
+  [visible]="personalParaReset() !== null"
+  (visibleChange)="!$event && cerrarResetMfa()"
+  [modal]="true"
+  [appBloquearCierre]="reiniciandoMfa()"
+  [dismissableMask]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [header]="resetCompletado() ? 'MFA reiniciado' : 'Reiniciar MFA de personal'"
+  [style]="{ width: '92vw', maxWidth: '480px' }"
+>
+  @if (personalParaReset(); as miembro) {
+    <div class="space-y-4 text-sm">
+      <div
+        class="rounded-xl bg-slate-50 p-3 dark:border dark:border-slate-700 dark:bg-slate-800/80"
+      >
+        <p class="font-bold text-slate-900 dark:text-slate-100">
+          {{ miembro.nombre }} {{ miembro.apellidos }}
+        </p>
+        <p class="font-mono text-xs text-slate-500 dark:text-slate-400">
+          {{ miembro.matriculaOIdentificador }} · {{ etiquetaRol(miembro.rol) }}
+        </p>
+        <p class="text-xs text-slate-500 dark:text-slate-400">{{ miembro.email }}</p>
+      </div>
+
+      @if (!resetCompletado()) {
+        <div
+          class="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-900 space-y-1.5 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <p class="font-semibold">Consecuencias del reinicio:</p>
+          <ul class="list-disc pl-4 space-y-1">
+            <li>
+              Se desvinculará la <strong>app autenticadora</strong> (secreto TOTP) registrada en
+              esta cuenta.
+            </li>
+            <li>Se eliminarán todos los <strong>códigos de respaldo</strong> vigentes.</li>
+            <li>Se limpiará cualquier bloqueo temporal por intentos fallidos.</li>
+          </ul>
+        </div>
+        <div class="flex gap-2">
+          <button
+            type="button"
+            (click)="cerrarResetMfa()"
+            [disabled]="reiniciandoMfa()"
+            class="flex-1 cursor-pointer rounded-xl border border-slate-200 px-4 py-2.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            data-testid="btn-confirmar-reset-mfa"
+            (click)="confirmarResetMfa()"
+            [disabled]="reiniciandoMfa()"
+            class="flex-1 cursor-pointer rounded-xl bg-amber-600 px-4 py-2.5 font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
+          >
+            {{ reiniciandoMfa() ? 'Reiniciando…' : 'Confirmar reinicio MFA' }}
+          </button>
+        </div>
+      } @else {
+        <div
+          class="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+        >
+          El MFA y los bloqueos de <strong>{{ miembro.nombre }} {{ miembro.apellidos }}</strong> se
+          eliminaron correctamente.
+        </div>
+
+        <div
+          class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5 dark:border-slate-700 dark:bg-slate-800/80"
+        >
+          <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+            Pasos para el bibliotecario:
+          </p>
+          <p
+            data-testid="instrucciones-post-reset-mfa"
+            class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          >
+            {{ instruccionesPostReset }}
+          </p>
+          <button
+            type="button"
+            data-testid="btn-copiar-instrucciones-mfa"
+            (click)="copiarInstruccionesReset()"
+            class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-950/80"
+          >
+            <i
+              [class]="
+                instruccionesCopiadas() ? 'pi pi-check text-[11px]' : 'pi pi-copy text-[11px]'
+              "
+              aria-hidden="true"
+            ></i>
+            <span>{{ instruccionesCopiadas() ? 'Copiado' : 'Copiar instrucciones' }}</span>
+          </button>
+        </div>
+
+        <div class="flex justify-end">
+          <button
+            type="button"
+            data-testid="btn-cerrar-post-reset-mfa"
+            (click)="cerrarResetMfa()"
+            class="cursor-pointer rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+          >
+            Cerrar
+          </button>
+        </div>
+      }
+    </div>
+  }
+</p-dialog>
