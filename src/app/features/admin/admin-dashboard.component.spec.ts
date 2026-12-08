@@ -25,24 +25,38 @@ describe('AdminDashboardComponent', () => {
     crearUsuario({ id: `s${i}`, nombre: `Solicitante${i}` }),
   );
   const personalMock = [
-    crearUsuario({
-      id: 'admin-1',
-      nombre: 'Ada',
-      apellidos: 'Admin',
-      matriculaOIdentificador: 'ADM-001',
-      email: 'admin@bibliotk.utt.edu.mx',
-      rol: 'ADMIN',
-      estado: 'ACTIVO',
-    }),
-    crearUsuario({
-      id: 'bib-2',
-      nombre: 'Laura',
-      apellidos: 'Mendoza',
-      matriculaOIdentificador: 'BIB-002',
-      email: 'biblio@bibliotk.utt.edu.mx',
-      rol: 'BIBLIOTECARIO',
-      estado: 'ACTIVO',
-    }),
+    {
+      ...crearUsuario({
+        id: 'admin-1',
+        nombre: 'Ada',
+        apellidos: 'Admin',
+        matriculaOIdentificador: 'ADM-001',
+        email: 'admin@bibliotk.utt.edu.mx',
+        rol: 'ADMIN',
+        estado: 'ACTIVO',
+      }),
+      mfa: {
+        habilitado: true,
+        bloqueadoHasta: null,
+        fechaActivacion: '2026-11-15T18:30:00.000Z',
+      },
+    },
+    {
+      ...crearUsuario({
+        id: 'bib-2',
+        nombre: 'Laura',
+        apellidos: 'Mendoza',
+        matriculaOIdentificador: 'BIB-002',
+        email: 'biblio@bibliotk.utt.edu.mx',
+        rol: 'BIBLIOTECARIO',
+        estado: 'ACTIVO',
+      }),
+      mfa: {
+        habilitado: true,
+        bloqueadoHasta: null,
+        fechaActivacion: '2026-11-20T12:00:00.000Z',
+      },
+    },
   ];
 
   const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
@@ -210,12 +224,23 @@ describe('AdminDashboardComponent', () => {
   });
 
   it('permite reiniciar el MFA de otro miembro del personal e ignora cancelación step-up', async () => {
+    const mensajes = TestBed.inject(MessageService);
+    const addSpy = vi.spyOn(mensajes, 'add');
     const filasPersonal = el().querySelectorAll('[data-testid="personal-admin-item"]');
     const btnReset = [...filasPersonal[1].querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Reiniciar MFA'),
     );
+
+    invoke.mockImplementationOnce(() => Promise.reject(new MfaCanceladoError()));
     btnReset?.click();
     await estabilizar();
+
+    const btnConfirmarCancel = [...document.body.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Confirmar reinicio MFA'),
+    );
+    btnConfirmarCancel?.click();
+    await estabilizar();
+    expect(addSpy).not.toHaveBeenCalled();
 
     const btnConfirmar = [...document.body.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Confirmar reinicio MFA'),
@@ -224,24 +249,9 @@ describe('AdminDashboardComponent', () => {
     await estabilizar();
 
     expect(invoke).toHaveBeenCalledWith(mfaResetUsuario, { id: 'bib-2' });
-
-    const mensajes = TestBed.inject(MessageService);
-    const addSpy = vi.spyOn(mensajes, 'add');
-    invoke.mockImplementation((fn: unknown) => {
-      if (fn === mfaResetUsuario) {
-        return Promise.reject(new MfaCanceladoError());
-      }
-      return Promise.resolve(undefined);
-    });
-
-    btnReset?.click();
-    await estabilizar();
-    const btnConfirmarCancel = [...document.body.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Confirmar reinicio MFA'),
-    );
-    btnConfirmarCancel?.click();
-    await estabilizar();
-
-    expect(addSpy).not.toHaveBeenCalled();
+    expect(filasPersonal[1].textContent).toContain('Sin MFA');
+    expect(
+      document.body.querySelector('[data-testid="instrucciones-post-reset-mfa"]'),
+    ).not.toBeNull();
   });
 });

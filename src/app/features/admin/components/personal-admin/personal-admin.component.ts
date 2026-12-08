@@ -11,6 +11,8 @@ import { darDeBajaPersonal } from '../../../../core/api/fn/usuarios/dar-de-baja-
 import { listarPersonal } from '../../../../core/api/fn/usuarios/listar-personal';
 import type { ActualizarPersonalDto } from '../../../../core/api/models/actualizar-personal-dto';
 import type { CrearPersonalDto } from '../../../../core/api/models/crear-personal-dto';
+import type { EstadoMfaPersonalDto } from '../../../../core/api/models/estado-mfa-personal-dto';
+import type { PersonalConMfaDto } from '../../../../core/api/models/personal-con-mfa-dto';
 import type { UsuarioPublicoDto } from '../../../../core/api/models/usuario-publico-dto';
 import { AuthService } from '../../../../core/auth/auth.service';
 import {
@@ -27,6 +29,10 @@ import {
 
 const LIMITE_PERSONAL = 20;
 
+export const INSTRUCCIONES_POST_RESET_MFA =
+  'Inicia sesión de nuevo y configura MFA desde Configuración → Seguridad';
+
+export type EstadoVisualMfa = 'BLOQUEADO' | 'ACTIVO' | 'SIN_MFA';
 export type ModoFormularioPersonal = 'CREAR' | 'EDITAR';
 export type RolPersonal = CrearPersonalDto['rol'];
 export type EstadoPersonal = NonNullable<ActualizarPersonalDto['estado']>;
@@ -68,25 +74,28 @@ export class PersonalAdminComponent implements OnInit {
   readonly cambioPersonal = output<void>();
 
   protected readonly user = this.authService.currentUser;
-  protected readonly personal = signal<UsuarioPublicoDto[]>([]);
+  protected readonly personal = signal<PersonalConMfaDto[]>([]);
   protected readonly cargando = signal<boolean>(false);
   protected readonly errorCarga = signal<boolean>(false);
   protected readonly busqueda = signal<string>('');
 
   protected readonly dialogoFormularioAbierto = signal<boolean>(false);
   protected readonly modoFormulario = signal<ModoFormularioPersonal>('CREAR');
-  protected readonly miembroEnEdicion = signal<UsuarioPublicoDto | null>(null);
+  protected readonly miembroEnEdicion = signal<PersonalConMfaDto | null>(null);
   protected readonly guardando = signal<boolean>(false);
   protected readonly mostrarPassword = signal<boolean>(false);
   protected readonly intentoEnvio = signal<boolean>(false);
   protected readonly erroresCampo = signal<Partial<Record<CampoPersonal, string>>>({});
   protected readonly errorFormularioGeneral = signal<string | null>(null);
 
-  protected readonly personalParaBaja = signal<UsuarioPublicoDto | null>(null);
+  protected readonly personalParaBaja = signal<PersonalConMfaDto | null>(null);
   protected readonly dandoDeBaja = signal<boolean>(false);
 
-  protected readonly personalParaReset = signal<UsuarioPublicoDto | null>(null);
+  protected readonly personalParaReset = signal<PersonalConMfaDto | null>(null);
   protected readonly reiniciandoMfa = signal<boolean>(false);
+  protected readonly resetCompletado = signal<boolean>(false);
+  protected readonly instruccionesCopiadas = signal<boolean>(false);
+  protected readonly instruccionesPostReset = INSTRUCCIONES_POST_RESET_MFA;
 
   protected readonly passwordMaxLength = PASSWORD_MAX_LENGTH;
 
@@ -148,8 +157,62 @@ export class PersonalAdminComponent implements OnInit {
     await this.cargarPersonal();
   }
 
-  protected esCuentaPropia(miembro: UsuarioPublicoDto): boolean {
+  protected esCuentaPropia(miembro: Pick<PersonalConMfaDto, 'id'>): boolean {
     return miembro.id === this.user()?.id;
+  }
+
+  protected estaBloqueadoMfa(miembro: PersonalConMfaDto): boolean {
+    const hasta = miembro.mfa?.bloqueadoHasta;
+    if (!hasta) {
+      return false;
+    }
+    const ms = new Date(hasta).getTime();
+    return !Number.isNaN(ms) && ms > Date.now();
+  }
+
+  protected estadoMfa(miembro: PersonalConMfaDto): EstadoVisualMfa {
+    if (this.estaBloqueadoMfa(miembro)) {
+      return 'BLOQUEADO';
+    }
+    if (miembro.mfa?.habilitado) {
+      return 'ACTIVO';
+    }
+    return 'SIN_MFA';
+  }
+
+  protected puedeReiniciarMfa(miembro: PersonalConMfaDto): boolean {
+    return (
+      !this.esCuentaPropia(miembro) &&
+      (Boolean(miembro.mfa?.habilitado) || this.estaBloqueadoMfa(miembro))
+    );
+  }
+
+  protected horaBloqueoMfa(fechaIso: string | null | undefined): string {
+    if (!fechaIso) {
+      return '—';
+    }
+    const fecha = new Date(fechaIso);
+    return Number.isNaN(fecha.getTime())
+      ? '—'
+      : new Intl.DateTimeFormat('es-MX', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }).format(fecha);
+  }
+
+  protected fechaActivacionMfa(fechaIso: string | null | undefined): string | null {
+    if (!fechaIso) {
+      return null;
+    }
+    const fecha = new Date(fechaIso);
+    return Number.isNaN(fecha.getTime())
+      ? null
+      : new Intl.DateTimeFormat('es-MX', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        }).format(fecha);
   }
 
   protected abrirNuevoPersonal(): void {
@@ -181,7 +244,7 @@ export class PersonalAdminComponent implements OnInit {
     this.dialogoFormularioAbierto.set(true);
   }
 
-  protected abrirEditarPersonal(miembro: UsuarioPublicoDto): void {
+  protected abrirEditarPersonal(miembro: PersonalConMfaDto): void {
     if (this.esCuentaPropia(miembro)) {
       return;
     }
@@ -360,7 +423,7 @@ export class PersonalAdminComponent implements OnInit {
     }
   }
 
-  protected solicitarBaja(miembro: UsuarioPublicoDto): void {
+  protected solicitarBaja(miembro: PersonalConMfaDto): void {
     if (this.esCuentaPropia(miembro)) {
       return;
     }
@@ -404,29 +467,45 @@ export class PersonalAdminComponent implements OnInit {
     }
   }
 
-  protected solicitarResetMfa(miembro: UsuarioPublicoDto): void {
-    if (this.esCuentaPropia(miembro)) {
+  protected solicitarResetMfa(miembro: PersonalConMfaDto): void {
+    if (!this.puedeReiniciarMfa(miembro)) {
       return;
     }
+    this.resetCompletado.set(false);
+    this.instruccionesCopiadas.set(false);
     this.personalParaReset.set(miembro);
   }
 
   protected cerrarResetMfa(): void {
     if (!this.reiniciandoMfa()) {
       this.personalParaReset.set(null);
+      this.resetCompletado.set(false);
+      this.instruccionesCopiadas.set(false);
     }
   }
 
   protected async confirmarResetMfa(): Promise<void> {
     const miembro = this.personalParaReset();
-    if (!miembro || this.esCuentaPropia(miembro) || this.reiniciandoMfa()) {
+    if (!miembro || !this.puedeReiniciarMfa(miembro) || this.reiniciandoMfa()) {
       return;
     }
 
     this.reiniciandoMfa.set(true);
     try {
       await this.api.invoke(mfaResetUsuario, { id: miembro.id });
-      this.personalParaReset.set(null);
+
+      const mfaReiniciado: EstadoMfaPersonalDto = {
+        habilitado: false,
+        bloqueadoHasta: null,
+        fechaActivacion: null,
+      };
+      this.personal.update((lista) =>
+        lista.map((item) => (item.id === miembro.id ? { ...item, mfa: mfaReiniciado } : item)),
+      );
+      this.personalParaReset.set({ ...miembro, mfa: mfaReiniciado });
+      this.resetCompletado.set(true);
+      this.instruccionesCopiadas.set(false);
+
       this.mensajes.add({
         severity: 'success',
         summary: 'MFA reiniciado',
@@ -446,7 +525,29 @@ export class PersonalAdminComponent implements OnInit {
     }
   }
 
-  protected iniciales(usuario: Pick<UsuarioPublicoDto, 'nombre' | 'apellidos'>): string {
+  protected async copiarInstruccionesReset(): Promise<void> {
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+      this.mensajes.add({
+        severity: 'warn',
+        summary: 'Portapapeles no disponible',
+        detail: 'Copia manualmente las instrucciones mostradas en pantalla.',
+      });
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(this.instruccionesPostReset);
+      this.instruccionesCopiadas.set(true);
+    } catch {
+      this.mensajes.add({
+        severity: 'warn',
+        summary: 'No se pudo copiar automáticamente',
+        detail: 'Selecciona y copia manualmente las instrucciones.',
+      });
+    }
+  }
+
+  protected iniciales(usuario: Pick<PersonalConMfaDto, 'nombre' | 'apellidos'>): string {
     return `${usuario.nombre.charAt(0)}${usuario.apellidos.charAt(0)}`.toUpperCase();
   }
 
