@@ -1,3 +1,4 @@
+import { NgClass } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -116,6 +117,7 @@ const FORMATO_FECHA = new Intl.DateTimeFormat('es-MX', {
 @Component({
   selector: 'app-configuracion-tarifas',
   standalone: true,
+  imports: [NgClass],
   templateUrl: './configuracion-tarifas.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
