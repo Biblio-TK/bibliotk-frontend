@@ -11,8 +11,16 @@ export interface PrestamoOfflinePayload {
   diasPrestamo?: number;
 }
 
+/**
+ * Referencia al préstamo que se devuelve; se envía una sola en `POST /sync/batch`:
+ * - `prestamoId`: UUID de un préstamo que ya existía en el servidor.
+ * - `prestamoIdTransaccionLocal`: préstamo capturado offline que aún no se sincroniza.
+ * - `identificadorEjemplar`: código del ejemplar cuando el préstamo no pudo consultarse sin red.
+ */
 export interface DevolucionOfflinePayload {
-  prestamoId: string;
+  prestamoId?: string;
+  prestamoIdTransaccionLocal?: string;
+  identificadorEjemplar?: string;
   devueltoConDanos: boolean;
   notasDevolucion?: string;
   estadoEjemplarDestino?: 'DISPONIBLE' | 'EN_REPARACION' | 'EXTRAVIADO' | 'BAJA';

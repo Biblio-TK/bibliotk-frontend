@@ -121,6 +121,46 @@ describe('SyncPanelComponent', () => {
     expect(offlineSync.sincronizarCola).toHaveBeenCalledWith();
   });
 
+  it('avisa que hay que iniciar sesión cuando la sincronización recibe 401', async () => {
+    offlineSync.sincronizarCola.mockResolvedValueOnce({
+      totalProcesados: 2,
+      exitosos: 0,
+      fallidos: 2,
+      conflictos: 0,
+      detalles: [],
+      sesionExpirada: true,
+    } satisfies ResultadoSincronizacionCola);
+    const fixture = crearComponente();
+    const forzar = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ).find((boton) => boton.textContent?.includes('Forzar Sincronización'));
+
+    forzar?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('La sesión expiró');
+    expect(texto).toContain('2 transacción(es) siguen en la cola');
+  });
+
+  it('referencia la devolución por ejemplar cuando no hay préstamo asociado', () => {
+    items.set([
+      {
+        idTransaccionLocal: '44444444-4444-4444-8444-444444444444',
+        tipoOperacion: 'DEVOLUCION',
+        timestampEventoLocal: '2026-11-30T11:00:00.000Z',
+        estado: 'PENDIENTE',
+        intentosSincronizacion: 0,
+        ultimoError: null,
+        devolucionPayload: { identificadorEjemplar: 'BTK-2026-0099', devueltoConDanos: false },
+      },
+    ]);
+    const fixture = crearComponente();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Ejemplar BTK-2026-0099');
+  });
+
   it('muestra las transacciones encoladas con su estado y permite descartarlas', async () => {
     items.set([
       {

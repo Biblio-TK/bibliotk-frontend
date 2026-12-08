@@ -19,7 +19,10 @@ import type { PrestamoDetalladoDto } from '../../../core/api/models/prestamo-det
 import type { RegistrarDevolucionDto } from '../../../core/api/models/registrar-devolucion-dto';
 import type { ResultadoDevolucionDto } from '../../../core/api/models/resultado-devolucion-dto';
 import type { UsuarioConCredencialDto } from '../../../core/api/models/usuario-con-credencial-dto';
-import type { TransaccionOfflineItem } from '../../../core/models/offline-queue.model';
+import type {
+  DevolucionOfflinePayload,
+  TransaccionOfflineItem,
+} from '../../../core/models/offline-queue.model';
 import { BookCatalogService } from '../../../core/services/book-catalog.service';
 import { ConnectivityObserverService } from '../../../core/services/connectivity-observer.service';
 import { OfflineQueueDbService } from '../../../core/services/offline-queue-db.service';
@@ -50,6 +53,11 @@ export interface LectorValidadoMostrador {
   identificadorOriginal: string;
   prestamosVigentes: PrestamoDetalladoDto[];
   historialDevueltos: PrestamoDetalladoDto[];
+  /**
+   * `true` si el lector se aceptó sin red: sus datos y solvencia los valida el servidor
+   * al sincronizar la cola offline (`POST /sync/batch`).
+   */
+  pendienteValidacion?: boolean;
 }
 
 export interface EjemplarEnColaMostrador {
@@ -92,6 +100,15 @@ const ETIQUETA_MULTA_REGEX = /\[Multa:\s*\$([0-9]+(?:\.[0-9]{1,2})?)/i;
 const CODIGO_DISPLAY_REGEX = /^BC-\d{4}-([A-Z0-9]{4,8})$/i;
 const TOKEN_QR_HEX_REGEX = /^[a-fA-F0-9]{32,128}$/;
 const PORTADA_FALLBACK = OFFICIAL_BOOK_COVER_PLACEHOLDER;
+/** Estados HTTP que indican que el servidor no es alcanzable (el Service Worker responde 504 sin red). */
+const ESTADOS_SIN_CONEXION = new Set([0, 502, 503, 504]);
+/** Valores por omisión del lector aceptado sin red (`MAX_LIBROS_DEFAULT` y `DIAS_PRESTAMO_DEFAULT`). */
+const LIMITE_LIBROS_SIN_CONEXION = 3;
+const DIAS_PRESTAMO_SIN_CONEXION = 14;
+/** Id sintético de un préstamo que solo se conoce por el código del ejemplar (devolución offline). */
+const PREFIJO_DEVOLUCION_POR_EJEMPLAR = 'offline-ejemplar:';
+/** Códigos de inventario, ISBN o UUID que el backend acepta como `identificadorEjemplar`. */
+const CODIGO_EJEMPLAR_REGEX = /^[A-Za-z0-9][A-Za-z0-9-]{2,99}$/;
 
 const KPIS_VACIOS: KpisCirculacionDto = {
   prestamosActivos: 0,
@@ -107,6 +124,9 @@ export class MostradorCirculacionService {
   private readonly bookCatalog = inject(BookCatalogService);
   private readonly offlineDb = inject(OfflineQueueDbService);
   private readonly observer = inject(ConnectivityObserverService);
+
+  /** Lectores validados en línea durante esta sesión (solo en memoria) para atenderlos sin red. */
+  private readonly lectoresEnSesion = new Map<string, LectorValidadoMostrador>();
 
   readonly kpis = signal<KpisCirculacionDto>(KPIS_VACIOS);
   readonly movimientos = signal<PrestamoDetalladoDto[]>([]);
@@ -278,6 +298,20 @@ export class MostradorCirculacionService {
       throw new Error('Ingrese la matrícula, identificador o escanee el código QR del lector.');
     }
 
+    try {
+      const lector = await this.validarLectorEnLinea(limpio);
+      this.recordarLector(lector);
+      return lector;
+    } catch (error: unknown) {
+      if (!this.esErrorDeRed(error)) {
+        throw error;
+      }
+      void this.observer.verificarSaludInmediata();
+      return this.lectorSinConexion(limpio);
+    }
+  }
+
+  private async validarLectorEnLinea(limpio: string): Promise<LectorValidadoMostrador> {
     let usuarioBase: {
       id: string;
       matriculaOIdentificador: string;
@@ -601,6 +635,13 @@ export class MostradorCirculacionService {
       }
     }
 
+    if (sinteticos.length > 0) {
+      this.recordarLector({
+        ...lector,
+        prestamosVigentes: [...lector.prestamosVigentes, ...sinteticos],
+      });
+    }
+
     if (redDisponible) {
       await this.cargarTodo();
     } else {
@@ -612,13 +653,21 @@ export class MostradorCirculacionService {
 
   async buscarPrestamoActivoParaDevolucion(termino: string): Promise<PrestamoDetalladoDto[]> {
     const limpio = termino.trim();
-    const respuesta = await this.api.invoke(listarPrestamos, {
-      page: 1,
-      limit: 25,
-      search: limpio || undefined,
-    });
+    try {
+      const respuesta = await this.api.invoke(listarPrestamos, {
+        page: 1,
+        limit: 25,
+        search: limpio || undefined,
+      });
 
-    return respuesta.items.filter((p) => p.estado === 'ACTIVO' || p.estado === 'VENCIDO');
+      return respuesta.items.filter((p) => p.estado === 'ACTIVO' || p.estado === 'VENCIDO');
+    } catch (error: unknown) {
+      if (!this.esErrorDeRed(error)) {
+        throw error;
+      }
+      void this.observer.verificarSaludInmediata();
+      return this.buscarPrestamosSinConexion(limpio);
+    }
   }
 
   async obtenerDetallePrestamo(id: string): Promise<PrestamoDetalladoDto> {
@@ -643,6 +692,18 @@ export class MostradorCirculacionService {
         : etiquetaMonto;
     }
 
+    // Un préstamo que solo existe en la cola local se devuelve también por la cola.
+    const referenciaLocal = await this.referenciaDevolucionLocal(prestamoId);
+    if (referenciaLocal) {
+      return this.encolarDevolucionLocal(
+        referenciaLocal,
+        prestamoId,
+        dto,
+        notasEnriquecidas,
+        prestamoContexto,
+      );
+    }
+
     let resultado: ResultadoDevolucionDto;
     try {
       resultado = await this.api.invoke(registrarDevolucionPorId, {
@@ -657,37 +718,13 @@ export class MostradorCirculacionService {
         throw error;
       }
 
-      await this.offlineDb.encolarDevolucion({
+      return this.encolarDevolucionLocal(
+        { prestamoId },
         prestamoId,
-        devueltoConDanos: dto.devueltoConDanos,
-        notasDevolucion: notasEnriquecidas,
-        estadoEjemplarDestino: dto.estadoEjemplarDestino,
-        montoMultaDano: dto.montoMultaDano,
-        nombreLector:
-          prestamoContexto?.lector.nombreCompleto ??
-          prestamoContexto?.lector.matriculaOIdentificador,
-        matriculaLector: prestamoContexto?.lector.matriculaOIdentificador,
-        tituloEjemplar: prestamoContexto?.ejemplar.titulo,
-        codigoInventario: prestamoContexto?.ejemplar.codigoInventario,
-      });
-      void this.observer.verificarSaludInmediata();
-      await this.offlineDb.refrescarEstadoLocal();
-
-      return {
-        prestamo: prestamoContexto
-          ? {
-              ...prestamoContexto,
-              estado: 'DEVUELTO',
-              estatusVigencia: 'DEVUELTO',
-              devueltoConDanos: dto.devueltoConDanos,
-              fechaDevolucionReal: new Date().toISOString(),
-              notasDevolucion: notasEnriquecidas ?? null,
-            }
-          : this.crearDevolucionSintetica(prestamoId, dto, notasEnriquecidas),
-        multasGeneradas: [],
-        mensajeResumen:
-          'Devolución guardada localmente en IndexedDB. Se sincronizará automáticamente al volver la red.',
-      };
+        dto,
+        notasEnriquecidas,
+        prestamoContexto,
+      );
     }
 
     const totalMultasGeneradas = resultado.multasGeneradas.reduce(
@@ -700,6 +737,217 @@ export class MostradorCirculacionService {
 
     await this.cargarTodo();
     return resultado;
+  }
+
+  private async encolarDevolucionLocal(
+    referencia: Pick<
+      DevolucionOfflinePayload,
+      'prestamoId' | 'prestamoIdTransaccionLocal' | 'identificadorEjemplar'
+    >,
+    prestamoId: string,
+    dto: RegistrarDevolucionDto,
+    notasEnriquecidas: string | undefined,
+    prestamoContexto?: PrestamoDetalladoDto,
+  ): Promise<ResultadoDevolucionDto> {
+    await this.offlineDb.encolarDevolucion({
+      ...referencia,
+      devueltoConDanos: dto.devueltoConDanos,
+      notasDevolucion: notasEnriquecidas,
+      estadoEjemplarDestino: dto.estadoEjemplarDestino,
+      montoMultaDano: dto.montoMultaDano,
+      nombreLector:
+        prestamoContexto?.lector.nombreCompleto ?? prestamoContexto?.lector.matriculaOIdentificador,
+      matriculaLector: prestamoContexto?.lector.matriculaOIdentificador,
+      tituloEjemplar: prestamoContexto?.ejemplar.titulo,
+      codigoInventario: prestamoContexto?.ejemplar.codigoInventario,
+    });
+    void this.observer.verificarSaludInmediata();
+    await this.offlineDb.refrescarEstadoLocal();
+
+    return {
+      prestamo: prestamoContexto
+        ? {
+            ...prestamoContexto,
+            estado: 'DEVUELTO',
+            estatusVigencia: 'DEVUELTO',
+            devueltoConDanos: dto.devueltoConDanos,
+            fechaDevolucionReal: new Date().toISOString(),
+            notasDevolucion: notasEnriquecidas ?? null,
+          }
+        : this.crearDevolucionSintetica(prestamoId, dto, notasEnriquecidas),
+      multasGeneradas: [],
+      mensajeResumen:
+        'Devolución guardada localmente en IndexedDB. Se sincronizará automáticamente al volver la red.',
+    };
+  }
+
+  /**
+   * Referencia de cola para préstamos que el servidor aún no conoce: los capturados offline
+   * (por `idTransaccionLocal`) y los que solo se identificaron por el código del ejemplar.
+   */
+  private async referenciaDevolucionLocal(
+    prestamoId: string,
+  ): Promise<Pick<
+    DevolucionOfflinePayload,
+    'prestamoIdTransaccionLocal' | 'identificadorEjemplar'
+  > | null> {
+    if (prestamoId.startsWith(PREFIJO_DEVOLUCION_POR_EJEMPLAR)) {
+      return { identificadorEjemplar: prestamoId.slice(PREFIJO_DEVOLUCION_POR_EJEMPLAR.length) };
+    }
+
+    const cola = await this.offlineDb.obtenerTodos();
+    const esPrestamoLocal = cola.some(
+      (item) => item.tipoOperacion === 'PRESTAMO' && item.idTransaccionLocal === prestamoId,
+    );
+    return esPrestamoLocal ? { prestamoIdTransaccionLocal: prestamoId } : null;
+  }
+
+  /**
+   * Sin red, busca préstamos por devolver entre los movimientos ya cargados y los préstamos de la
+   * cola offline. Si nada coincide y el término es un código, ofrece devolver por ejemplar.
+   */
+  private async buscarPrestamosSinConexion(termino: string): Promise<PrestamoDetalladoDto[]> {
+    const buscado = termino.toLowerCase();
+    const coincide = (prestamo: PrestamoDetalladoDto): boolean =>
+      !buscado ||
+      [
+        prestamo.ejemplar.codigoInventario,
+        prestamo.ejemplar.titulo,
+        prestamo.ejemplar.isbn,
+        prestamo.lector.matriculaOIdentificador,
+        prestamo.lector.nombreCompleto,
+      ].some((valor) => valor?.toLowerCase().includes(buscado));
+
+    const cola = await this.offlineDb.obtenerTodos();
+    const devueltosEnCola = new Set(
+      cola
+        .filter((item) => item.tipoOperacion === 'DEVOLUCION')
+        .map(
+          (item) =>
+            item.devolucionPayload?.prestamoIdTransaccionLocal ??
+            item.devolucionPayload?.prestamoId,
+        ),
+    );
+
+    const delServidor = this.movimientos().filter(
+      (p) =>
+        (p.estado === 'ACTIVO' || p.estado === 'VENCIDO') &&
+        !devueltosEnCola.has(p.id) &&
+        coincide(p),
+    );
+    const deLaCola = cola
+      .filter(
+        (item) =>
+          item.tipoOperacion === 'PRESTAMO' &&
+          item.estado === 'PENDIENTE' &&
+          !devueltosEnCola.has(item.idTransaccionLocal),
+      )
+      .map((item) => this.prestamoDesdeCola(item))
+      .filter(coincide);
+
+    const candidatos = [...delServidor, ...deLaCola];
+    if (candidatos.length === 0 && CODIGO_EJEMPLAR_REGEX.test(termino)) {
+      return [this.prestamoPorCodigoEjemplar(termino)];
+    }
+    return candidatos;
+  }
+
+  private prestamoDesdeCola(item: TransaccionOfflineItem): PrestamoDetalladoDto {
+    const payload = item.prestamoPayload;
+    const codigo = payload?.codigoInventario ?? payload?.identificadorEjemplar ?? '';
+    const matricula = payload?.matriculaLector ?? payload?.identificadorUsuario ?? '';
+    return this.construirPrestamoOffline({
+      id: item.idTransaccionLocal,
+      fechaPrestamo: new Date(item.timestampEventoLocal),
+      diasPrestamo: payload?.diasPrestamo ?? DIAS_PRESTAMO_SIN_CONEXION,
+      lector: {
+        id: matricula,
+        nombreCompleto: payload?.nombreLector ?? matricula,
+        matriculaOIdentificador: matricula,
+        email: '',
+        carreraOArea: null,
+      },
+      ejemplar: {
+        id: payload?.identificadorEjemplar ?? codigo,
+        libroId: payload?.identificadorEjemplar ?? codigo,
+        codigoInventario: codigo,
+        titulo: payload?.tituloEjemplar ?? `Ejemplar físico (${codigo})`,
+        autor: '',
+        isbn: null,
+        estado: 'PRESTADO',
+        pasillo: '',
+        estante: '',
+        portadaUrl: PORTADA_FALLBACK,
+        signaturaTopografica: '',
+      },
+    });
+  }
+
+  private prestamoPorCodigoEjemplar(codigo: string): PrestamoDetalladoDto {
+    const codigoMayusculas = codigo.toUpperCase();
+    return this.construirPrestamoOffline({
+      id: `${PREFIJO_DEVOLUCION_POR_EJEMPLAR}${codigo}`,
+      fechaPrestamo: new Date(),
+      diasPrestamo: 0,
+      lector: {
+        id: `${PREFIJO_DEVOLUCION_POR_EJEMPLAR}${codigo}`,
+        nombreCompleto: 'Lector pendiente de validación',
+        matriculaOIdentificador: 'Se resolverá al sincronizar',
+        email: '',
+        carreraOArea: null,
+      },
+      ejemplar: {
+        id: codigo,
+        libroId: codigo,
+        codigoInventario: codigoMayusculas,
+        titulo: `Ejemplar ${codigoMayusculas} (pendiente de validación)`,
+        autor: '',
+        isbn: null,
+        estado: 'PRESTADO',
+        pasillo: '',
+        estante: '',
+        portadaUrl: PORTADA_FALLBACK,
+        signaturaTopografica: '',
+      },
+    });
+  }
+
+  private recordarLector(lector: LectorValidadoMostrador): void {
+    for (const clave of [lector.identificadorOriginal, lector.matriculaOIdentificador, lector.id]) {
+      if (clave) {
+        this.lectoresEnSesion.set(clave.toLowerCase(), lector);
+      }
+    }
+  }
+
+  private lectorSinConexion(identificador: string): LectorValidadoMostrador {
+    const enSesion = this.lectoresEnSesion.get(identificador.toLowerCase());
+    if (enSesion) {
+      return { ...enSesion, identificadorOriginal: identificador };
+    }
+
+    return {
+      id: identificador,
+      matriculaOIdentificador: identificador,
+      nombre: 'Lector',
+      apellidos: 'pendiente de validación',
+      nombreCompleto: 'Lector pendiente de validación',
+      iniciales: 'PV',
+      email: '',
+      carreraOArea: 'Se validará al sincronizar',
+      fotografiaUrl: null,
+      rol: 'LECTOR',
+      estado: 'ACTIVO',
+      limiteLibros: LIMITE_LIBROS_SIN_CONEXION,
+      diasPrestamo: DIAS_PRESTAMO_SIN_CONEXION,
+      conMora: false,
+      montoMora: 0,
+      credencialActiva: true,
+      identificadorOriginal: identificador,
+      prestamosVigentes: [],
+      historialDevueltos: [],
+      pendienteValidacion: true,
+    };
   }
 
   obtenerMontoMultaPrestamo(mov: PrestamoDetalladoDto): number {
@@ -842,28 +1090,10 @@ export class MostradorCirculacionService {
     diasPrestamo: number,
     idTransaccionLocal: string,
   ): PrestamoDetalladoDto {
-    const fechaPrestamo = new Date();
-    const fechaLimite = new Date(fechaPrestamo.getTime() + diasPrestamo * 86_400_000);
-
-    return {
+    return this.construirPrestamoOffline({
       id: idTransaccionLocal,
-      creadoOffline: true,
-      estado: 'ACTIVO',
-      estatusVigencia: 'EN_TIEMPO',
-      diasRestantes: diasPrestamo,
-      diasRetraso: 0,
-      devueltoConDanos: false,
-      fechaPrestamo: fechaPrestamo.toISOString(),
-      fechaLimite: fechaLimite.toISOString(),
-      fechaDevolucionReal: null,
-      fechaHabilitacionRenovacion: null,
-      notasDevolucion: null,
-      bibliotecarioSalidaId: null,
-      bibliotecarioRecepcionId: null,
-      puedeRenovarse: false,
-      motivoNoRenovable: 'Sincronización offline pendiente.',
-      renovacionesDisponibles: 0,
-      renovacionesUsadas: 0,
+      fechaPrestamo: new Date(),
+      diasPrestamo,
       lector: {
         id: lector.id,
         nombreCompleto: lector.nombreCompleto,
@@ -884,6 +1114,39 @@ export class MostradorCirculacionService {
         portadaUrl: item.portadaUrl,
         signaturaTopografica: item.signaturaTopografica,
       },
+    });
+  }
+
+  private construirPrestamoOffline(datos: {
+    id: string;
+    fechaPrestamo: Date;
+    diasPrestamo: number;
+    lector: PrestamoDetalladoDto['lector'];
+    ejemplar: PrestamoDetalladoDto['ejemplar'];
+  }): PrestamoDetalladoDto {
+    const fechaLimite = new Date(datos.fechaPrestamo.getTime() + datos.diasPrestamo * 86_400_000);
+
+    return {
+      id: datos.id,
+      creadoOffline: true,
+      estado: 'ACTIVO',
+      estatusVigencia: 'EN_TIEMPO',
+      diasRestantes: datos.diasPrestamo,
+      diasRetraso: 0,
+      devueltoConDanos: false,
+      fechaPrestamo: datos.fechaPrestamo.toISOString(),
+      fechaLimite: fechaLimite.toISOString(),
+      fechaDevolucionReal: null,
+      fechaHabilitacionRenovacion: null,
+      notasDevolucion: null,
+      bibliotecarioSalidaId: null,
+      bibliotecarioRecepcionId: null,
+      puedeRenovarse: false,
+      motivoNoRenovable: 'Sincronización offline pendiente.',
+      renovacionesDisponibles: 0,
+      renovacionesUsadas: 0,
+      lector: datos.lector,
+      ejemplar: datos.ejemplar,
     };
   }
 
@@ -943,13 +1206,13 @@ export class MostradorCirculacionService {
     if (!this.observer.isOnline()) {
       return true;
     }
-    if (error instanceof HttpErrorResponse) {
-      return error.status === 0;
-    }
-    if (typeof error === 'object' && error !== null && 'status' in error) {
-      return (error as { status?: unknown }).status === 0;
-    }
-    return false;
+    const estado =
+      error instanceof HttpErrorResponse
+        ? error.status
+        : typeof error === 'object' && error !== null && 'status' in error
+          ? (error as { status?: unknown }).status
+          : undefined;
+    return typeof estado === 'number' && ESTADOS_SIN_CONEXION.has(estado);
   }
 
   private emparejarLibroPorCodigoOId(

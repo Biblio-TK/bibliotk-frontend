@@ -1,8 +1,12 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { Api } from '../api/api';
-import { registrarDevolucionPorId } from '../api/fn/prestamos/registrar-devolucion-por-id';
-import { registrarPrestamo } from '../api/fn/prestamos/registrar-prestamo';
+import { sincronizarLoteOffline } from '../api/fn/sync-offline/sincronizar-lote-offline';
+import type { SyncOperacionItemDto } from '../api/models/sync-operacion-item-dto';
+import type { SyncOperacionPayloadDto } from '../api/models/sync-operacion-payload-dto';
+import type { SyncOperacionResultadoDto } from '../api/models/sync-operacion-resultado-dto';
+import { AuthService } from '../auth/auth.service';
 import type { TransaccionOfflineItem } from '../models/offline-queue.model';
+import { estadoHttpDeError, mensajeDeError } from './api-error.util';
 import { ConnectivityObserverService } from './connectivity-observer.service';
 import { OfflineQueueDbService } from './offline-queue-db.service';
 
@@ -19,6 +23,8 @@ export interface ResultadoSincronizacionCola {
   fallidos: number;
   conflictos: number;
   detalles: DetalleSincronizacion[];
+  /** `true` si el servidor respondió 401: la cola se conserva hasta iniciar sesión de nuevo. */
+  sesionExpirada?: boolean;
 }
 
 const RESULTADO_VACIO: ResultadoSincronizacionCola = {
@@ -29,33 +35,69 @@ const RESULTADO_VACIO: ResultadoSincronizacionCola = {
   detalles: [],
 };
 
+/** Límite de operaciones por lote que acepta `POST /sync/batch` (`SyncBatchDto`). */
+export const MAX_OPERACIONES_POR_LOTE = 100;
+
+const MENSAJE_SESION_EXPIRADA =
+  'La sesión expiró: inicia sesión de nuevo para sincronizar. Las transacciones siguen en la cola local.';
+const MENSAJE_SIN_RESULTADO =
+  'El servidor no devolvió un resultado para esta transacción; se reintentará en la próxima sincronización.';
+const MENSAJE_ERROR_GENERICO = 'Error de sincronización con el servidor central.';
+
+/**
+ * `DUPLICADO_OMITIDO` cubre dos casos en el backend: la transacción ya se había sincronizado o ya
+ * se había registrado con conflicto. Solo el mensaje los distingue.
+ */
+const DUPLICADO_CON_CONFLICTO_REGEX = /conflicto previo/i;
+
+/** Roles autorizados por `POST /sync/batch`. */
+const ROLES_SINCRONIZACION = new Set(['ADMIN', 'BIBLIOTECARIO']);
+
+/**
+ * Envía la cola offline de IndexedDB a `POST /sync/batch` (SyncOfflineModule), que ordena las
+ * operaciones cronológicamente y garantiza idempotencia por `idTransaccionLocal`.
+ */
 @Injectable({ providedIn: 'root' })
 export class OfflineSyncService {
   private readonly api = inject(Api);
   private readonly offlineDb = inject(OfflineQueueDbService);
   private readonly observer = inject(ConnectivityObserverService);
+  private readonly auth = inject(AuthService);
 
   public readonly ultimoResultado = signal<ResultadoSincronizacionCola | null>(null);
 
   constructor() {
     this.observer.onReconnected$.subscribe(() => {
-      void this.sincronizarCola();
+      // Sin sesión de personal el lote respondería 401/403; la cola espera al siguiente inicio de sesión.
+      if (this.esPersonal()) {
+        void this.sincronizarCola();
+      }
+    });
+
+    // Tras un 401 la cola queda PENDIENTE: al volver a iniciar sesión el personal se reenvía.
+    let eraPersonal = this.esPersonal();
+    effect(() => {
+      const esPersonal = this.esPersonal();
+      if (esPersonal && !eraPersonal) {
+        untracked(() => void this.sincronizarCola());
+      }
+      eraPersonal = esPersonal;
     });
   }
 
-  public async sincronizarCola(): Promise<ResultadoSincronizacionCola> {
-    if (this.observer.isSyncing()) {
-      return RESULTADO_VACIO;
-    }
+  private esPersonal(): boolean {
+    const rol = this.auth.currentUser()?.rol;
+    return !!rol && ROLES_SINCRONIZACION.has(rol);
+  }
 
-    if (!this.observer.isOnline()) {
+  public async sincronizarCola(): Promise<ResultadoSincronizacionCola> {
+    if (this.observer.isSyncing() || !this.observer.isOnline()) {
       return RESULTADO_VACIO;
     }
 
     const items = await this.offlineDb.obtenerTodos();
-    const pendientes = items.filter(
-      (item) => item.estado === 'PENDIENTE' || item.estado === 'CONFLICTO',
-    );
+    // Los conflictos quedan registrados en el servidor; se reenvían solo si se reactivan a mano.
+    const pendientes = items.filter((item) => item.estado === 'PENDIENTE');
 
     if (pendientes.length === 0) {
       return RESULTADO_VACIO;
@@ -63,9 +105,11 @@ export class OfflineSyncService {
 
     this.observer.isSyncing.set(true);
 
-    // Prioridad estricta (Riesgo #3): primero devoluciones, luego préstamos FIFO.
-    const devoluciones = pendientes.filter((item) => item.tipoOperacion === 'DEVOLUCION');
-    const prestamos = pendientes.filter((item) => item.tipoOperacion === 'PRESTAMO');
+    const prestamosLocales = new Set(
+      items
+        .filter((item) => item.tipoOperacion === 'PRESTAMO')
+        .map((item) => item.idTransaccionLocal),
+    );
 
     const resultado: ResultadoSincronizacionCola = {
       totalProcesados: pendientes.length,
@@ -76,12 +120,18 @@ export class OfflineSyncService {
     };
 
     try {
-      for (const item of devoluciones) {
-        await this.sincronizarDevolucion(item, resultado);
-      }
-
-      for (const item of prestamos) {
-        await this.sincronizarPrestamo(item, resultado);
+      for (let inicio = 0; inicio < pendientes.length; inicio += MAX_OPERACIONES_POR_LOTE) {
+        const lote = pendientes.slice(inicio, inicio + MAX_OPERACIONES_POR_LOTE);
+        const continuar = await this.enviarLote(lote, prestamosLocales, resultado);
+        if (!continuar) {
+          // El resto de la cola sigue PENDIENTE y se reintenta en la próxima sincronización.
+          await this.registrarFallidos(
+            pendientes.slice(inicio + MAX_OPERACIONES_POR_LOTE),
+            resultado.sesionExpirada ? MENSAJE_SESION_EXPIRADA : MENSAJE_ERROR_GENERICO,
+            resultado,
+          );
+          break;
+        }
       }
 
       if (resultado.exitosos > 0) {
@@ -96,112 +146,145 @@ export class OfflineSyncService {
     return resultado;
   }
 
-  private async sincronizarDevolucion(
-    item: TransaccionOfflineItem,
+  /** Devuelve `false` si el lote completo falló y no conviene enviar los siguientes. */
+  private async enviarLote(
+    lote: TransaccionOfflineItem[],
+    prestamosLocales: ReadonlySet<string>,
     resultado: ResultadoSincronizacionCola,
-  ): Promise<void> {
-    const payload = item.devolucionPayload;
-    if (!payload) {
-      return;
-    }
-
+  ): Promise<boolean> {
+    let resultados: SyncOperacionResultadoDto[];
     try {
-      await this.api.invoke(registrarDevolucionPorId, {
-        id: payload.prestamoId,
-        body: {
-          devueltoConDanos: payload.devueltoConDanos,
-          estadoEjemplarDestino: payload.estadoEjemplarDestino,
-          notasDevolucion: payload.notasDevolucion,
-          montoMultaDano: payload.montoMultaDano,
-        },
+      const respuesta = await this.api.invoke(sincronizarLoteOffline, {
+        body: { operaciones: lote.map((item) => this.aOperacion(item, prestamosLocales)) },
       });
-      await this.offlineDb.actualizarEstado(item.idTransaccionLocal, 'SINCRONIZADO');
-      resultado.exitosos += 1;
-      resultado.detalles.push({
-        id: item.idTransaccionLocal,
-        tipo: 'DEVOLUCION',
-        exito: true,
-      });
+      resultados = respuesta.resultados;
     } catch (error: unknown) {
-      await this.registrarError(item, error, 'El préstamo ya estaba devuelto.', resultado);
-    }
-  }
-
-  private async sincronizarPrestamo(
-    item: TransaccionOfflineItem,
-    resultado: ResultadoSincronizacionCola,
-  ): Promise<void> {
-    const payload = item.prestamoPayload;
-    if (!payload) {
-      return;
-    }
-
-    try {
-      await this.api.invoke(registrarPrestamo, {
-        body: {
-          identificadorUsuario: payload.identificadorUsuario,
-          identificadorEjemplar: payload.identificadorEjemplar,
-          creadoOffline: true,
-          idTransaccionLocal: item.idTransaccionLocal,
-        },
-      });
-      await this.offlineDb.actualizarEstado(item.idTransaccionLocal, 'SINCRONIZADO');
-      resultado.exitosos += 1;
-      resultado.detalles.push({
-        id: item.idTransaccionLocal,
-        tipo: 'PRESTAMO',
-        exito: true,
-      });
-    } catch (error: unknown) {
-      await this.registrarError(
-        item,
-        error,
-        'Transacción ya procesada o ejemplar duplicado.',
+      const sesionExpirada = estadoHttpDeError(error) === 401;
+      if (sesionExpirada) {
+        resultado.sesionExpirada = true;
+      }
+      await this.registrarFallidos(
+        lote,
+        sesionExpirada ? MENSAJE_SESION_EXPIRADA : mensajeDeError(error, MENSAJE_ERROR_GENERICO),
         resultado,
       );
+      return false;
+    }
+
+    const porId = new Map(resultados.map((r) => [r.idTransaccionLocal, r]));
+    for (const item of lote) {
+      await this.aplicarResultado(item, porId.get(item.idTransaccionLocal), resultado);
+    }
+    return true;
+  }
+
+  private async aplicarResultado(
+    item: TransaccionOfflineItem,
+    respuesta: SyncOperacionResultadoDto | undefined,
+    resultado: ResultadoSincronizacionCola,
+  ): Promise<void> {
+    if (!respuesta) {
+      await this.registrarFallidos([item], MENSAJE_SIN_RESULTADO, resultado);
+      return;
+    }
+
+    const esConflicto =
+      respuesta.estado === 'CONFLICTO' ||
+      (respuesta.estado === 'DUPLICADO_OMITIDO' &&
+        DUPLICADO_CON_CONFLICTO_REGEX.test(respuesta.mensaje));
+
+    if (esConflicto) {
+      await this.offlineDb.actualizarEstado(
+        item.idTransaccionLocal,
+        'CONFLICTO',
+        respuesta.mensaje,
+      );
+      resultado.conflictos += 1;
+      resultado.detalles.push({
+        id: item.idTransaccionLocal,
+        tipo: item.tipoOperacion,
+        exito: false,
+        error: respuesta.mensaje,
+      });
+      return;
+    }
+
+    await this.offlineDb.actualizarEstado(item.idTransaccionLocal, 'SINCRONIZADO');
+    resultado.exitosos += 1;
+    resultado.detalles.push({ id: item.idTransaccionLocal, tipo: item.tipoOperacion, exito: true });
+  }
+
+  /** Conserva las transacciones en PENDIENTE registrando el intento fallido. */
+  private async registrarFallidos(
+    items: TransaccionOfflineItem[],
+    mensaje: string,
+    resultado: ResultadoSincronizacionCola,
+  ): Promise<void> {
+    for (const item of items) {
+      await this.offlineDb.registrarIntentoFallido(item.idTransaccionLocal, mensaje);
+      resultado.fallidos += 1;
+      resultado.detalles.push({
+        id: item.idTransaccionLocal,
+        tipo: item.tipoOperacion,
+        exito: false,
+        error: mensaje,
+      });
     }
   }
 
-  private async registrarError(
+  private aOperacion(
     item: TransaccionOfflineItem,
-    error: unknown,
-    mensajeConflicto: string,
-    resultado: ResultadoSincronizacionCola,
-  ): Promise<void> {
-    const status = this.obtenerStatus(error);
-    const mensaje = this.mensajeError(error);
+    prestamosLocales: ReadonlySet<string>,
+  ): SyncOperacionItemDto {
+    return {
+      idTransaccionLocal: item.idTransaccionLocal,
+      tipoOperacion: item.tipoOperacion,
+      timestampEventoLocal: item.timestampEventoLocal,
+      payload:
+        item.tipoOperacion === 'PRESTAMO'
+          ? this.payloadPrestamo(item)
+          : this.payloadDevolucion(item, prestamosLocales),
+    };
+  }
 
-    if (status === 409) {
-      await this.offlineDb.actualizarEstado(item.idTransaccionLocal, 'CONFLICTO', mensajeConflicto);
-      resultado.conflictos += 1;
-    } else {
-      await this.offlineDb.registrarIntentoFallido(item.idTransaccionLocal, mensaje);
-      resultado.fallidos += 1;
+  private payloadPrestamo(item: TransaccionOfflineItem): SyncOperacionPayloadDto {
+    return {
+      identificadorUsuario: item.prestamoPayload?.identificadorUsuario,
+      identificadorEjemplar: item.prestamoPayload?.identificadorEjemplar,
+    };
+  }
+
+  private payloadDevolucion(
+    item: TransaccionOfflineItem,
+    prestamosLocales: ReadonlySet<string>,
+  ): SyncOperacionPayloadDto {
+    const payload = item.devolucionPayload;
+    if (!payload) {
+      return {};
     }
 
-    resultado.detalles.push({
-      id: item.idTransaccionLocal,
-      tipo: item.tipoOperacion,
-      exito: false,
-      error: status === 409 ? mensajeConflicto : mensaje,
+    // Colas creadas antes de `prestamoIdTransaccionLocal` guardaban el id local en `prestamoId`.
+    const prestamoIdEsLocal = !!payload.prestamoId && prestamosLocales.has(payload.prestamoId);
+    const referencia: SyncOperacionPayloadDto = prestamoIdEsLocal
+      ? { prestamoIdTransaccionLocal: payload.prestamoId }
+      : payload.prestamoId
+        ? { prestamoId: payload.prestamoId }
+        : payload.prestamoIdTransaccionLocal
+          ? { prestamoIdTransaccionLocal: payload.prestamoIdTransaccionLocal }
+          : { identificadorEjemplar: payload.identificadorEjemplar };
+
+    return this.sinIndefinidos({
+      ...referencia,
+      devueltoConDanos: payload.devueltoConDanos,
+      estadoEjemplarDestino: payload.estadoEjemplarDestino,
+      notasDevolucion: payload.notasDevolucion,
+      montoMultaDano: payload.montoMultaDano,
     });
   }
 
-  private obtenerStatus(error: unknown): number | undefined {
-    if (typeof error === 'object' && error !== null && 'status' in error) {
-      const status = (error as { status?: unknown }).status;
-      return typeof status === 'number' ? status : undefined;
-    }
-    return undefined;
-  }
-
-  private mensajeError(error: unknown): string {
-    if (typeof error === 'object' && error !== null && 'message' in error) {
-      const mensaje = (error as { message?: unknown }).message;
-      if (typeof mensaje === 'string' && mensaje.trim().length > 0) {
-        return mensaje;
-      }
-    }
-    return 'Error de sincronización con el servidor central.';
+  private sinIndefinidos(payload: SyncOperacionPayloadDto): SyncOperacionPayloadDto {
+    return Object.fromEntries(
+      Object.entries(payload).filter(([, valor]) => valor !== undefined),
+    ) as SyncOperacionPayloadDto;
   }
 }

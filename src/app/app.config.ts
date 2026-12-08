@@ -26,9 +26,11 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withFetch(), withInterceptors([authInterceptor, mfaStepUpInterceptor])),
     provideApiConfiguration(environment.apiUrl),
     MessageService,
+    // El heartbeat de conectividad impide que la app quede "estable"; registrar a los 5 s
+    // garantiza que el mostrador quede en caché en la primera visita en línea.
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
-      registrationStrategy: 'registerWhenStable:30000',
+      registrationStrategy: 'registerWhenStable:5000',
     }),
     // Instancia el motor offline al arrancar para escuchar reconexiones aunque el panel no esté abierto.
     provideAppInitializer(() => {

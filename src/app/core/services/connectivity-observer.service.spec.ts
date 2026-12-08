@@ -65,4 +65,23 @@ describe('ConnectivityObserverService', () => {
       expect.objectContaining({ method: 'GET', cache: 'no-store' }),
     );
   });
+
+  it('emite onReconnected$ una sola vez al confirmar la conexión al arrancar', async () => {
+    fetchMock.mockResolvedValue(new Response('ok', { status: 200 }));
+    service = TestBed.inject(ConnectivityObserverService);
+
+    const confirmaciones: number[] = [];
+    service.onReconnected$.subscribe(() => {
+      confirmaciones.push(Date.now());
+    });
+
+    await vi.waitFor(() => {
+      expect(confirmaciones).toHaveLength(1);
+    });
+
+    fetchMock.mockResolvedValue(new Response('ok', { status: 200 }));
+    await service.verificarSaludInmediata();
+
+    expect(confirmaciones).toHaveLength(1);
+  });
 });

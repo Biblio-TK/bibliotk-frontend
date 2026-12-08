@@ -415,11 +415,21 @@ export class MostradorPageComponent implements OnInit {
       if (!this.plazoModificadoManualmente() && this.modalidadPrestamo() === 'DOMICILIO') {
         this.diasPrestamoPersonalizados.set(lector.diasPrestamo || 14);
       }
-      this.messageService.add({
-        severity: 'success',
-        summary: 'Lector Validado',
-        detail: `${lector.nombreCompleto} (${lector.matriculaOIdentificador}) identificado en mostrador.`,
-      });
+      this.messageService.add(
+        lector.pendienteValidacion
+          ? {
+              severity: 'warn',
+              summary: 'Lector sin validar (modo offline)',
+              detail:
+                'Sin conexión: el préstamo se guardará en la cola local y el servidor validará al lector al sincronizar.',
+              life: 6000,
+            }
+          : {
+              severity: 'success',
+              summary: 'Lector Validado',
+              detail: `${lector.nombreCompleto} (${lector.matriculaOIdentificador}) identificado en mostrador.`,
+            },
+      );
       setTimeout(() => this.inputEjemplarRef()?.nativeElement.focus(), 140);
     } catch (error: unknown) {
       const msg = this.mostrador.mensajeDeError(error);

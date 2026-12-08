@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import type {
+  DevolucionOfflinePayload,
   EstadoTransaccionOffline,
   TransaccionOfflineItem,
 } from '../../../../core/models/offline-queue.model';
@@ -43,6 +44,13 @@ export class SyncPanelComponent {
 
     if (resultado.totalProcesados === 0) {
       this.mensajeAccion.set('No hay transacciones pendientes por sincronizar.');
+      return;
+    }
+
+    if (resultado.sesionExpirada) {
+      this.mensajeAccion.set(
+        `La sesión expiró: inicia sesión de nuevo para sincronizar. ${resultado.fallidos} transacción(es) siguen en la cola local.`,
+      );
       return;
     }
 
@@ -93,6 +101,16 @@ export class SyncPanelComponent {
     });
   }
 
+  private referenciaDevolucion(payload: DevolucionOfflinePayload): string {
+    const prestamoId = payload.prestamoId ?? payload.prestamoIdTransaccionLocal;
+    if (prestamoId) {
+      return `Préstamo ${this.idCorto(prestamoId)}`;
+    }
+    return payload.identificadorEjemplar
+      ? `Ejemplar ${payload.identificadorEjemplar}`
+      : 'Lector no identificado';
+  }
+
   protected lectorYMaterial(item: TransaccionOfflineItem): string {
     const payload = item.prestamoPayload ?? item.devolucionPayload;
     if (!payload) {
@@ -103,7 +121,7 @@ export class SyncPanelComponent {
       payload.nombreLector ??
       payload.matriculaLector ??
       (item.devolucionPayload
-        ? `Préstamo ${this.idCorto(item.devolucionPayload.prestamoId)}`
+        ? this.referenciaDevolucion(item.devolucionPayload)
         : 'Lector no identificado');
     const material =
       payload.tituloEjemplar ?? payload.codigoInventario ?? 'Material no identificado';
