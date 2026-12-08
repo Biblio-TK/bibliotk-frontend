@@ -33,6 +33,7 @@ export type { DisponibilidadTiempoRealDto } from './models/disponibilidad-tiempo
 export type { EjemplarPublicoDetalleDto } from './models/ejemplar-publico-detalle-dto';
 export type { EjemplarSolicitudAutoprestamoDto } from './models/ejemplar-solicitud-autoprestamo-dto';
 export type { EstadoCirculacionLectorDto } from './models/estado-circulacion-lector-dto';
+export type { EstadoMfaPersonalDto } from './models/estado-mfa-personal-dto';
 export type { ExpedienteCredencialQrDto } from './models/expediente-credencial-qr-dto';
 export type { FichaDetalladaLibroDto } from './models/ficha-detallada-libro-dto';
 export type { HealthCheckResponseDto } from './models/health-check-response-dto';
@@ -54,6 +55,7 @@ export type { MfaActivarDto } from './models/mfa-activar-dto';
 export type { MfaActivarResponseDto } from './models/mfa-activar-response-dto';
 export type { MfaCodigosRespaldoResponseDto } from './models/mfa-codigos-respaldo-response-dto';
 export type { MfaEstadoResponseDto } from './models/mfa-estado-response-dto';
+export type { MfaResetResponseDto } from './models/mfa-reset-response-dto';
 export type { MfaSetupResponseDto } from './models/mfa-setup-response-dto';
 export type { MfaStepUpDto } from './models/mfa-step-up-dto';
 export type { MfaStepUpResponseDto } from './models/mfa-step-up-response-dto';
@@ -77,6 +79,7 @@ export type { PaginatedUsuariosResponseDto } from './models/paginated-usuarios-r
 export type { PaginationMetadataDto } from './models/pagination-metadata-dto';
 export type { PanelLectorPrestamosDto } from './models/panel-lector-prestamos-dto';
 export type { ParametroConfiguracionDto } from './models/parametro-configuracion-dto';
+export type { PersonalConMfaDto } from './models/personal-con-mfa-dto';
 export type { PhysicalLocationItemDto } from './models/physical-location-item-dto';
 export type { PrestamoDetalladoDto } from './models/prestamo-detallado-dto';
 export type { PrestamoEjemplarResumenDto } from './models/prestamo-ejemplar-resumen-dto';
