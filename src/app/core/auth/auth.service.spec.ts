@@ -1,14 +1,30 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { Api } from '../api/api';
 import { login } from '../api/fn/auth/login';
 import { mfaActivate } from '../api/fn/auth-mfa/mfa-activate';
 import { mfaLogin } from '../api/fn/auth-mfa/mfa-login';
 import { mfaSetup } from '../api/fn/auth-mfa/mfa-setup';
+import { getProfile } from '../api/fn/auth/get-profile';
 import { LoginResponseDto } from '../api/models/login-response-dto';
 import { MfaActivarResponseDto } from '../api/models/mfa-activar-response-dto';
 import { UserProfileDto } from '../api/models/user-profile-dto';
 import { AuthService } from './auth.service';
+import { crearJwtDePrueba } from './testing/jwt.fixture';
+
+const UNA_HORA_S = 3600;
+
+function jwtVigente(rol: UserProfileDto['rol'] = 'LECTOR', segundos = UNA_HORA_S): string {
+  return crearJwtDePrueba({
+    sub: 'user-1',
+    rol,
+    exp: Math.floor(Date.now() / 1000) + segundos,
+  });
+}
+
+function jwtVencido(rol: UserProfileDto['rol'] = 'LECTOR'): string {
+  return crearJwtDePrueba({ sub: 'user-1', rol, exp: Math.floor(Date.now() / 1000) - 60 });
+}
 
 function crearUsuario(rol: UserProfileDto['rol'] = 'BIBLIOTECARIO'): UserProfileDto {
   return {
@@ -44,8 +60,9 @@ describe('AuthService', () => {
   it('persiste la sesión directa en localStorage cuando rememberMe=true y en sessionStorage cuando rememberMe=false', async () => {
     const service = TestBed.inject(AuthService);
     const lector = crearUsuario('LECTOR');
+    const jwtLector = jwtVigente('LECTOR');
     const resp: LoginResponseDto = {
-      accessToken: 'jwt-lector',
+      accessToken: jwtLector,
       tokenType: 'Bearer',
       expiresIn: 28800,
       user: lector,
@@ -59,14 +76,14 @@ describe('AuthService', () => {
     });
     expect(service.isAuthenticated()).toBe(true);
     expect(service.pendingMfaToken()).toBeNull();
-    expect(localStorage.getItem('bibliotk_token')).toBe('jwt-lector');
+    expect(localStorage.getItem('bibliotk_token')).toBe(jwtLector);
     expect(sessionStorage.getItem('bibliotk_token')).toBeNull();
 
     service.logout();
     invoke.mockResolvedValueOnce(resp);
     await service.login({ identifier: lector.email, password: 'secret' }, false);
 
-    expect(sessionStorage.getItem('bibliotk_token')).toBe('jwt-lector');
+    expect(sessionStorage.getItem('bibliotk_token')).toBe(jwtLector);
     expect(localStorage.getItem('bibliotk_token')).toBeNull();
   });
 
@@ -172,5 +189,157 @@ describe('AuthService', () => {
     service.clearPendingMfa();
     expect(service.pendingMfaToken()).toBeNull();
     expect(service.pendingMfaRememberMe()).toBe(false);
+  });
+
+  describe('vigencia de la sesión', () => {
+    function guardarSesion(token: string, usuario = crearUsuario('LECTOR')): void {
+      localStorage.setItem('bibliotk_token', token);
+      localStorage.setItem('bibliotk_user', JSON.stringify(usuario));
+    }
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('no considera autenticado un token guardado que ya venció', () => {
+      guardarSesion(jwtVencido());
+      const service = TestBed.inject(AuthService);
+
+      expect(service.token()).not.toBeNull();
+      expect(service.isAuthenticated()).toBe(false);
+      expect(service.sesionVigente()).toBe(false);
+    });
+
+    it('considera autenticado un token vigente', () => {
+      guardarSesion(jwtVigente());
+      const service = TestBed.inject(AuthService);
+
+      expect(service.isAuthenticated()).toBe(true);
+      expect(service.sesionVigente()).toBe(true);
+    });
+
+    it('toma el rol del token y no el que se edite en el storage', () => {
+      guardarSesion(jwtVigente('LECTOR'), { ...crearUsuario('LECTOR'), rol: 'ADMIN' });
+      const service = TestBed.inject(AuthService);
+
+      expect(service.rolDeSesion()).toBe('LECTOR');
+    });
+
+    it('logout con motivo navega a /login con sesion y returnUrl', () => {
+      guardarSesion(jwtVigente());
+      const service = TestBed.inject(AuthService);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      service.logout({ motivo: 'expirada', returnUrl: '/lector/prestamos' });
+
+      expect(navigate).toHaveBeenCalledWith(['/login'], {
+        queryParams: { sesion: 'expirada', returnUrl: '/lector/prestamos' },
+      });
+      expect(service.token()).toBeNull();
+      expect(localStorage.getItem('bibliotk_token')).toBeNull();
+    });
+
+    it('logout con solo returnUrl conserva el comportamiento anterior', () => {
+      const service = TestBed.inject(AuthService);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      service.logout('/autoprestamo');
+
+      expect(navigate).toHaveBeenCalledWith(['/login'], {
+        queryParams: { returnUrl: '/autoprestamo' },
+      });
+    });
+
+    it('cierra la sesión automáticamente al llegar el exp del token', () => {
+      vi.useFakeTimers();
+      guardarSesion(jwtVigente('LECTOR', 120));
+      const service = TestBed.inject(AuthService);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      TestBed.tick();
+
+      vi.advanceTimersByTime(119_000);
+      expect(service.token()).not.toBeNull();
+
+      vi.advanceTimersByTime(2_000);
+      expect(service.token()).toBeNull();
+      expect(navigate).toHaveBeenCalledWith(['/login'], {
+        queryParams: expect.objectContaining({ sesion: 'expirada' }),
+      });
+    });
+
+    it('varias notificaciones de sesión expirada producen una sola redirección', () => {
+      guardarSesion(jwtVigente());
+      const service = TestBed.inject(AuthService);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      service.cerrarSesionExpirada('/admin');
+      service.cerrarSesionExpirada('/admin');
+      service.cerrarSesionExpirada('/admin');
+
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(navigate).toHaveBeenCalledWith(['/login'], {
+        queryParams: { sesion: 'expirada', returnUrl: '/admin' },
+      });
+    });
+
+    it('revalida la sesión con /auth/me y reemplaza el usuario guardado', async () => {
+      guardarSesion(jwtVigente('LECTOR'), { ...crearUsuario('LECTOR'), rol: 'ADMIN' });
+      const service = TestBed.inject(AuthService);
+      invoke.mockResolvedValueOnce(crearUsuario('LECTOR'));
+
+      await service.revalidarSesion();
+
+      expect(invoke).toHaveBeenCalledWith(getProfile);
+      expect(service.currentUser()?.rol).toBe('LECTOR');
+      expect(JSON.parse(localStorage.getItem('bibliotk_user') ?? '{}').rol).toBe('LECTOR');
+    });
+
+    it('cierra la sesión si /auth/me responde 401', async () => {
+      guardarSesion(jwtVigente());
+      const service = TestBed.inject(AuthService);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      invoke.mockRejectedValueOnce({ status: 401, message: 'Unauthorized' });
+
+      await service.revalidarSesion();
+
+      expect(service.token()).toBeNull();
+      expect(navigate).toHaveBeenCalledWith(['/login'], {
+        queryParams: expect.objectContaining({ sesion: 'expirada' }),
+      });
+    });
+
+    it('cierra la sesión si la cuenta ya no está activa', async () => {
+      guardarSesion(jwtVigente());
+      const service = TestBed.inject(AuthService);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      invoke.mockResolvedValueOnce({ ...crearUsuario('LECTOR'), estado: 'SUSPENDIDO' });
+
+      await service.revalidarSesion();
+
+      expect(service.token()).toBeNull();
+      expect(navigate).toHaveBeenCalledWith(['/login'], {
+        queryParams: expect.objectContaining({ sesion: 'cuenta-inactiva' }),
+      });
+    });
+
+    it('sin red conserva la sesión guardada (modo offline)', async () => {
+      const token = jwtVigente('BIBLIOTECARIO');
+      guardarSesion(token, crearUsuario('BIBLIOTECARIO'));
+      const service = TestBed.inject(AuthService);
+      invoke.mockRejectedValueOnce({ status: 504, message: 'Gateway Timeout' });
+
+      await service.revalidarSesion();
+
+      expect(service.token()).toBe(token);
+      expect(service.currentUser()?.rol).toBe('BIBLIOTECARIO');
+    });
+
+    it('no consulta /auth/me si no hay sesión vigente', async () => {
+      const service = TestBed.inject(AuthService);
+
+      await service.revalidarSesion();
+
+      expect(invoke).not.toHaveBeenCalled();
+    });
   });
 });

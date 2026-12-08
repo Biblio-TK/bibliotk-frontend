@@ -481,3 +481,48 @@ describe('LoginComponent: recuperación de contraseña', () => {
     fixture.destroy();
   });
 });
+
+describe('LoginComponent: sesión cerrada por el sistema', () => {
+  function crear(queryParams: Record<string, string>): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [
+        provideRouter([]),
+        MessageService,
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } },
+        },
+        {
+          provide: AuthService,
+          useValue: { isAuthenticated: () => false, currentUser: () => null },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('avisa de forma accesible que la sesión expiró', () => {
+    const raiz = crear({ sesion: 'expirada', returnUrl: '/lector' });
+
+    const aviso = raiz.querySelector('[data-testid="login-sesion-banner"]');
+    expect(aviso?.getAttribute('role')).toBe('status');
+    expect(aviso?.textContent).toContain('Tu sesión expiró. Inicia sesión nuevamente.');
+  });
+
+  it('avisa cuando la cuenta dejó de estar activa', () => {
+    const raiz = crear({ sesion: 'cuenta-inactiva' });
+
+    expect(raiz.querySelector('[data-testid="login-sesion-banner"]')?.textContent).toContain(
+      'Tu cuenta ya no está activa',
+    );
+  });
+
+  it('no muestra aviso con un motivo desconocido', () => {
+    const raiz = crear({ sesion: '<script>' });
+
+    expect(raiz.querySelector('[data-testid="login-sesion-banner"]')).toBeNull();
+  });
+});

@@ -1,4 +1,5 @@
 import { routes } from './app.routes';
+import { authGuard } from './core/auth/auth.guard';
 import { AutoprestamoPageComponent } from './features/autoprestamo/autoprestamo-page.component';
 import { RegistroComponent } from './features/auth/registro/registro.component';
 import { RegistroSolicitudComponent } from './features/auth/registro-solicitud/registro-solicitud.component';
@@ -72,4 +73,26 @@ describe('ruta de validación de autopréstamo', () => {
     expect(ruta?.data?.['initialSection']).toBe('VALIDAR_AUTOPRESTAMO');
     expect(ruta?.canActivate).toHaveLength(2);
   });
+});
+
+describe('protección de rutas privadas', () => {
+  const privadas = routes.filter(
+    (ruta) =>
+      /^(admin|bibliotecario|lector|dashboard)(\/|$)/.test(ruta.path ?? '') && !ruta.redirectTo,
+  );
+
+  it('incluye los paneles de cada rol y /dashboard', () => {
+    expect(privadas.map((ruta) => ruta.path)).toEqual(
+      expect.arrayContaining(['admin', 'bibliotecario', 'lector', 'dashboard']),
+    );
+  });
+
+  it.each(privadas.map((ruta) => [ruta.path!, ruta] as const))(
+    '/%s exige sesión vigente y declara sus roles',
+    (_path, ruta) => {
+      expect(ruta.canActivate?.[0]).toBe(authGuard);
+      // El segundo guard es roleGuard(...roles); authGuard solo no basta.
+      expect(ruta.canActivate).toHaveLength(2);
+    },
+  );
 });

@@ -2,6 +2,7 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
@@ -14,22 +15,26 @@ describe('authInterceptor', () => {
   const clearPendingMfa = vi.fn(() => {
     pendingMfaToken.set(null);
   });
+  const cerrarSesionExpirada = vi.fn();
 
   beforeEach(() => {
     token.set(null);
     pendingMfaToken.set(null);
     clearPendingMfa.mockClear();
+    cerrarSesionExpirada.mockClear();
 
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
+        provideRouter([]),
         {
           provide: AuthService,
           useValue: {
             token,
             pendingMfaToken,
             clearPendingMfa,
+            cerrarSesionExpirada,
           },
         },
       ],
@@ -123,5 +128,63 @@ describe('authInterceptor', () => {
     await expect(setupPromise).rejects.toMatchObject({ status: 401 });
     expect(clearPendingMfa).toHaveBeenCalledTimes(2);
     expect(pendingMfaToken()).toBeNull();
+  });
+
+  describe('401 con el token de sesión', () => {
+    async function responder401(url: string, metodo: 'GET' | 'POST' = 'GET'): Promise<void> {
+      const promesa = firstValueFrom(metodo === 'GET' ? http.get(url) : http.post(url, {}));
+      httpMock
+        .expectOne(url)
+        .flush(
+          { statusCode: 401, message: 'Unauthorized' },
+          { status: 401, statusText: 'Unauthorized' },
+        );
+      await expect(promesa).rejects.toMatchObject({ status: 401 });
+    }
+
+    it('cierra la sesión por expiración y propaga el error', async () => {
+      token.set('jwt-access');
+
+      await responder401('/api/prestamos');
+
+      expect(cerrarSesionExpirada).toHaveBeenCalledTimes(1);
+    });
+
+    it('no interviene en login, MFA ni recuperación de contraseña', async () => {
+      token.set('jwt-access');
+
+      await responder401('/api/auth/login', 'POST');
+      await responder401('/api/auth/mfa/step-up', 'POST');
+      await responder401('/api/auth/password/solicitar', 'POST');
+
+      expect(cerrarSesionExpirada).not.toHaveBeenCalled();
+    });
+
+    it('no interviene si la petición no llevaba token de sesión', async () => {
+      await responder401('/api/catalogo/libros');
+
+      expect(cerrarSesionExpirada).not.toHaveBeenCalled();
+    });
+
+    it('ignora el 401 de una petición hecha con un token anterior al inicio de sesión actual', async () => {
+      token.set('jwt-viejo');
+      const promesa = firstValueFrom(http.get('/api/prestamos'));
+      const req = httpMock.expectOne('/api/prestamos');
+      token.set('jwt-nuevo');
+
+      req.flush({}, { status: 401, statusText: 'Unauthorized' });
+
+      await expect(promesa).rejects.toMatchObject({ status: 401 });
+      expect(cerrarSesionExpirada).not.toHaveBeenCalled();
+    });
+
+    it('no confunde 403 con sesión expirada', async () => {
+      token.set('jwt-access');
+      const promesa = firstValueFrom(http.get('/api/usuarios'));
+      httpMock.expectOne('/api/usuarios').flush({}, { status: 403, statusText: 'Forbidden' });
+
+      await expect(promesa).rejects.toMatchObject({ status: 403 });
+      expect(cerrarSesionExpirada).not.toHaveBeenCalled();
+    });
   });
 });
