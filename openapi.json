@@ -198,6 +198,80 @@
         "tags": ["Auth"]
       }
     },
+    "/auth/password/solicitar": {
+      "post": {
+        "description": "Responde siempre con un mensaje genérico sin revelar si la cuenta existe. Si la cuenta está activa, envía un enlace temporal de un solo uso al correo electrónico.",
+        "operationId": "solicitarRecuperacionPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolicitarRecuperacionPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Solicitud procesada correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordResetMessageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El correo electrónico proporcionado no tiene formato válido."
+          },
+          "429": {
+            "description": "Demasiadas solicitudes de recuperación. Intente nuevamente en unos minutos."
+          }
+        },
+        "summary": "Solicitar enlace de recuperación de contraseña",
+        "tags": ["Auth"]
+      }
+    },
+    "/auth/password/restablecer": {
+      "post": {
+        "description": "Valida el token de un solo uso y la política de contraseña robusta, actualiza la contraseña e invalida sesiones JWT anteriores sin desactivar el MFA.",
+        "operationId": "restablecerPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestablecerPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Contraseña restablecida correctamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordResetMessageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Token inválido/expirado o contraseña que no cumple con la política de seguridad."
+          },
+          "429": {
+            "description": "Demasiados intentos de restablecimiento. Intente nuevamente en unos minutos."
+          }
+        },
+        "summary": "Restablecer contraseña mediante token de recuperación",
+        "tags": ["Auth"]
+      }
+    },
     "/auth/me": {
       "get": {
         "operationId": "getProfile",
@@ -1195,9 +1269,55 @@
         "tags": ["Catalogo"]
       }
     },
+    "/catalogo/recomendaciones/mias": {
+      "get": {
+        "description": "Atajo seguro que toma el identificador del usuario desde el token JWT para sugerir libros disponibles acordes a su historial de préstamos.",
+        "operationId": "obtenerMisRecomendaciones",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Cantidad máxima de recomendaciones a devolver (entre 1 y 12).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 12,
+              "default": 6,
+              "example": 6,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de recomendaciones para el usuario autenticado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecomendacionPorLectorDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token JWT ausente, inválido o expirado."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ver recomendaciones para el usuario autenticado",
+        "tags": ["Catalogo"]
+      }
+    },
     "/catalogo/recomendaciones/lector/{usuarioId}": {
       "get": {
-        "description": "Sugiere libros disponibles que el lector aún no ha pedido, basándose en los autores y categorías de sus préstamos anteriores.",
+        "description": "Sugiere libros disponibles que el lector aún no ha pedido, basándose en los autores y categorías de sus préstamos anteriores. Un lector solo puede consultar sus propias recomendaciones.",
         "operationId": "obtenerRecomendacionesPorLector",
         "parameters": [
           {
@@ -1242,10 +1362,21 @@
           "400": {
             "description": "ID de lector o límite inválido."
           },
+          "401": {
+            "description": "Token JWT ausente, inválido o expirado."
+          },
+          "403": {
+            "description": "Un lector no puede consultar recomendaciones de otro usuario."
+          },
           "404": {
             "description": "Lector no encontrado."
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "Ver recomendaciones para un lector",
         "tags": ["Catalogo"]
       }
@@ -4088,6 +4219,46 @@
         },
         "required": ["tokenType", "expiresIn"]
       },
+      "SolicitarRecuperacionPasswordDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Correo electrónico registrado de la cuenta a recuperar.",
+            "example": "lector@universidad.edu.mx",
+            "maxLength": 150,
+            "format": "email"
+          }
+        },
+        "required": ["email"]
+      },
+      "PasswordResetMessageResponseDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Mensaje descriptivo del resultado de la solicitud o restablecimiento."
+          }
+        },
+        "required": ["message"]
+      },
+      "RestablecerPasswordDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Token de recuperación de un solo uso recibido por correo electrónico.",
+            "example": "9b2c1a0f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b6a5f4e3d2c1b",
+            "maxLength": 256
+          },
+          "nuevaPassword": {
+            "type": "string",
+            "description": "Nueva contraseña de acceso (mínimo 8 caracteres, 1 mayúscula, 1 minúscula, 1 número y 1 carácter especial).",
+            "example": "NuevaClave#2026"
+          }
+        },
+        "required": ["token", "nuevaPassword"]
+      },
       "MfaEstadoResponseDto": {
         "type": "object",
         "properties": {
@@ -6193,10 +6364,10 @@
             }
           },
           "motivoRecomendacion": {
-            "type": "string",
             "description": "Razón por la que se sugiere al lector ('MISMO_AUTOR', 'MISMA_CATEGORIA', 'AUTOR_Y_CATEGORIA', 'DESTACADO_CATALOGO').",
             "example": "AUTOR_Y_CATEGORIA",
-            "enum": ["MISMO_AUTOR", "MISMA_CATEGORIA", "AUTOR_Y_CATEGORIA", "DESTACADO_CATALOGO"]
+            "enum": ["MISMO_AUTOR", "MISMA_CATEGORIA", "AUTOR_Y_CATEGORIA", "DESTACADO_CATALOGO"],
+            "type": "string"
           }
         },
         "required": [

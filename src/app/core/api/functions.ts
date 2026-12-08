@@ -11,6 +11,10 @@ export type { SubirArchivoStorage$Params as SubirArchivoStorage$Params } from '.
 export { subirArchivoStorage as subirArchivoStorage } from './fn/almacenamiento/subir-archivo-storage';
 export type { Login$Params as Login$Params } from './fn/auth/login';
 export { login as login } from './fn/auth/login';
+export type { SolicitarRecuperacionPassword$Params as SolicitarRecuperacionPassword$Params } from './fn/auth/solicitar-recuperacion-password';
+export { solicitarRecuperacionPassword as solicitarRecuperacionPassword } from './fn/auth/solicitar-recuperacion-password';
+export type { RestablecerPassword$Params as RestablecerPassword$Params } from './fn/auth/restablecer-password';
+export { restablecerPassword as restablecerPassword } from './fn/auth/restablecer-password';
 export type { GetProfile$Params as GetProfile$Params } from './fn/auth/get-profile';
 export { getProfile as getProfile } from './fn/auth/get-profile';
 export type { MfaEstado$Params as MfaEstado$Params } from './fn/auth-mfa/mfa-estado';
@@ -49,6 +53,8 @@ export type { ObtenerDetalleLibroCatalogo$Params as ObtenerDetalleLibroCatalogo$
 export { obtenerDetalleLibroCatalogo as obtenerDetalleLibroCatalogo } from './fn/catalogo/obtener-detalle-libro-catalogo';
 export type { ObtenerRecomendacionesPorLibro$Params as ObtenerRecomendacionesPorLibro$Params } from './fn/catalogo/obtener-recomendaciones-por-libro';
 export { obtenerRecomendacionesPorLibro as obtenerRecomendacionesPorLibro } from './fn/catalogo/obtener-recomendaciones-por-libro';
+export type { ObtenerMisRecomendaciones$Params as ObtenerMisRecomendaciones$Params } from './fn/catalogo/obtener-mis-recomendaciones';
+export { obtenerMisRecomendaciones as obtenerMisRecomendaciones } from './fn/catalogo/obtener-mis-recomendaciones';
 export type { ObtenerRecomendacionesPorLector$Params as ObtenerRecomendacionesPorLector$Params } from './fn/catalogo/obtener-recomendaciones-por-lector';
 export { obtenerRecomendacionesPorLector as obtenerRecomendacionesPorLector } from './fn/catalogo/obtener-recomendaciones-por-lector';
 export type { ListarCategoriasCatalogo$Params as ListarCategoriasCatalogo$Params } from './fn/catalogo/listar-categorias-catalogo';

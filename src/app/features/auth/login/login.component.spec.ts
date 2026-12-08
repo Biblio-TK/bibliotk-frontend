@@ -447,3 +447,37 @@ describe('LoginComponent: estado de la cuenta', () => {
     expect(navigate).toHaveBeenCalledWith('/bibliotecario');
   });
 });
+
+describe('LoginComponent: recuperación de contraseña', () => {
+  it('muestra el enlace "¿Olvidaste tu contraseña?" hacia /recuperar-password y el banner tras restablecer', () => {
+    TestBed.configureTestingModule({
+      imports: [LoginComponent],
+      providers: [
+        provideRouter([]),
+        MessageService,
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { queryParamMap: convertToParamMap({ passwordRestablecida: '1' }) },
+          },
+        },
+        {
+          provide: AuthService,
+          useValue: { isAuthenticated: () => false, currentUser: () => null },
+        },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+    const raiz = fixture.nativeElement as HTMLElement;
+
+    const enlace = raiz.querySelector('[data-testid="link-recuperar-password"]');
+    expect(enlace?.textContent).toContain('¿Olvidaste tu contraseña?');
+    expect(enlace?.getAttribute('href')).toBe('/recuperar-password');
+
+    const banner = raiz.querySelector('[data-testid="login-success-banner"]');
+    expect(banner?.textContent).toContain('Tu contraseña ha sido restablecida correctamente');
+    fixture.destroy();
+  });
+});

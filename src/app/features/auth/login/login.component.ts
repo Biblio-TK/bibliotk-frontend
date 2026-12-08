@@ -40,6 +40,7 @@ export class LoginComponent implements OnInit {
   protected readonly showPassword = signal(false);
   protected readonly isLoading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly successMessage = signal<string | null>(null);
   protected readonly isProduction = environment.production;
 
   protected readonly step = signal<LoginStep>('CREDENCIALES');
@@ -98,6 +99,13 @@ export class LoginComponent implements OnInit {
       const user = this.authService.currentUser();
       const target = this.authService.getRedirectUrlForRole(user?.rol);
       this.router.navigate([target], { replaceUrl: true });
+      return;
+    }
+
+    if (this.route.snapshot.queryParamMap.get('passwordRestablecida') === '1') {
+      this.successMessage.set(
+        'Tu contraseña ha sido restablecida correctamente. Ya puedes iniciar sesión.',
+      );
     }
   }
 
@@ -123,6 +131,7 @@ export class LoginComponent implements OnInit {
       password: creds.password,
     });
     this.errorMessage.set(null);
+    this.successMessage.set(null);
   }
 
   protected async onSubmit(): Promise<void> {
@@ -134,6 +143,7 @@ export class LoginComponent implements OnInit {
     const { identifier, password, rememberMe } = this.loginForm.getRawValue();
     this.isLoading.set(true);
     this.errorMessage.set(null);
+    this.successMessage.set(null);
 
     try {
       const response = await this.authService.login({ identifier, password }, rememberMe);
