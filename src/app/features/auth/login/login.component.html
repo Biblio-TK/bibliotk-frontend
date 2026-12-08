@@ -179,6 +179,23 @@
           }
         </div>
 
+        <!-- Aviso cuando el sistema cerró la sesión -->
+        @if (avisoSesion(); as aviso) {
+          <div
+            role="status"
+            data-testid="login-sesion-banner"
+            class="mt-4 p-3.5 rounded-2xl bg-amber-500/12 dark:bg-amber-500/20 border border-amber-500/35 dark:border-amber-400/45 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2.5 font-sans animate-fadeIn"
+          >
+            <i
+              class="pi pi-clock text-amber-600 dark:text-amber-300 text-sm shrink-0 mt-0.5"
+              aria-hidden="true"
+            ></i>
+            <div class="flex-1 font-medium leading-tight">
+              {{ aviso }}
+            </div>
+          </div>
+        }
+
         <!-- Mensaje de éxito tras restablecer contraseña -->
         @if (successMessage(); as msg) {
           <div

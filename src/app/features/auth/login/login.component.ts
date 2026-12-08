@@ -41,6 +41,8 @@ export class LoginComponent implements OnInit {
   protected readonly isLoading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly successMessage = signal<string | null>(null);
+  /** Aviso cuando el sistema cerró la sesión (`/login?sesion=expirada|cuenta-inactiva`). */
+  protected readonly avisoSesion = signal<string | null>(null);
   protected readonly isProduction = environment.production;
 
   protected readonly step = signal<LoginStep>('CREDENCIALES');
@@ -100,6 +102,15 @@ export class LoginComponent implements OnInit {
       const target = this.authService.getRedirectUrlForRole(user?.rol);
       this.router.navigate([target], { replaceUrl: true });
       return;
+    }
+
+    const motivoCierre = this.route.snapshot.queryParamMap.get('sesion');
+    if (motivoCierre === 'expirada') {
+      this.avisoSesion.set('Tu sesión expiró. Inicia sesión nuevamente.');
+    } else if (motivoCierre === 'cuenta-inactiva') {
+      this.avisoSesion.set(
+        'Tu cuenta ya no está activa. Si crees que es un error, acude a la biblioteca.',
+      );
     }
 
     if (this.route.snapshot.queryParamMap.get('passwordRestablecida') === '1') {

@@ -16,6 +16,7 @@ import { environment } from '../environments/environment';
 import { routes } from './app.routes';
 import { provideApiConfiguration } from './core/api/api-configuration';
 import { authInterceptor } from './core/auth/auth.interceptor';
+import { AuthService } from './core/auth/auth.service';
 import { mfaStepUpInterceptor } from './core/auth/mfa-step-up.interceptor';
 import { OfflineSyncService } from './core/services/offline-sync.service';
 
@@ -35,6 +36,10 @@ export const appConfig: ApplicationConfig = {
     // Instancia el motor offline al arrancar para escuchar reconexiones aunque el panel no esté abierto.
     provideAppInitializer(() => {
       inject(OfflineSyncService);
+    }),
+    // Revalida con GET /auth/me el usuario guardado; no se espera para que el arranque offline no se bloquee.
+    provideAppInitializer(() => {
+      void inject(AuthService).revalidarSesion();
     }),
     providePrimeNG({
       theme: {

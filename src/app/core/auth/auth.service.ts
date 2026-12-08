@@ -1,6 +1,7 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Api } from '../api/api';
+import { getProfile } from '../api/fn/auth/get-profile';
 import { login } from '../api/fn/auth/login';
 import { mfaActivate } from '../api/fn/auth-mfa/mfa-activate';
 import { mfaLogin } from '../api/fn/auth-mfa/mfa-login';
@@ -11,9 +12,22 @@ import { MfaActivarResponseDto } from '../api/models/mfa-activar-response-dto';
 import { MfaSetupResponseDto } from '../api/models/mfa-setup-response-dto';
 import { MfaVerificarDto } from '../api/models/mfa-verificar-dto';
 import { UserProfileDto } from '../api/models/user-profile-dto';
+import { estadoHttpDeError } from '../services/api-error.util';
+import { esTokenVigente, expiracionTokenMs, leerPayloadJwt } from './jwt.util';
 
 const TOKEN_KEY = 'bibliotk_token';
 const USER_KEY = 'bibliotk_user';
+/** Límite de `setTimeout` (~24.8 días); un plazo mayor se reprograma al recargar. */
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
+export type MotivoCierreSesion = 'expirada' | 'cuenta-inactiva';
+export type RolSesion = 'ADMIN' | 'BIBLIOTECARIO' | 'LECTOR';
+
+export interface OpcionesLogout {
+  /** Se muestra en `/login?sesion=<motivo>`. */
+  motivo?: MotivoCierreSesion;
+  returnUrl?: string;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -24,11 +38,40 @@ export class AuthService {
 
   readonly token = signal<string | null>(this.getInitialToken());
   readonly currentUser = signal<UserProfileDto | null>(this.getInitialUser());
-  readonly isAuthenticated = computed(() => !!this.token());
+  /** Sesión con un token cuyo `exp` sigue en el futuro (al momento de cambiar el token). */
+  readonly isAuthenticated = computed(() => esTokenVigente(this.token()));
 
   /** Token temporal de MFA mantenido únicamente en memoria hasta completar el segundo factor. */
   readonly pendingMfaToken = signal<string | null>(null);
   readonly pendingMfaRememberMe = signal<boolean>(false);
+
+  /** Evita varias redirecciones cuando muchas peticiones reciben 401 a la vez. */
+  private cerrandoPorExpiracion = false;
+
+  constructor() {
+    // Cierra la sesión justo cuando vence el token, aunque el usuario no haga peticiones.
+    effect((onCleanup) => {
+      const expiracion = expiracionTokenMs(this.token());
+      if (expiracion === null) {
+        return;
+      }
+      const temporizador = setTimeout(
+        () => this.cerrarSesionExpirada(this.urlActual()),
+        Math.min(Math.max(expiracion - Date.now(), 0), MAX_TIMEOUT_MS),
+      );
+      onCleanup(() => clearTimeout(temporizador));
+    });
+  }
+
+  /** Comprueba la vigencia contra la hora actual (los guards la usan en cada navegación). */
+  sesionVigente(): boolean {
+    return esTokenVigente(this.token());
+  }
+
+  /** Rol firmado por el servidor dentro del JWT; ignora el usuario guardado en el storage. */
+  rolDeSesion(): RolSesion | null {
+    return leerPayloadJwt(this.token())?.rol ?? null;
+  }
 
   async login(credentials: LoginDto, rememberMe = false): Promise<LoginResponseDto> {
     const response = await this.api.invoke(login, { body: credentials });
@@ -97,13 +140,69 @@ export class AuthService {
     this.pendingMfaRememberMe.set(false);
   }
 
-  logout(returnUrl?: string): void {
+  logout(opciones?: string | OpcionesLogout): void {
+    const { motivo, returnUrl } =
+      typeof opciones === 'string' ? { motivo: undefined, returnUrl: opciones } : (opciones ?? {});
+
+    this.limpiarSesion();
+
+    const queryParams: Record<string, string> = {};
+    if (motivo) {
+      queryParams['sesion'] = motivo;
+    }
+    if (returnUrl && !returnUrl.startsWith('/login')) {
+      queryParams['returnUrl'] = returnUrl;
+    }
+    void this.router.navigate(['/login'], Object.keys(queryParams).length ? { queryParams } : {});
+  }
+
+  /** Borra la sesión de memoria y del storage sin navegar (los guards devuelven su propia ruta). */
+  limpiarSesion(): void {
     this.clearPendingMfa();
     this.token.set(null);
     this.currentUser.set(null);
     this.removeItem(TOKEN_KEY);
     this.removeItem(USER_KEY);
-    void this.router.navigate(['/login'], returnUrl ? { queryParams: { returnUrl } } : {});
+  }
+
+  /**
+   * Cierra la sesión vencida y lleva a `/login?sesion=expirada`. Solo la primera llamada redirige;
+   * las siguientes (otras peticiones con 401 en paralelo) se ignoran hasta el próximo inicio de sesión.
+   */
+  cerrarSesionExpirada(returnUrl?: string): void {
+    if (this.cerrandoPorExpiracion) {
+      return;
+    }
+    this.cerrandoPorExpiracion = true;
+    this.logout({ motivo: 'expirada', returnUrl });
+  }
+
+  /**
+   * Revalida la sesión guardada con `GET /auth/me` y reemplaza el usuario del storage por el que
+   * devuelve el servidor. Sin red conserva la sesión para no romper el modo offline.
+   */
+  async revalidarSesion(): Promise<void> {
+    if (!this.sesionVigente()) {
+      return;
+    }
+
+    let perfil: UserProfileDto;
+    try {
+      perfil = await this.api.invoke(getProfile);
+    } catch (error: unknown) {
+      if (estadoHttpDeError(error) === 401) {
+        this.cerrarSesionExpirada(this.urlActual());
+      }
+      return;
+    }
+
+    if (perfil.estado !== 'ACTIVO') {
+      this.logout({ motivo: 'cuenta-inactiva' });
+      return;
+    }
+
+    this.currentUser.set(perfil);
+    this.setItem(USER_KEY, JSON.stringify(perfil), this.isStoredInLocalStorage());
   }
 
   getRedirectUrlForRole(rol?: 'ADMIN' | 'BIBLIOTECARIO' | 'LECTOR' | null): string {
@@ -118,7 +217,16 @@ export class AuthService {
     }
   }
 
+  private urlActual(): string {
+    const url = this.router.url;
+    if (url === '/' && typeof location !== 'undefined') {
+      return `${location.pathname}${location.search}`;
+    }
+    return url;
+  }
+
   private persistSession(accessToken: string, user: UserProfileDto, rememberMe: boolean): void {
+    this.cerrandoPorExpiracion = false;
     this.token.set(accessToken);
     this.currentUser.set(user);
     this.removeItem(TOKEN_KEY);
