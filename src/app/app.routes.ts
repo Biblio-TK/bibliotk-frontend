@@ -30,6 +30,20 @@ export const routes: Routes = [
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
   },
   {
+    path: 'recuperar-password',
+    loadComponent: () =>
+      import('./features/auth/recuperar-password/recuperar-password.component').then(
+        (m) => m.RecuperarPasswordComponent,
+      ),
+  },
+  {
+    path: 'restablecer-password',
+    loadComponent: () =>
+      import('./features/auth/restablecer-password/restablecer-password.component').then(
+        (m) => m.RestablecerPasswordComponent,
+      ),
+  },
+  {
     path: 'solicitar-acceso',
     loadComponent: () =>
       import('./features/auth/registro-solicitud/registro-solicitud.component').then(

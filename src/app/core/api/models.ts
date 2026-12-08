@@ -79,6 +79,7 @@ export type { PaginatedUsuariosResponseDto } from './models/paginated-usuarios-r
 export type { PaginationMetadataDto } from './models/pagination-metadata-dto';
 export type { PanelLectorPrestamosDto } from './models/panel-lector-prestamos-dto';
 export type { ParametroConfiguracionDto } from './models/parametro-configuracion-dto';
+export type { PasswordResetMessageResponseDto } from './models/password-reset-message-response-dto';
 export type { PersonalConMfaDto } from './models/personal-con-mfa-dto';
 export type { PhysicalLocationItemDto } from './models/physical-location-item-dto';
 export type { PrestamoDetalladoDto } from './models/prestamo-detallado-dto';
@@ -90,11 +91,13 @@ export type { RecomendacionPorLectorDto } from './models/recomendacion-por-lecto
 export type { RecomendacionPorLibroDto } from './models/recomendacion-por-libro-dto';
 export type { RegistrarDevolucionDto } from './models/registrar-devolucion-dto';
 export type { RegistrarDevolucionPorEjemplarDto } from './models/registrar-devolucion-por-ejemplar-dto';
+export type { RestablecerPasswordDto } from './models/restablecer-password-dto';
 export type { ResultadoAutorizacionAutoprestamoDto } from './models/resultado-autorizacion-autoprestamo-dto';
 export type { ResultadoDevolucionDto } from './models/resultado-devolucion-dto';
 export type { ResultadoSincronizacionRetrasosDto } from './models/resultado-sincronizacion-retrasos-dto';
 export type { ResumenAdeudosUsuarioDto } from './models/resumen-adeudos-usuario-dto';
 export type { RetireBookResponseDto } from './models/retire-book-response-dto';
+export type { SolicitarRecuperacionPasswordDto } from './models/solicitar-recuperacion-password-dto';
 export type { SolicitudAutoprestamoDetalladaDto } from './models/solicitud-autoprestamo-detallada-dto';
 export type { SyncBatchDto } from './models/sync-batch-dto';
 export type { SyncBatchResponseDto } from './models/sync-batch-response-dto';
