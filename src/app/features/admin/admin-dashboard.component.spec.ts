@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { Api } from '../../core/api/api';
+import { listarSesiones } from '../../core/api/fn/auth/listar-sesiones';
 import { mfaEstado } from '../../core/api/fn/auth-mfa/mfa-estado';
 import { mfaResetUsuario } from '../../core/api/fn/auth-mfa/mfa-reset-usuario';
 import { getBooksInventory } from '../../core/api/fn/libros/get-books-inventory';
@@ -116,6 +117,9 @@ describe('AdminDashboardComponent', () => {
       }
       if (fn === mfaResetUsuario) {
         return Promise.resolve(undefined);
+      }
+      if (fn === listarSesiones) {
+        return Promise.resolve([]);
       }
       if (fn === getBooksInventory) {
         return Promise.resolve({

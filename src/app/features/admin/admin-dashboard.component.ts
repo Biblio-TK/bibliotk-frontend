@@ -14,6 +14,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { MfaStepUpService } from '../../core/auth/mfa-step-up.service';
 import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme-toggle.component';
 import { MfaSeguridadCardComponent } from '../auth/components/mfa-seguridad-card/mfa-seguridad-card.component';
+import { SesionesActivasComponent } from '../auth/components/sesiones-activas/sesiones-activas.component';
 import { ConfiguracionTarifasComponent } from '../multas/configuracion-tarifas.component';
 import { GestionMultasService } from '../multas/services/gestion-multas.service';
 import { DictamenDialogComponent } from '../usuarios/components/dictamen-dialog/dictamen-dialog.component';
@@ -39,6 +40,7 @@ const SOLICITUDES_VISIBLES = 5;
     DictamenDialogComponent,
     AuditoriaLogsComponent,
     MfaSeguridadCardComponent,
+    SesionesActivasComponent,
     PersonalAdminComponent,
     ThemeToggleComponent,
   ],

@@ -3,11 +3,11 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { estadoHttpDeError, mensajeDeError } from '../services/api-error.util';
-import { AuthService } from './auth.service';
+import { AuthService, esErrorDeSesionRevocada } from './auth.service';
 
 const MFA_TEMP_TOKEN_URL_RE = /\/auth\/mfa\/(setup|activate|login)(?:\?|$)/;
-/** Un 401 aquí significa credenciales o código inválidos, no una sesión vencida. */
-const SIN_CIERRE_POR_401_RE = /\/auth\/(login|mfa\/|password\/)/;
+/** Un 401 aquí significa credenciales/código inválidos o logout en curso, no una sesión vencida. */
+const SIN_CIERRE_POR_401_RE = /\/auth\/(login|logout|mfa\/|password\/)/;
 
 function esErrorDeTokenMfaExpirado(url: string, error: unknown): boolean {
   if (/\/auth\/mfa\/setup(?:\?|$)/.test(url)) {
@@ -41,7 +41,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           // Si ya se inició otra sesión, el 401 corresponde al token anterior.
           authService.token() === token;
         if (sesionVencida) {
-          authService.cerrarSesionExpirada(router.url);
+          authService.cerrarSesionExpirada(
+            router.url,
+            esErrorDeSesionRevocada(error) ? 'revocada' : 'expirada',
+          );
         }
         return throwError(() => error);
       }),

@@ -1,0 +1,284 @@
+<section
+  aria-label="Sesiones activas de la cuenta"
+  class="rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900/90"
+>
+  <div
+    class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800"
+  >
+    <div class="flex items-start gap-3">
+      <span
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300"
+      >
+        <i class="pi pi-desktop" aria-hidden="true"></i>
+      </span>
+      <div>
+        <h2 class="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          Sesiones activas
+        </h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          Dispositivos con acceso vigente a tu cuenta y cierre remoto
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      @if (!cargando() && !errorCarga()) {
+        <span
+          class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+        >
+          {{ sesiones().length }} {{ sesiones().length === 1 ? 'activa' : 'activas' }}
+        </span>
+      }
+
+      <button
+        type="button"
+        (click)="cargarSesiones()"
+        [disabled]="cargando() || procesando()"
+        aria-label="Actualizar lista de sesiones activas"
+        title="Actualizar sesiones"
+        class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
+      >
+        <i class="pi pi-refresh text-xs" [class.pi-spin]="cargando()" aria-hidden="true"></i>
+      </button>
+
+      @if (otrasSesionesCount() > 0) {
+        <button
+          type="button"
+          data-testid="btn-cerrar-otras-sesiones"
+          (click)="solicitarCerrarOtras()"
+          [disabled]="procesando()"
+          class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-800/80 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
+        >
+          @if (cerrandoOtras()) {
+            <i class="pi pi-spin pi-spinner text-xs" aria-hidden="true"></i>
+            <span>Cerrando…</span>
+          } @else {
+            <i class="pi pi-sign-out text-xs" aria-hidden="true"></i>
+            <span>Cerrar todas las demás</span>
+          }
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (cargando()) {
+    <div
+      role="status"
+      class="flex items-center justify-center gap-2.5 py-8 text-xs text-slate-500 dark:text-slate-400"
+    >
+      <i class="pi pi-spin pi-spinner text-indigo-600 dark:text-indigo-400" aria-hidden="true"></i>
+      <span>Consultando sesiones activas…</span>
+    </div>
+  } @else if (errorCarga()) {
+    <div
+      role="alert"
+      data-testid="sesiones-error-carga"
+      class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+    >
+      <span>{{ errorCarga() }}</span>
+      <button
+        type="button"
+        (click)="cargarSesiones()"
+        class="cursor-pointer font-semibold underline"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else if (sesionesOrdenadas().length === 0) {
+    <div
+      data-testid="sesiones-estado-vacio"
+      class="mt-4 flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center dark:border-slate-700 dark:bg-slate-800/40"
+    >
+      <i
+        class="pi pi-info-circle text-base text-slate-400 dark:text-slate-500"
+        aria-hidden="true"
+      ></i>
+      <p class="text-xs font-medium text-slate-600 dark:text-slate-300">
+        No hay sesiones activas registradas en este momento.
+      </p>
+    </div>
+  } @else {
+    <div class="mt-4 space-y-3">
+      @if (errorAccion(); as err) {
+        <div
+          role="alert"
+          data-testid="sesiones-error-accion"
+          class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+        >
+          {{ err }}
+        </div>
+      }
+
+      <ul aria-label="Lista de sesiones activas" class="space-y-2.5">
+        @for (sesion of sesionesOrdenadas(); track sesion.id) {
+          <li
+            data-testid="sesion-activa-item"
+            class="flex flex-col justify-between gap-3 rounded-2xl border p-3.5 transition-colors sm:flex-row sm:items-center"
+            [class]="
+              sesion.actual
+                ? 'border-indigo-200/90 bg-indigo-50/40 dark:border-indigo-800/70 dark:bg-indigo-950/25'
+                : 'border-slate-200/80 bg-slate-50/70 dark:border-slate-700/80 dark:bg-slate-800/60'
+            "
+          >
+            <div class="flex min-w-0 items-start gap-3">
+              <span
+                class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border"
+                [class]="
+                  sesion.actual
+                    ? 'border-indigo-200 bg-white text-indigo-600 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-300'
+                    : 'border-slate-200/80 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                "
+              >
+                <i
+                  [class]="esDispositivoMovil(sesion) ? 'pi pi-mobile' : 'pi pi-desktop'"
+                  aria-hidden="true"
+                ></i>
+              </span>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <p class="truncate text-xs font-bold text-slate-900 dark:text-slate-100">
+                    {{ nombreDispositivo(sesion) }}
+                  </p>
+                  @if (sesion.actual) {
+                    <span
+                      data-testid="badge-esta-sesion"
+                      class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+                    >
+                      Esta sesión
+                    </span>
+                  }
+                </div>
+
+                <dl
+                  class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400"
+                >
+                  <div class="flex items-center gap-1">
+                    <dt class="font-medium">IP aproximada:</dt>
+                    <dd class="font-mono text-slate-700 dark:text-slate-300">
+                      {{ formatearIp(sesion.ip) }}
+                    </dd>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <dt class="font-medium">Inicio:</dt>
+                    <dd class="text-slate-700 dark:text-slate-300">
+                      {{ formatearFecha(sesion.creadaEn) }}
+                    </dd>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <dt class="font-medium">Última actividad:</dt>
+                    <dd class="text-slate-700 dark:text-slate-300">
+                      {{ formatearFecha(sesion.ultimaActividadEn) }}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            @if (!sesion.actual) {
+              <div class="flex shrink-0 items-center justify-end">
+                <button
+                  type="button"
+                  data-testid="btn-cerrar-sesion"
+                  (click)="solicitarCerrarSesion(sesion)"
+                  [disabled]="procesando()"
+                  [attr.aria-label]="'Cerrar sesión en ' + nombreDispositivo(sesion)"
+                  class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-rose-800 dark:hover:bg-rose-950/50 dark:hover:text-rose-300"
+                >
+                  @if (cerrandoSesionId() === sesion.id) {
+                    <i class="pi pi-spin pi-spinner text-xs" aria-hidden="true"></i>
+                    <span>Cerrando…</span>
+                  } @else {
+                    <i class="pi pi-times text-[11px]" aria-hidden="true"></i>
+                    <span>Cerrar</span>
+                  }
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (confirmacionPendiente(); as conf) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <button
+        type="button"
+        aria-label="Cerrar confirmación"
+        tabindex="-1"
+        (click)="cancelarConfirmacion()"
+        class="fixed inset-0 cursor-default bg-slate-950/60 backdrop-blur-xs"
+      ></button>
+
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sesiones-confirm-title"
+        aria-describedby="sesiones-confirm-desc"
+        data-testid="dialog-confirmar-cierre-sesion"
+        class="relative z-10 w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+      >
+        <div class="flex items-start gap-3.5">
+          <span
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300"
+          >
+            <i class="pi pi-sign-out" aria-hidden="true"></i>
+          </span>
+          <div class="min-w-0 flex-1">
+            <h3
+              id="sesiones-confirm-title"
+              class="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100"
+            >
+              @if (conf.tipo === 'una') {
+                ¿Cerrar sesión en este dispositivo?
+              } @else {
+                ¿Cerrar todas las demás sesiones?
+              }
+            </h3>
+            <p
+              id="sesiones-confirm-desc"
+              class="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300"
+            >
+              @if (conf.tipo === 'una') {
+                Se cerrará el acceso remoto en
+                <strong class="font-semibold text-slate-900 dark:text-slate-100">
+                  {{ nombreDispositivo(conf.sesion) }}
+                </strong>
+                (IP {{ formatearIp(conf.sesion.ip) }}). Ese dispositivo deberá iniciar sesión de
+                nuevo en su siguiente acción.
+              } @else {
+                Se revocarán
+                <strong class="font-semibold text-slate-900 dark:text-slate-100">
+                  {{ conf.cantidad }}
+                  {{ conf.cantidad === 1 ? 'sesión remota' : 'sesiones remotas' }}
+                </strong>
+                y únicamente permanecerá abierta tu sesión actual en este navegador.
+              }
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-6 flex flex-wrap items-center justify-end gap-2.5">
+          <button
+            type="button"
+            data-testid="btn-cancelar-cierre-sesion"
+            (click)="cancelarConfirmacion()"
+            class="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            data-testid="btn-confirmar-cierre-sesion"
+            (click)="confirmarCierre()"
+            class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-rose-700"
+          >
+            <i class="pi pi-sign-out text-xs" aria-hidden="true"></i>
+            <span>{{ conf.tipo === 'una' ? 'Cerrar sesión' : 'Cerrar todas las demás' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</section>

@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { Api } from '../api/api';
 import { getProfile } from '../api/fn/auth/get-profile';
 import { login } from '../api/fn/auth/login';
+import { logout as logoutEnServidor } from '../api/fn/auth/logout';
 import { mfaActivate } from '../api/fn/auth-mfa/mfa-activate';
 import { mfaLogin } from '../api/fn/auth-mfa/mfa-login';
 import { mfaSetup } from '../api/fn/auth-mfa/mfa-setup';
@@ -12,7 +13,7 @@ import { MfaActivarResponseDto } from '../api/models/mfa-activar-response-dto';
 import { MfaSetupResponseDto } from '../api/models/mfa-setup-response-dto';
 import { MfaVerificarDto } from '../api/models/mfa-verificar-dto';
 import { UserProfileDto } from '../api/models/user-profile-dto';
-import { estadoHttpDeError } from '../services/api-error.util';
+import { estadoHttpDeError, mensajeDeError } from '../services/api-error.util';
 import { esTokenVigente, expiracionTokenMs, leerPayloadJwt } from './jwt.util';
 
 const TOKEN_KEY = 'bibliotk_token';
@@ -20,13 +21,19 @@ const USER_KEY = 'bibliotk_user';
 /** Límite de `setTimeout` (~24.8 días); un plazo mayor se reprograma al recargar. */
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
-export type MotivoCierreSesion = 'expirada' | 'cuenta-inactiva';
+export type MotivoCierreSesion = 'expirada' | 'revocada' | 'cuenta-inactiva';
 export type RolSesion = 'ADMIN' | 'BIBLIOTECARIO' | 'LECTOR';
 
 export interface OpcionesLogout {
   /** Se muestra en `/login?sesion=<motivo>`. */
   motivo?: MotivoCierreSesion;
   returnUrl?: string;
+}
+
+/** Distingue un 401 por cierre/revocación remota frente a la expiración normal del JWT. */
+export function esErrorDeSesionRevocada(error: unknown): boolean {
+  const mensaje = mensajeDeError(error, '');
+  return /fue cerrada|fue invalidada|revocad/i.test(mensaje);
 }
 
 @Injectable({
@@ -144,6 +151,14 @@ export class AuthService {
     const { motivo, returnUrl } =
       typeof opciones === 'string' ? { motivo: undefined, returnUrl: opciones } : (opciones ?? {});
 
+    if (this.token() && motivo !== 'expirada' && motivo !== 'revocada') {
+      try {
+        void Promise.resolve(this.api.invoke(logoutEnServidor)).catch(() => undefined);
+      } catch {
+        // Sin red o fallo síncrono: no bloquear la limpieza local de la sesión
+      }
+    }
+
     this.limpiarSesion();
 
     const queryParams: Record<string, string> = {};
@@ -153,7 +168,9 @@ export class AuthService {
     if (returnUrl && !returnUrl.startsWith('/login')) {
       queryParams['returnUrl'] = returnUrl;
     }
-    void this.router.navigate(['/login'], Object.keys(queryParams).length ? { queryParams } : {});
+    void this.router
+      .navigate(['/login'], Object.keys(queryParams).length ? { queryParams } : {})
+      .catch(() => false);
   }
 
   /** Borra la sesión de memoria y del storage sin navegar (los guards devuelven su propia ruta). */
@@ -166,15 +183,15 @@ export class AuthService {
   }
 
   /**
-   * Cierra la sesión vencida y lleva a `/login?sesion=expirada`. Solo la primera llamada redirige;
-   * las siguientes (otras peticiones con 401 en paralelo) se ignoran hasta el próximo inicio de sesión.
+   * Cierra la sesión vencida o revocada y lleva a `/login?sesion=expirada|revocada`. Solo la primera
+   * llamada redirige; las siguientes (otras peticiones con 401 en paralelo) se ignoran hasta el próximo login.
    */
-  cerrarSesionExpirada(returnUrl?: string): void {
+  cerrarSesionExpirada(returnUrl?: string, motivo: 'expirada' | 'revocada' = 'expirada'): void {
     if (this.cerrandoPorExpiracion) {
       return;
     }
     this.cerrandoPorExpiracion = true;
-    this.logout({ motivo: 'expirada', returnUrl });
+    this.logout({ motivo, returnUrl });
   }
 
   /**
@@ -191,7 +208,10 @@ export class AuthService {
       perfil = await this.api.invoke(getProfile);
     } catch (error: unknown) {
       if (estadoHttpDeError(error) === 401) {
-        this.cerrarSesionExpirada(this.urlActual());
+        this.cerrarSesionExpirada(
+          this.urlActual(),
+          esErrorDeSesionRevocada(error) ? 'revocada' : 'expirada',
+        );
       }
       return;
     }

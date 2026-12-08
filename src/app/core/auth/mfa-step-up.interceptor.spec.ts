@@ -56,6 +56,10 @@ describe('mfaStepUpInterceptor', () => {
     ['DELETE', '/api/usuarios/usr-9', 'USUARIO_BAJA', 'usr-9'],
     ['POST', '/api/auth/mfa/usuarios/usr-10/reset', 'MFA_RESET_USUARIO', 'usr-10'],
     ['POST', '/api/auth/mfa/codigos-respaldo/regenerar', 'MFA_CODIGOS_RESPALDO', undefined],
+    ['POST', '/api/auth/sesiones/cerrar-otras', 'SESION_REVOCAR', undefined],
+    ['DELETE', '/api/auth/sesiones/ses-11', 'SESION_REVOCAR', 'ses-11'],
+    ['DELETE', '/api/usuarios/usr-12/sesiones', 'USUARIO_SESIONES_REVOCAR', 'usr-12'],
+    ['PUT', '/api/auth/pregunta-seguridad', 'PREGUNTA_SEGURIDAD_CONFIGURAR', undefined],
   ])('mapea %s %s a %s (recursoId=%s)', (method, url, accionEsperada, recursoEsperado) => {
     const resultado = resolverAccionMfaStepUp(method, `https://bibliotk.test${url}?x=1`);
     expect(resultado).not.toBeNull();

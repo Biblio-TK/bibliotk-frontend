@@ -41,7 +41,7 @@ export class LoginComponent implements OnInit {
   protected readonly isLoading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly successMessage = signal<string | null>(null);
-  /** Aviso cuando el sistema cerró la sesión (`/login?sesion=expirada|cuenta-inactiva`). */
+  /** Aviso cuando el sistema cerró la sesión (`/login?sesion=expirada|revocada|cuenta-inactiva`). */
   protected readonly avisoSesion = signal<string | null>(null);
   protected readonly isProduction = environment.production;
 
@@ -107,6 +107,8 @@ export class LoginComponent implements OnInit {
     const motivoCierre = this.route.snapshot.queryParamMap.get('sesion');
     if (motivoCierre === 'expirada') {
       this.avisoSesion.set('Tu sesión expiró. Inicia sesión nuevamente.');
+    } else if (motivoCierre === 'revocada') {
+      this.avisoSesion.set('Tu sesión se cerró desde otro dispositivo.');
     } else if (motivoCierre === 'cuenta-inactiva') {
       this.avisoSesion.set(
         'Tu cuenta ya no está activa. Si crees que es un error, acude a la biblioteca.',

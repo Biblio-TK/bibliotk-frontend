@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { Subject } from 'rxjs';
 import { Api } from '../../core/api/api';
+import { listarSesiones } from '../../core/api/fn/auth/listar-sesiones';
 import { mfaEstado } from '../../core/api/fn/auth-mfa/mfa-estado';
 import { obtenerDetalleLibroCatalogo } from '../../core/api/fn/catalogo/obtener-detalle-libro-catalogo';
 import { getBookCopiesAdmin } from '../../core/api/fn/libros/get-book-copies-admin';
@@ -106,6 +107,9 @@ describe('BibliotecarioDashboardComponent: paginación y métricas reales', () =
         });
       }
       if (fn === listarConfiguracionMultas) {
+        return Promise.resolve([]);
+      }
+      if (fn === listarSesiones) {
         return Promise.resolve([]);
       }
       if (fn === obtenerKpisCirculacion) {

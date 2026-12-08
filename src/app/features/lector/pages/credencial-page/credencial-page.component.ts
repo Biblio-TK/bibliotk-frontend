@@ -12,6 +12,7 @@ import { DialogModule } from 'primeng/dialog';
 import { ToastModule } from 'primeng/toast';
 import type { PrestamoResumenLectorDto } from '../../../../core/api/models/prestamo-resumen-lector-dto';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { SesionesActivasComponent } from '../../../auth/components/sesiones-activas/sesiones-activas.component';
 import { CarnetPdfService } from '../../../usuarios/services/carnet-pdf.service';
 import { TERMINOS_CARNET } from '../../../usuarios/services/terminos-carnet';
 import { LectorNavbarComponent } from '../../components/lector-navbar/lector-navbar.component';
@@ -27,7 +28,7 @@ const MESES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'O
 @Component({
   selector: 'app-credencial-page',
   standalone: true,
-  imports: [LectorNavbarComponent, RouterLink, DialogModule, ToastModule],
+  imports: [LectorNavbarComponent, RouterLink, DialogModule, ToastModule, SesionesActivasComponent],
   templateUrl: './credencial-page.component.html',
   styleUrl: './credencial-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
