@@ -309,4 +309,34 @@ describe('ConfiguracionTarifasComponent', () => {
       body: { valor: '100' },
     });
   });
+
+  it('mantiene variantes dark en el input inline en estado válido e inválido', async () => {
+    await montar('ADMIN');
+
+    el()
+      .querySelector<HTMLButtonElement>('button[aria-label="Editar MONTO_MULTA_DIARIA"]')
+      ?.click();
+    await estabilizar();
+
+    const campo = el().querySelector<HTMLInputElement>(
+      'input[aria-label="Nuevo valor de MONTO_MULTA_DIARIA"]',
+    );
+    if (!campo) {
+      throw new Error('No existe el campo de edición');
+    }
+
+    expect(campo.classList.contains('dark:bg-slate-950')).toBe(true);
+    expect(campo.classList.contains('dark:focus:bg-slate-900')).toBe(true);
+    expect(campo.classList.contains('dark:text-slate-100')).toBe(true);
+    expect(campo.classList.contains('dark:placeholder:text-slate-500')).toBe(true);
+
+    campo.value = 'abc';
+    campo.dispatchEvent(new Event('input'));
+    await estabilizar();
+
+    expect(campo.classList.contains('dark:bg-rose-950/20')).toBe(true);
+    expect(campo.classList.contains('dark:border-rose-600')).toBe(true);
+    expect(campo.classList.contains('dark:focus:bg-rose-950/30')).toBe(true);
+    expect(campo.classList.contains('focus:bg-white')).toBe(false);
+  });
 });
